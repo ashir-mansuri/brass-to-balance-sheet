@@ -1,0 +1,168 @@
+# Brass to Balance Sheet
+
+*An ERP simulation – Malabar Precision & Exports*
+
+A browser-based ERP simulation game in the style of an SAP Fiori cockpit. Students run one fiscal year – **FY 2027-28, 1 April 2027 to 31 March 2028, day by day on the real calendar** – of **Malabar Precision & Exports Ltd.**, a fictional precision-engineering and electronics-assembly company with plants in **Kochi** and **Pune**, selling in India, Germany and the UAE.
+
+Every decision – a purchase order, a production batch, a price change, an FX forward – is posted to a **double-entry general ledger**, so the P&L, balance sheet and cash flow always reconcile. Purchases and sales run through the SAP **document flow** (PO → goods receipt → invoice verification → payment; sales order → delivery → goods issue → billing → payment), students **close the books** themselves at each quarter end, and a **quarter debrief** explains *why* profit, cash and OTIF moved.
+
+![Cockpit screenshot](docs/cockpit.png)
+
+Built with React + TypeScript + Tailwind CSS. No server and no database: it runs entirely in the browser and autosaves to the browser's local storage.
+
+---
+
+## 1. Put it on GitHub Pages (no coding needed)
+
+1. On GitHub, create a new **public** repository named `brass-to-balance-sheet`.
+2. Click **Add file → Upload files** and drag in everything from this folder **except** the `.github` folder (your computer may hide it). Commit.
+3. Add the deploy workflow: **Add file → Create new file**, type the name `.github/workflows/deploy.yml` (the slashes create the folders), paste the contents of `.github/workflows/deploy.yml` from this folder, and commit.
+4. Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+5. Open the **Actions** tab and wait for the green tick (about 1–2 minutes). Your game is live at `https://<your-username>.github.io/brass-to-balance-sheet/`.
+
+Every later change you commit to `main` rebuilds and republishes the site automatically.
+
+### Run it on your own computer (optional)
+Install [Node.js 22](https://nodejs.org), then in this folder run:
+
+```bash
+npm install
+npm run dev      # local preview at http://localhost:5173
+npm run build    # production build in /dist
+```
+
+---
+
+## 2. How to play
+
+| Module | What students decide |
+|---|---|
+| **Overview cockpit** | Launchpad tiles, cash and demand charts, situation inbox, active disruptions, news |
+| **FI/CO** | P&L, balance sheet (with balance check), direct-method cash flow, **F110 payment run** (pay on due date or take cash discounts), AR/AP aging, **FX forward hedging desk**, GST (GSTR-3B, export refunds), journal & trial balance |
+| **MM** | Stock & days of cover, **reorder-point automation**, vendor comparison on *landed* cost, purchase orders, expediting, **invoice verification (MIRO)** with three-way match and payment blocks |
+| **PP/SCM** | **MRP** (forecast vs stock vs WIP), production orders, plant capacity & overtime, Kochi ⇄ Pune stock transfers, shipment tracker |
+| **SD** | Regional **price & elasticity** controls, payment terms, **credit management** (credit limits, blocked orders, release), delivery priority rules, open orders, urgent customer requests |
+| **Closing cockpit** | At each quarter end: GR/IR clearing (MR11/F.19) → FX revaluation (FAGL_FCV) → tax provision → trial balance & period close (OB52) |
+| **Decision log** | Every decision with day & cash position; **CSV / JSON session report** for submission |
+
+**The story.** Students join Malabar as its new *Planning & Finance Lead* on 1 April 2027, after a year in which the company grew sales but ran short of cash, delivered late and left its export income unhedged. A briefing opens on a new game: a welcome letter from the managing director (Leela Menon), the company's history, the business on one page (products, customers, plants, suppliers, opening position), the team (finance, purchasing, two plant heads, sales – each linked to their module), how the cockpit works, how the board scores each quarter, a first-week checklist and a glossary of 37 terms. It can be reopened from **Briefing** in the top bar. After each quarter's debrief the managing director sends a memo reacting to the grade and flagging what lies ahead. All people and companies are fictional.
+
+Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1×–8×**. The clock pauses itself for major disruptions and at every quarter end, where the **Close Qn** button opens the closing cockpit. Click any purchase-order or sales-order number to see its **document flow** with the journal entry behind each step. **Guided mode** (switch in the top bar, on by default) adds two kinds of help:
+
+* **Step-by-step guide** – 15 steps in five chapters (get your bearings → plan the first week → run the business → protect the money → close the quarter). Each step is asked by a member of the team and says why it matters, exactly what to click, and when it counts as done; steps tick themselves off as students work. **Show me** opens the right screen and tab and highlights the control. Steps can be skipped or browsed in any order.
+* **Indirect hints** – when the situation needs attention (parts or finished goods running out, idle plants, late or credit-blocked orders, a blocked supplier invoice, cash near the bank limit, unhedged currency, an overdue MSME supplier, unused cash discounts, a full warehouse, an urgent customer request, the GST return, quarter-end closing), a colleague asks a guiding *question*. Students can then open a **clue** (where to look and what to compare) and only then **show me where**. Hints never tell students what to decide. They are also available with guided mode off, from **Hints** in the top bar; the session report records how many clues a student opened.
+
+---
+
+## 3. Key simulation mechanics
+
+**Time.** 1 tick = 1 calendar day on real dates (366 days – 2028 is a leap year). Plants work Monday–Saturday; banks close on Sundays, 2nd/4th Saturdays and national holidays; the FX market trades Monday–Friday. Holidays (Diwali, Republic Day, Holi in Pune, Maharashtra Day…) close the plants with wages still paid.
+
+**Daily engine order** (`src/engine/tick.ts`): FX moves (trading days) → container freight → monthly metal-linked re-pricing (1st of the month) → RBI decisions (replay) → scheduled events → goods receipts (quality inspection, customs) → vendor invoices & credit memos → stock transfers → reorder-point POs → production → new customer orders (credit check) → credit re-check → deliveries → cancellations → customer collections & vendor payments (bank days) → export incentives → forward settlements → GSTR-3B per state → advance tax → drawing power (month end) → period costs → closing cockpit at quarter end.
+
+**Accounting.** Each transaction is a balanced journal entry (`src/engine/ledger.ts`). Inventory is valued at moving-average cost. Regular labour is a fixed payroll – hours used are absorbed into product cost, unused hours become *idle labour* expense. Open EUR/USD receivables, payables and forward contracts are revalued at each quarter end, and income tax (25.17 %) is provided on year-to-date profit – both as steps the student runs in the closing cockpit (`src/engine/closing.ts`).
+
+**Document flow** (`src/engine/p2p.ts`, `ops.ts`):
+
+| Process | Steps and postings |
+|---|---|
+| Procure-to-pay | **ME21N** purchase order (down payment **F-48** for advance vendors) → **MIGO** goods receipt: Dr stock / Cr **GR/IR clearing** at PO price → **MIRO** vendor invoice: Dr GR/IR + GST credit / Cr vendor. Domestic invoices arrive 0–8 days after the goods; vendors bill their *current* list price and sometimes bill rejected parts or short-bill. Price more than ±1 % off the PO, or quantity above the goods receipt → **payment block**. Students request a credit memo (vetted vendors issue one in 3–7 days) or accept and release (**MRBR**). **F110** pays unblocked invoices on bank days – on the due date, or on the last discount day (Deccan 1.5 %/10 days, Kovai 2 %/10 days). |
+| Order-to-cash | **VA01** sales order with an automatic **credit check** (open receivables + open orders vs the customer's limit: India ₹1.1 Cr, EU ₹1.4 Cr, Gulf ₹90 L) → blocked orders are not delivered until the customer pays, the student releases them (**VKM3**) or raises the limit (**FD32**) → **VL01N** delivery → **VL02N** goods issue (Dr COGS / Cr finished goods) → **VF01** billing (Dr receivable / Cr revenue + GST) → **F-28** customer payment. |
+| Quarter close | **MR11** writes off GR/IR residues on purchase orders with a final invoice; **F.19** shows the rest as an accrued liability (goods received, not invoiced) or an asset (invoiced, not received) on the balance sheet. Then **FAGL_FCV** revaluation, tax provision and **OB52** period close. |
+
+**Trade-offs built in**
+
+| Decision | Upside | Consequence |
+|---|---|---|
+| Order too little | Low holding cost | Stock-outs → late-delivery penalties (LD), cancellations, lost reputation & demand |
+| Order too much | Safety | Holding cost, 3PL overflow above hub capacity (Kochi 9,000 / Pune 8,000 units), cash tied up |
+| Import (Rotterdam, Shenzhen, Ningbo) | 15–30 % cheaper parts | 20–34 days from order to receipt, freight spikes, customs duty (and anti-dumping risk), advances, FX risk & conversion margin, defects |
+| Cheapest domestic vendor (Rajkot) | Low list price | Suspended GSTIN → 18 % GST input credit blocked |
+| Long credit terms (Net 60/90) | +6–10 % demand | Slower cash, overdraft interest, bad-debt exposure |
+| Unhedged exports | Upside if rupee weakens | Real FX losses when it strengthens |
+| Cash credit beyond drawing power | – | Penal interest, deferred vendor payments, credit holds, MSMED Act interest and a higher tax bill (s.43B(h)) |
+| Overtime | Extra output now | Paid at 2×; once 144 h per worker per quarter is used, no more overtime that quarter |
+| Accept a mismatched invoice | No dispute, supplier paid on time | Over-billing is paid; price differences flow into stock cost or the P&L |
+| Leave an invoice blocked | Money not paid out | Past the due date the supplier is overdue – credit hold and, for MSME suppliers, statutory interest |
+| Take cash discounts (F110) | 1.5–2 % off, ≈ 28–37 % a year | Cash leaves 20 days earlier and uses cash-credit headroom |
+| Raise a customer's credit limit / release blocks | Orders ship on time | Larger receivable at risk if the customer pays late or defaults |
+
+**India-specific rules modelled**
+
+| Area | How the game handles it |
+|---|---|
+| **GST** | Two registrations – Kerala (Kochi) and Maharashtra (Pune) – each with IGST/CGST/SGST ledgers. Same-state sales carry CGST + SGST, other states IGST (Mumbai, Chennai and Delhi distributors). Credit is used in the legal order (IGST first; CGST never pays SGST) and cannot move between states. Kochi ⇄ Pune stock transfers are taxable inter-state supplies. GSTR-3B is filed on the 20th per GSTIN. Exports are zero-rated under LUT, with per-GSTIN refund claims. |
+| **Customs** | Assessable value = FOB + freight + 1.125 % deemed insurance; Basic Customs Duty + AIDC + 10 % SWS on (BCD + AIDC); IGST on the duty-paid value (claimable). Indicative rates by HS code (8481 90 90, 4016 93 30, 8538 90 00, 7616 99 90). An anti-dumping event shows how origin matters. |
+| **Export incentives** | RoDTEP e-scrips (auto-pay import BCD or sell at ~98 %) and All-Industry-Rate duty drawback, at illustrative rates. |
+| **Labour** | Overtime at twice the ordinary rate, capped at 144 hours per worker per quarter (labour codes, in force since 21 Nov 2025). |
+| **Banking** | Repo-linked cash credit; the usable limit is the lower of the sanctioned ₹1.5 Cr and **drawing power** (75 % of paid stock – stock less trade creditors and goods received but not invoiced – + 60 % of receivables under 90 days), reset from the month-end stock statement. 0.25 % card-rate margin on every currency conversion; **EEFC accounts** let exporters keep USD/EUR to pay imports. FX forwards must be backed by an underlying exposure (FEMA). |
+| **MSMED Act & tax** | MSME suppliers paid after the agreed date (≤ 45 days) earn compound interest at 3× the RBI Bank Rate (5.75 % → 17.25 %); s.43B(h) adds unpaid MSME dues back to taxable profit. Advance tax is paid on 15 Jun / Sep / Dec / Mar (15/45/75/100 %); corporate tax at 25.17 % (s.115BAA). |
+
+*Rates were checked in November 2026. RoDTEP/drawback rates are illustrative and customs rates indicative – confirm current notifications (DGFT, CBIC/ICEGATE, RBI) before using the numbers outside the classroom. All rates live in `src/data/masterData.ts`; holidays and tax dates in `src/data/calendar.ts`.*
+
+**Markets: simulated or real.** At reset, choose a *simulated market* (exchange rates, container freight and copper/zinc/aluminium move randomly from the seed, with volatilities calibrated to real data) or *replay the real market of FY 2025-26*. In the replay, the rupee (daily FRED rates), the Drewry container-freight index, monthly metal prices and the RBI's three repo cuts follow what actually happened from April 2025 to March 2026, applied to today's price levels. Brass cores and aluminium enclosures are re-priced by vendors on the 1st of each month with metal prices – so price blocks in invoice verification follow the copper cycle. Calibration details, sources and open points: [`docs/calibration.md`](docs/calibration.md).
+
+**Disruptions** (`src/data/scenario.ts`) are fixed by day so every student faces the same events: rupee moves, Red Sea rerouting (+9 days, +22 % freight), a vendor quality scandal, brass price inflation, monsoon power cuts, a truckers' strike, urgent EU and Gulf orders, festive demand, a competitor price war, a distributor insolvency, a Union Budget duty change and an RBI rate hike.
+
+---
+
+## 4. Notes for faculty
+
+* **Same scenario for the whole class.** Market noise (demand, FX, vendor delays) comes from a seed. Default seed is `2027`; share a link such as `…/brass-to-balance-sheet/?seed=4501` to give a class or section its own common market. Add `&market=real` (e.g. `?seed=4501&market=real`) to replay the real FY 2025-26 market instead – good for discussing what actually happened to the rupee, freight and copper. In the replay, scripted market shocks are switched off; operational disruptions still happen.
+* **Scoring (0–100 per quarter):** profitability 35 (operating margin, full marks at 18 %), service 30 (OTIF, full marks at 98 %), liquidity 20 (days in overdraft, limit breaches, MSME interest), working capital 15 (cash conversion cycle; invoices paid early for a cash discount count as open until their due date, so taking discounts is not penalised). Grades A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 35. The overall score is the average of completed quarters.
+* **Submission:** students fill in name/roll number in **Decision log** and download the **CSV** (opens in Excel) or **JSON**. The report contains quarter KPIs (including blocked invoices, credit memos, cash discounts, credit blocks and GR/IR write-offs), P&L, balance sheet, every decision and the debrief notes. The *fingerprint* is a checksum of the decision log, which helps spot hand-edited files.
+* Progress is saved in the student's own browser. **Reset** starts a new year (same or new seed).
+
+---
+
+## 5. Project structure
+
+```
+├── .github/workflows/deploy.yml   # build + publish to GitHub Pages
+├── index.html, vite.config.ts, tsconfig.json, package.json
+├── public/favicon.svg
+└── src/
+    ├── data/                      # ← edit these to rebalance the game
+    │   ├── masterData.ts          # company, plants, materials, BOMs, vendors, regions, opening balances, rates
+    │   ├── calendar.ts            # FY 2027-28 dates, holidays, bank & FX days, advance-tax dates
+    │   ├── history.ts             # real FY 2025-26 FX, freight, metal prices and RBI decisions (replay mode)
+    │   ├── scenario.ts            # dated disruption events
+    │   ├── guide.ts               # guided mode: the 15-step first-quarter guide
+    │   ├── story.ts               # the story: team, MD letters & quarter memos, glossary
+    │   └── tutorial.ts            # short notes at the top of each module
+    ├── engine/                    # pure TypeScript – no React
+    │   ├── types.ts               # domain types
+    │   ├── ledger.ts              # chart of accounts + double-entry posting
+    │   ├── calc.ts                # calendar, landed cost, demand model, forward pricing
+    │   ├── ops.ts                 # shared transactions (PO, release, delivery & billing, credit check…)
+    │   ├── p2p.ts                 # goods receipt, invoice verification, credit memos (GR/IR)
+    │   ├── closing.ts             # quarter-end closing cockpit steps
+    │   ├── gst.ts                 # per-state GST ledgers & credit-utilisation order
+    │   ├── treasury.ts            # FX receipts/payments, EEFC, drawing power
+    │   ├── market.ts              # FX, container freight, metal prices – simulated or replayed
+    │   ├── coach.ts               # situation-triggered indirect hints
+    │   ├── tick.ts                # the daily simulation engine
+    │   ├── actions.ts             # player actions (reducer) + decision log
+    │   ├── selectors.ts           # P&L, balance sheet, KPIs, aging, FX exposure, MRP, alerts
+    │   ├── debrief.ts             # quarter post-mortem & scoring
+    │   ├── report.ts              # CSV / JSON session report
+    │   ├── initialState.ts        # Day-0 position
+    │   └── rng.ts                 # seeded random numbers (deterministic)
+    ├── hooks/useSimulation.tsx    # clock, autosave, React context
+    ├── components/
+    │   ├── layout/                # shell bar, KPI & clock bar, news ticker, module tabs, tutorial
+    │   ├── modules/               # Overview, FI/CO, MM, PP/SCM, SD, Decision log
+    │   ├── Briefing.tsx, DebriefModal.tsx, ClosingModal.tsx, DocFlow.tsx, charts.tsx, ui.tsx, icons.tsx
+    └── lib/                       # ₹ formatting, downloads
+```
+
+### Customising
+* Change prices, demand, vendors or the opening balance sheet in `src/data/masterData.ts`.
+* Add, move or remove disruptions in `src/data/scenario.ts` (each event has a day, headline and a list of effects).
+* If you change the shape of the saved state, bump `STATE_VERSION` in `src/engine/initialState.ts` so old browser saves are discarded.
+
+---
+
+*Educational simulation with a fictional company and data. The interface is inspired by SAP Fiori design patterns; this project is not affiliated with or endorsed by SAP SE.*
+
+Created by Ashir Mansuri · MIT License

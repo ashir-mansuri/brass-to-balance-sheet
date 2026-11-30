@@ -1,0 +1,143 @@
+// Session report for faculty submission (JSON + CSV).
+import { COMPANY, TOTAL_DAYS } from '../data/masterData';
+import { marketLabel } from './market';
+import { quarterOf } from './calc';
+import { gradeOf } from './debrief';
+import { buildBalanceSheet, kpis, plYTD } from './selectors';
+import type { SimState } from './types';
+
+export const APP_VERSION = '1.5.0';
+
+export function overallScore(s: SimState): number | null {
+  if (!s.quarters.length) return null;
+  return Math.round(s.quarters.reduce((a, q) => a + q.score, 0) / s.quarters.length);
+}
+
+/** Small FNV-1a fingerprint of the decision log – lets faculty spot edited files. */
+export function fingerprint(s: SimState): string {
+  const text = JSON.stringify([s.seed, s.marketMode, s.day, s.decisions.map((d) => [d.day, d.action, d.detail])]);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0').toUpperCase();
+}
+
+export function buildReport(s: SimState) {
+  const k = kpis(s);
+  const ytd = plYTD(s);
+  const bs = buildBalanceSheet(s);
+  const score = overallScore(s);
+  return {
+    app: 'Brass to Balance Sheet – An ERP simulation (Malabar Precision & Exports)',
+    version: APP_VERSION,
+    generatedAt: new Date().toISOString(),
+    company: COMPANY.name,
+    student: s.student,
+    scenarioSeed: s.seed,
+    market: marketLabel(s.marketMode ?? 'SIM'),
+    guidedMode: s.tutorial.enabled,
+    hintCluesOpened: s.tutorial.clues ?? 0,
+    progress: { day: s.day, of: TOTAL_DAYS, quarter: quarterOf(s.day), finished: s.finished },
+    overall: { score, grade: score === null ? null : gradeOf(score) },
+    fingerprint: fingerprint(s),
+    currentKpis: {
+      cash: Math.round(k.cash),
+      workingCapital: Math.round(k.workingCapital),
+      inventoryValue: Math.round(k.inventory),
+      otifQTD: k.otif,
+      fillRateQTD: k.fill,
+      netGstPayable: Math.round(k.netGst),
+      operatingMarginQTD: k.opMargin,
+      fx: s.fx,
+      reputation: s.reputation,
+    },
+    profitAndLossYTD: ytd.lines.map((l) => ({ line: l.label, inr: Math.round(l.value) })),
+    balanceSheet: {
+      assets: bs.assets.map((l) => ({ line: l.label, inr: Math.round(l.value) })),
+      liabilities: bs.liabilities.map((l) => ({ line: l.label, inr: Math.round(l.value) })),
+      equity: bs.equity.map((l) => ({ line: l.label, inr: Math.round(l.value) })),
+      check: bs.diff,
+    },
+    quarters: s.quarters.map((q) => ({
+      quarter: q.quarter,
+      revenue: Math.round(q.revenue),
+      grossProfit: Math.round(q.grossProfit),
+      ebit: Math.round(q.ebit),
+      pat: Math.round(q.pat),
+      operatingMargin: q.opMargin,
+      closingCash: Math.round(q.closingCash),
+      inventoryValue: Math.round(q.inventoryValue),
+      otif: q.otif,
+      fillRate: q.fillRate,
+      dso: Math.round(q.dso),
+      dio: Math.round(q.dio),
+      dpo: Math.round(q.dpo),
+      ccc: Math.round(q.ccc),
+      score: q.score,
+      grade: q.grade,
+      scoreParts: q.scoreParts,
+      lostUnits: q.stats.lostUnits,
+      ldPenalties: Math.round(q.stats.ldPaid),
+      fxRealised: Math.round(q.stats.fxRealised),
+      fxUnrealised: Math.round(q.stats.fxUnrealised),
+      fxHedge: Math.round(q.stats.fxHedge),
+      interest: Math.round(q.stats.odInterest + q.stats.msmeInterest),
+      invoicesBlocked: q.stats.invoicesBlocked,
+      creditMemos: Math.round(q.stats.creditMemos),
+      discountsTaken: Math.round(q.stats.discountsTaken),
+      discountsMissed: Math.round(q.stats.discountsMissed),
+      creditBlocks: q.stats.creditBlocks,
+      grirCleared: Math.round(q.stats.grirCleared),
+      insights: q.insights.map((i) => `${i.title}: ${i.text}`),
+      recommendations: q.recommendations,
+    })),
+    decisions: s.decisions.map((d) => ({ day: d.day, quarter: d.quarter, module: d.module.toUpperCase(), action: d.action, detail: d.detail, cashAtDecision: Math.round(d.cash) })),
+  };
+}
+
+const esc = (v: unknown) => {
+  const t = v === null || v === undefined ? '' : String(v);
+  return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+};
+const row = (...cells: unknown[]) => cells.map(esc).join(',');
+
+export function reportToCSV(s: SimState): string {
+  const r = buildReport(s);
+  const out: string[] = [];
+  out.push(row('BRASS TO BALANCE SHEET – SESSION REPORT'));
+  out.push(row('Student name', r.student.name), row('Roll no.', r.student.roll), row('Batch / section', r.student.batch));
+  out.push(row('Generated', r.generatedAt), row('Scenario seed', r.scenarioSeed), row('Market', r.market), row('Guided mode', r.guidedMode ? 'on' : 'off'), row('Hint clues opened', r.hintCluesOpened), row('Progress', `Day ${r.progress.day} of ${r.progress.of}`));
+  out.push(row('Overall score', r.overall.score ?? 'n/a'), row('Grade', r.overall.grade ?? 'n/a'), row('Fingerprint', r.fingerprint));
+  out.push('');
+  out.push(row('QUARTER RESULTS'));
+  out.push(row('Quarter', 'Revenue ₹', 'Gross profit ₹', 'EBIT ₹', 'PAT ₹', 'Op. margin %', 'Closing cash ₹', 'Inventory ₹', 'OTIF %', 'Fill rate %', 'DSO', 'DIO', 'DPO', 'CCC', 'Lost units', 'LD ₹', 'FX total ₹', 'Interest ₹', 'Invoices blocked', 'Credit memos ₹', 'Cash discounts ₹', 'Discounts missed ₹', 'Credit blocks', 'GR/IR cleared ₹', 'Score', 'Grade'));
+  for (const q of r.quarters)
+    out.push(
+      row(
+        `Q${q.quarter}`, q.revenue, q.grossProfit, q.ebit, q.pat, (q.operatingMargin * 100).toFixed(1), q.closingCash, q.inventoryValue,
+        (q.otif * 100).toFixed(1), (q.fillRate * 100).toFixed(1), q.dso, q.dio, q.dpo, q.ccc, q.lostUnits, q.ldPenalties,
+        q.fxRealised + q.fxUnrealised + q.fxHedge, q.interest, q.invoicesBlocked, q.creditMemos, q.discountsTaken, q.discountsMissed, q.creditBlocks, q.grirCleared, q.score, q.grade,
+      ),
+    );
+  out.push('');
+  out.push(row('PROFIT & LOSS – YEAR TO DATE'), row('Line', '₹'));
+  for (const l of r.profitAndLossYTD) out.push(row(l.line, l.inr));
+  out.push('');
+  out.push(row('BALANCE SHEET'), row('Section', 'Line', '₹'));
+  for (const l of r.balanceSheet.assets) out.push(row('Assets', l.line, l.inr));
+  for (const l of r.balanceSheet.liabilities) out.push(row('Liabilities', l.line, l.inr));
+  for (const l of r.balanceSheet.equity) out.push(row('Equity', l.line, l.inr));
+  out.push(row('Check (should be 0)', '', r.balanceSheet.check));
+  out.push('');
+  out.push(row('DECISION LOG'), row('Day', 'Quarter', 'Module', 'Action', 'Detail', 'Cash at decision ₹'));
+  for (const d of r.decisions) out.push(row(d.day, `Q${d.quarter}`, d.module, d.action, d.detail, d.cashAtDecision));
+  out.push('');
+  out.push(row('QUARTER DEBRIEF NOTES'));
+  for (const q of r.quarters) {
+    for (const i of q.insights) out.push(row(`Q${q.quarter}`, i));
+    for (const x of q.recommendations) out.push(row(`Q${q.quarter} – next step`, x));
+  }
+  return '﻿' + out.join('\r\n');
+}
