@@ -10,8 +10,6 @@
 import { ADVANCE_TAX, dayOfMonth, isMonthEnd, monthName, weekday } from '../data/calendar';
 import {
   DEPRECIATION_PER_DAY,
-  FX_MARGIN,
-  GST_RATE,
   HOLDING_RATE,
   HUB_IDS,
   HUBS,
@@ -21,10 +19,10 @@ import {
   MATERIAL_IDS,
   MATERIALS,
   OD_PENAL,
+  ORDER_CUT_RATE,
   OT_CAP_PER_WORKER_QUARTER,
   OT_HOURS_PER_WORKER_DAY,
   OT_RATE,
-  OVERDUE_RATE,
   OVERFLOW_RATE,
   OVERHEAD_PER_DAY,
   PRODUCT_IDS,
@@ -48,7 +46,6 @@ import {
   isPlantDay,
   isQuarterEnd,
   isWorkingDay,
-  msmeRate,
   nextBankDay,
   nextWorkingDay,
   termOf,
@@ -59,10 +56,11 @@ import { cloneLedger, HEADS, REGS, settle, sumHeads } from './gst';
 import { JE, post, r2 } from './ledger';
 import { addNews, addSalesOrder, allocate, bookQty, closeOrder, createPurchaseOrder, creditExposure, logDecision, onOrder, orderValueINR, shipOrder, tryRelease } from './ops';
 import { goodsReceipt, postInvoice, processCreditMemo } from './p2p';
+import { maybeDeduction, msmeReminders, partnersDaily, payVendorItem, receiveAR, scriptedMessage } from './partners';
 import { Rng } from './rng';
 import { inventoryValue, msmeDisallowance, otif30, plYTD } from './selectors';
-import { computeDrawingPower, payFC, receiveFC } from './treasury';
-import type { ActiveEffect, FxCurrency, HubId, OpenItem, SalesOrder, SimState } from './types';
+import { computeDrawingPower } from './treasury';
+import type { ActiveEffect, HubId, OpenItem, SalesOrder, SimState } from './types';
 
 export function advance(prev: SimState, days = 1): SimState {
   const s = structuredClone(prev) as SimState;
@@ -89,6 +87,7 @@ export function stepDay(s: SimState) {
   expireEffects(s);
   fireEvents(s);
   expireOffers(s);
+  partnersDaily(s, rng);
   receivePurchaseOrders(s, rng);
   processInvoices(s);
   notifyPoDelays(s);
@@ -103,7 +102,7 @@ export function stepDay(s: SimState) {
     trackStockouts(s);
   }
   if (isBankDay(d)) {
-    collectReceivables(s);
+    collectReceivables(s, rng);
     payPayables(s);
     creditIncentives(s);
   }
@@ -207,7 +206,14 @@ function fireEvents(s: SimState) {
           break;
         }
         case 'delayOpenAR':
-          for (const it of s.arItems) if (it.status === 'open' && it.partnerId === op.region) it.payDay += op.days;
+          // letters of credit and advance payments are paid by the bank on time
+          for (const it of s.arItems) if (it.status === 'open' && it.partnerId === op.region && !(it.termId && termOf(op.region, it.termId).reliablePay)) it.payDay += op.days;
+          break;
+        case 'vendorPrice':
+        case 'competitor':
+        case 'termsRequest':
+        case 'earlyPayOffer':
+          scriptedMessage(s, ev, op);
           break;
       }
     }
@@ -405,6 +411,7 @@ function generateDemand(s: SimState, rng: Rng) {
         ldINR: 0,
         flow: [],
       };
+      if (rng.chance(ORDER_CUT_RATE[rid])) so.cutDay = s.day + rng.int(1, 3);
       addSalesOrder(s, so);
       s.today.demand += qty;
     }
@@ -478,30 +485,11 @@ function trackStockouts(s: SimState) {
 }
 
 // ── Cash: collections, payments, incentives, forwards ────────
-function collectReceivables(s: SimState) {
+function collectReceivables(s: SimState, rng: Rng) {
   for (const it of s.arItems) {
     if (it.status !== 'open' || it.payDay > s.day) continue;
-    const je = new JE(`Customer receipt – ${it.partner} (${it.ref})`, it.ref);
-    let valueAtSpot: number;
-    if (it.currency === 'INR') {
-      valueAtSpot = r2(it.fcOpen);
-      je.dr('CASH', valueAtSpot, 'customers');
-    } else {
-      valueAtSpot = receiveFC(s, je, it.currency as FxCurrency, it.fcOpen, 'customers');
-    }
-    const diff = r2(valueAtSpot - it.bookedINR);
-    je.cr('AR', it.bookedINR);
-    if (diff) je.cr('FX_REAL', diff);
-    const term = it.termId ? termOf(it.partnerId as keyof typeof REGIONS, it.termId) : null;
-    if (term && term.bankChargePct > 0) {
-      const ch = r2(valueAtSpot * term.bankChargePct);
-      je.dr('BANK_CHG', ch).cr('CASH', ch, 'finance');
-    }
-    it.clearingJe = post(s, je);
-    s.stats.fxRealised += diff;
-    it.status = 'cleared';
-    it.clearedDay = s.day;
-    it.fcOpen = 0;
+    if (maybeDeduction(s, rng, it)) continue; // paid less a deduction – the rest is in Messages
+    receiveAR(s, it, it.fcOpen);
   }
 }
 
@@ -515,66 +503,17 @@ function payPayables(s: SimState) {
     .sort((a, b) => a.dueDay - b.dueDay);
   const deferred = new Set<string>();
   const limit = creditLimit(s);
-  for (const it of due) {
-    const early = it.dueDay > s.day;
-    const discount = it.discountPct && (it.discountUntil ?? -1) >= s.day ? r2((it.fcOpen / (1 + GST_RATE)) * it.discountPct) : 0;
-    if (early) {
-      const bank = r2(it.fcOpen - discount);
-      // never borrow for a discount beyond the headroom that keeps due payments safe
-      if (s.balances.CASH - bank < -limit * 0.85) continue;
-      const je = new JE(`F110 payment run – ${it.partner} ${it.ref}, ${(it.discountPct! * 100).toFixed(1)} % cash discount taken`, it.docNo ?? it.ref);
-      je.dr('AP', it.bookedINR).cr('CASH', bank, 'suppliers').cr('DISC_REC', discount);
-      it.clearingJe = post(s, je);
-      s.stats.discountsTaken += discount;
-      s.stats.earlyPaid.push({ amount: it.bookedINR, due: it.dueDay });
-      it.status = 'cleared';
-      it.clearedDay = s.day;
-      it.fcOpen = 0;
-      continue;
-    }
-    let bankOut = it.fcOpen;
-    if (it.currency !== 'INR') {
-      const cur = it.currency as FxCurrency;
-      bankOut = Math.max(0, it.fcOpen - s.eefc[cur].fc) * s.fx[cur] * (1 + FX_MARGIN);
-    }
-    if (s.balances.CASH - bankOut < -limit) {
-      deferred.add(it.partnerId);
-      continue;
-    }
-    const je = new JE(`F110 payment run – ${it.partner} (${it.ref})`, it.docNo ?? it.ref);
-    je.dr('AP', it.bookedINR);
-    if (it.discountPct) s.stats.discountsMissed += r2((it.fcOpen / (1 + GST_RATE)) * it.discountPct);
-    let cost: number;
-    if (it.currency === 'INR') {
-      cost = r2(it.fcOpen);
-      je.cr('CASH', cost, 'suppliers');
-    } else cost = payFC(s, je, it.currency as FxCurrency, it.fcOpen, 'suppliers');
-    const diff = r2(cost - it.bookedINR);
-    if (diff) je.dr('FX_REAL', diff);
-    const overdue = s.day - nextBankDay(it.dueDay);
-    let interest = 0;
-    if (overdue > 0 && it.msme) {
-      // MSMED Act s.16: compound interest with monthly rests at 3× Bank Rate from the agreed date
-      const months = overdue / (365 / 12);
-      interest = r2(cost * (Math.pow(1 + msmeRate(s) / 12, months) - 1));
-      s.stats.msmeInterest += interest;
-    } else if (overdue > 0) {
-      interest = r2((cost * OVERDUE_RATE * overdue) / 365);
-      s.stats.odInterest += interest;
-    }
-    if (interest > 0) je.dr('INT_EXP', interest).cr('CASH', interest, 'finance');
-    it.clearingJe = post(s, je);
-    s.stats.fxRealised -= diff;
-    it.status = 'cleared';
-    it.clearedDay = s.day;
-    it.fcOpen = 0;
-  }
+  for (const it of due) if (payVendorItem(s, it, limit) === 'deferred') deferred.add(it.partnerId);
+  msmeReminders(s);
   for (const vid of Object.keys(VENDORS)) {
-    const overdue = s.apItems.some((i) => i.status === 'open' && !i.disputed && i.partnerId === vid && i.dueDay < s.day - 2);
+    const grace = (s.partners.vendors[vid]?.graceUntil ?? -1) >= s.day;
+    const overdue = !grace && s.apItems.some((i) => i.status === 'open' && !i.disputed && i.partnerId === vid && i.dueDay < s.day - 2);
     if (overdue && !s.vendorHold[vid]) {
       s.vendorHold[vid] = true;
+      const vr = s.partners.vendors[vid];
+      if (vr) vr.rel = Math.max(5, vr.rel - 6);
       addNews(s, `${VENDORS[vid].name} puts Malabar on CREDIT HOLD – overdue invoices unpaid`, 'credit', 'critical', 'New POs to this vendor are blocked until the overdue amount is cleared.');
-    } else if (!overdue && s.vendorHold[vid]) {
+    } else if (!overdue && s.vendorHold[vid] && !s.apItems.some((i) => i.status === 'open' && !i.disputed && i.partnerId === vid && i.dueDay < s.day - 2)) {
       delete s.vendorHold[vid];
       addNews(s, `${VENDORS[vid].name} lifts the credit hold`, 'credit', 'positive');
     }

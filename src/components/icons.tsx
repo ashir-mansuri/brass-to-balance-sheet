@@ -30,6 +30,7 @@ const P: Record<string, string> = {
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
   shield: 'M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z',
   flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  mail: 'M3 6h18v12H3zM3 7l9 6.5L21 7',
 };
 
 export function Icon({ name, size = 18, className, ...rest }: { name: keyof typeof P | string; size?: number; className?: string } & SVGProps<SVGSVGElement>) {

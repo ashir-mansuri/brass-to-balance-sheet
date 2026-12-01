@@ -13,14 +13,16 @@ import {
   IMPORT_FIXED,
   INSURANCE_RATE,
   LABOUR_RATE,
+  LATE_PAY_PER_REP,
   MATERIALS,
+  PAY_HABITS,
   PRODUCTS,
   REGIONS,
   SWS_RATE,
   VENDORS,
 } from '../data/masterData';
-import { monthIndex } from '../data/calendar';
-import type { Currency, FxCurrency, HubId, LaneId, MaterialId, ProductId, RegionId, SimState, StateCode, TermOption, Vendor } from './types';
+import { dayOfMonth, monthIndex, weekday } from '../data/calendar';
+import type { CompetitorMove, Currency, FxCurrency, HubId, LaneId, MaterialId, ProductId, RegionId, SimState, StateCode, TermOption, Vendor } from './types';
 
 export {
   dateLabel,
@@ -110,8 +112,61 @@ export const isIntraState = (from: StateCode, to: StateCode) => from === to;
 export function vendorPrice(s: SimState, v: Vendor, m: MaterialId): number {
   const base = v.prices[m];
   if (base === undefined) return NaN;
-  const f = s.market.priceFactor[m][v.type] * (s.market.metalFactor?.[m]?.[v.currency] ?? 1);
+  const f = s.market.priceFactor[m][v.type] * (s.market.metalFactor?.[m]?.[v.currency] ?? 1) * agreedPriceFactor(s, v.id, m);
   return Math.round(base * f * (v.currency === 'INR' ? 1 : 100)) / (v.currency === 'INR' ? 1 : 100);
+}
+
+/** Price changes agreed with (or imposed by) the supplier that are in force today */
+export function agreedPriceFactor(s: SimState, vendorId: string, m: MaterialId, day = s.day): number {
+  const steps = s.partners?.vendors[vendorId]?.priceSteps ?? [];
+  return steps.reduce((f, x) => (x.m === m && x.from <= day ? f * (1 + x.pct) : f), 1);
+}
+
+// ── Supplier relationship ────────────────────────────────────
+export const vendorRel = (s: SimState, vendorId: string) => s.partners?.vendors[vendorId]?.rel ?? 70;
+export const isVendorSlow = (s: SimState, vendorId: string) => (s.partners?.vendors[vendorId]?.slowUntil ?? -1) >= s.day;
+/** Chance of on-time dispatch: master-data reliability ± relationship (±0.06), −0.15 while the vendor deprioritises us */
+export function effectiveReliability(s: SimState, v: Vendor): number {
+  const rel = vendorRel(s, v.id);
+  return clamp(v.reliability + (rel - 70) * 0.002 - (isVendorSlow(s, v.id) ? 0.15 : 0), 0.5, 0.995);
+}
+export function relLabel(rel: number): { label: string; tone: 'good' | 'info' | 'warn' | 'bad' } {
+  if (rel >= 80) return { label: 'Strong', tone: 'good' };
+  if (rel >= 60) return { label: 'Good', tone: 'info' };
+  if (rel >= 40) return { label: 'Strained', tone: 'warn' };
+  return { label: 'Poor', tone: 'bad' };
+}
+
+// ── Customers' payment habits ────────────────────────────────
+/** The day a customer actually pays an invoice it decided to pay on `day`: its next payment run */
+export function paymentRunDay(region: RegionId, day: number): number {
+  const h = PAY_HABITS[region];
+  let d = Math.max(1, day);
+  if (h.runDays) while (!h.runDays.includes(dayOfMonth(d))) d++;
+  else if (h.runWeekday !== undefined) while (weekday(d) !== h.runWeekday) d++;
+  return d;
+}
+/** Customers who had late deliveries pay later (days added to each new invoice) */
+export const reputationPayDelay = (s: SimState, region: RegionId) => Math.round(clamp((80 - s.reputation[region]) * LATE_PAY_PER_REP, 0, 10));
+/** Extra payment days agreed with the customer for invoices issued today */
+export function agreedExtraDays(s: SimState, region: RegionId): number {
+  const c = s.partners?.customers[region];
+  return c && c.extraUntil >= s.day ? c.extraDays : 0;
+}
+
+// ── Rivals ───────────────────────────────────────────────────
+export function activeRival(s: SimState, region: RegionId, product: ProductId, day = s.day): CompetitorMove | undefined {
+  return s.partners?.rivals.find((r) => r.region === region && r.product === product && r.from <= day && day <= r.until);
+}
+/**
+ * The market reference price (share of our list price). A rival's cut lowers it – but loyal customers do not
+ * all switch at once: with reputation 80 they react to about 80 % of the gap, with 95 to 65 %.
+ */
+export function marketReference(s: SimState, region: RegionId, product: ProductId, day = s.day): number {
+  const r = activeRival(s, region, product, day);
+  if (!r) return 1;
+  const stick = clamp(1.6 - s.reputation[region] / 100, 0.5, 1.2);
+  return 1 - (1 - r.priceIdx) * stick;
 }
 
 /** Customs duty stack on an import (all in ₹ for the given quantity). */
@@ -189,7 +244,7 @@ export function expectedDemand(s: SimState, region: RegionId, product: ProductId
   const base = r.baseDemand[product];
   const season = r.seasonality[monthIndex(day)];
   const priceIdx = s.settings.price[region][product];
-  const priceFactor = Math.pow(priceIdx, -r.elasticity);
+  const priceFactor = Math.pow(priceIdx / marketReference(s, region, product, day), -r.elasticity);
   const termFactor = termOf(region, s.settings.terms[region]).demandFactor;
   const repFactor = 0.7 + 0.375 * (s.reputation[region] / 100); // 80 → 1.00, 100 → 1.075, 20 → 0.775
   const ev = demandEventFactor(s, region, product, day);

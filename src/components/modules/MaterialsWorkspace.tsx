@@ -13,7 +13,7 @@ import {
   VENDOR_IDS,
   VENDORS,
 } from '../../data/masterData';
-import { creditLimit, dateLabel, landedEstimate } from '../../engine/calc';
+import { agreedPriceFactor, creditLimit, dateLabel, effectiveReliability, isVendorSlow, landedEstimate, relLabel } from '../../engine/calc';
 import { bookQty, inTransitSTO, onOrder as openPoQty } from '../../engine/ops';
 import { hubUnits, mrp } from '../../engine/selectors';
 import type { HubId, MaterialId, PurchaseOrder } from '../../engine/types';
@@ -237,6 +237,7 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
               <th className={thR}>Effective ₹/good unit</th>
               <th className={thR}>Lead time</th>
               <th className={thR}>On-time</th>
+              <th className={th}>Relationship</th>
               <th className={th}>Payment terms</th>
               <th className={thR}>MOQ</th>
             </tr>
@@ -276,7 +277,31 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
                 <td className={tdR}>
                   {e.leadMin}–{e.leadMax} d
                 </td>
-                <td className={tdR}>{pct(v.reliability, 0)}</td>
+                <td className={tdR}>
+                  {pct(effectiveReliability(state, v), 0)}
+                  {isVendorSlow(state, v.id) && <div className="text-[10px] font-semibold text-bad">deprioritising us</div>}
+                </td>
+                <td className={td}>
+                  {(() => {
+                    const rel = state.partners.vendors[v.id]?.rel ?? 70;
+                    const l = relLabel(rel);
+                    return (
+                      <span title="Paying on time builds the relationship; late payments, credit holds and hard refusals erode it. It affects on-time delivery and how negotiations go.">
+                        <Badge tone={l.tone}>{l.label} · {Math.round(rel)}</Badge>
+                      </span>
+                    );
+                  })()}
+                  {(() => {
+                    const f = agreedPriceFactor(state, v.id, mat);
+                    const next = state.partners.vendors[v.id]?.priceSteps.find((x) => x.m === mat && x.from > state.day);
+                    return (
+                      <>
+                        {Math.abs(f - 1) > 0.0001 && <div className="mt-0.5 text-[10px] text-muted">agreed price change {f > 1 ? '+' : ''}{pct(f - 1)}</div>}
+                        {next && <div className="mt-0.5 text-[10px] font-semibold text-warn">+{pct(next.pct)} from {dateLabel(next.from)}</div>}
+                      </>
+                    );
+                  })()}
+                </td>
                 <td className={cx(td, 'text-xs')}>{v.termsLabel}</td>
                 <td className={tdR}>{num(v.moq)}</td>
               </tr>
@@ -303,6 +328,7 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
             <li>Cash timing: Ningbo wants 100 % advance and Shenzhen 30 %; domestic MSMEs give Net 30.</li>
             <li>FX risk: the rupee price of an import changes until you pay the vendor – hedge with a forward buy.</li>
             <li>Lead-time risk: 20–34 days from order to receipt (sea transit, customs ~3 days), exposed to Red Sea and port disruptions.</li>
+            <li>The relationship: vetted suppliers warn you before a delivery is late; any supplier serves good payers first.</li>
           </ul>
           <Button className="mt-3" variant="primary" onClick={() => onOrder(mat)}>
             <Icon name="cart" size={16} /> Create PO for {MATERIALS[mat].name}

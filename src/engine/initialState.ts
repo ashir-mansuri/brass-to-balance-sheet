@@ -23,10 +23,11 @@ import { cloneLedger, sumHeads } from './gst';
 import { emptyBalances, JE, post, r2 } from './ledger';
 import { computeDrawingPower } from './treasury';
 import { initialMarketFields } from './market';
+import { initialPartners } from './partners';
 import { seedToRngState } from './rng';
 import type { CashCategory, HubId, ItemId, MarketMode, MaterialId, ProductId, QuarterStats, RegionId, Settings, SimState } from './types';
 
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 7;
 
 export function emptyStats(): QuarterStats {
   return {
@@ -42,6 +43,8 @@ export function emptyStats(): QuarterStats {
     minDrawingPower: Number.POSITIVE_INFINITY, turnoverByReg: { KL: { domestic: 0, export: 0 }, MH: { domestic: 0, export: 0 } },
     invoicesPosted: 0, invoicesBlocked: 0, varianceAccepted: 0, creditMemos: 0, discountsTaken: 0, discountsMissed: 0,
     creditBlocks: 0, creditReleasesManual: 0, grirCleared: 0, earlyPaid: [],
+    msgAnswered: 0, msgMissed: 0, claimsINR: 0, claimsRecoveredINR: 0,
+    priceRises: { accepted: 0, negotiated: 0, failed: 0, refused: 0 }, rivalReplies: [],
   };
 }
 
@@ -116,6 +119,8 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
     transfers: [],
     salesOrders: [],
     offers: [],
+    inbox: [],
+    partners: initialPartners(),
     arItems: [],
     apItems: [],
     forwards: [],
@@ -146,7 +151,7 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
     quarters: [],
     taxProvidedYTD: 0,
     decisions: [],
-    counters: { po: 0, so: 0, prod: 0, sto: 0, fwd: 0, item: 0, offer: 0, decision: 0, gr: 0, miro: 0, dlv: 0, pgi: 0, bill: 0, vinv: 400 },
+    counters: { po: 0, so: 0, prod: 0, sto: 0, fwd: 0, item: 0, offer: 0, decision: 0, gr: 0, miro: 0, dlv: 0, pgi: 0, bill: 0, vinv: 400, msg: 0 },
     closing: null,
     student: { name: '', roll: '', batch: '' },
     tutorial: { enabled: true, visited: [] },
@@ -207,5 +212,34 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
     headline: 'Welcome to Brass to Balance Sheet – press ▶ Play (or Next day) to start FY 2027-28 on Thu 1 Apr 2027',
     detail: 'Tip: turn on the Guided First Quarter in the top bar for step-by-step hints.',
   });
+  return s;
+}
+
+/**
+ * Bring a saved game from an earlier version up to date instead of discarding it.
+ * v6 → v7: messages, partner relationships, customer-claims account and the new statistics.
+ * Returns null if the save is too old to upgrade.
+ */
+export function migrateState(raw: SimState): SimState | null {
+  const s = raw as SimState & { version: number };
+  if (s.version === STATE_VERSION) return s;
+  if (s.version !== 6) return null;
+  s.inbox = [];
+  s.partners = initialPartners();
+  s.counters.msg = 0;
+  s.balances.SALES_CLAIMS = 0;
+  s.quarterOpening.SALES_CLAIMS = 0;
+  const fresh = emptyStats();
+  const fill = (st: QuarterStats) => {
+    st.msgAnswered ??= fresh.msgAnswered;
+    st.msgMissed ??= fresh.msgMissed;
+    st.claimsINR ??= 0;
+    st.claimsRecoveredINR ??= 0;
+    st.priceRises ??= { accepted: 0, negotiated: 0, failed: 0, refused: 0 };
+    st.rivalReplies ??= [];
+  };
+  fill(s.stats);
+  for (const q of s.quarters) fill(q.stats);
+  s.version = STATE_VERSION;
   return s;
 }

@@ -14,6 +14,7 @@ export interface PL {
   revExp: number;
   incentives: number;
   ld: number;
+  claims: number;
   netRevenue: number;
   cogs: number;
   grossProfit: number;
@@ -48,8 +49,9 @@ export function buildPL(cur: Bal, open: Bal | null): PL {
   const revDom = inc('REV_DOM');
   const revExp = inc('REV_EXP');
   const ld = exp('SALES_LD');
+  const claims = exp('SALES_CLAIMS');
   const incentives = inc('EXP_INCENTIVE');
-  const netRevenue = revDom + revExp - ld + incentives;
+  const netRevenue = revDom + revExp - ld - claims + incentives;
   const priceDiff = exp('PRICE_DIFF');
   const cogs = exp('COGS') + priceDiff;
   const grossProfit = netRevenue - cogs;
@@ -64,6 +66,7 @@ export function buildPL(cur: Bal, open: Bal | null): PL {
     { key: 'REV_DOM', label: 'Revenue – India domestic', value: revDom, level: 1 },
     { key: 'REV_EXP', label: 'Revenue – exports (EU & Gulf)', value: revExp, level: 1 },
     { key: 'SALES_LD', label: 'Less: late-delivery penalties (LD)', value: -ld, level: 1 },
+    { key: 'SALES_CLAIMS', label: 'Less: customer claims & early-payment discounts (credit notes)', value: -claims, level: 1 },
     { key: 'EXP_INCENTIVE', label: 'Other operating revenue – export incentives (RoDTEP, drawback)', value: incentives, level: 1 },
     { key: 'NET_REV', label: 'Net revenue', value: netRevenue, level: 0, strong: true },
     { key: 'COGS', label: 'Cost of goods sold (material + absorbed labour)', value: -exp('COGS'), level: 1 },
@@ -83,7 +86,7 @@ export function buildPL(cur: Bal, open: Bal | null): PL {
     { key: 'PAT', label: 'Profit after tax', value: pat, level: 0, strong: true },
   ];
   return {
-    lines, revDom, revExp, incentives, ld, netRevenue, cogs, grossProfit, opex, ebit, finance, pbt, tax, pat, fx,
+    lines, revDom, revExp, incentives, ld, claims, netRevenue, cogs, grossProfit, opex, ebit, finance, pbt, tax, pat, fx,
     opMargin: netRevenue > 0 ? ebit / netRevenue : null,
     grossMargin: netRevenue > 0 ? grossProfit / netRevenue : null,
   };
@@ -322,6 +325,9 @@ export function alerts(s: SimState): Alert[] {
   if (late.length) out.push({ severity: late.length > 5 ? 'critical' : 'warning', module: 'sd', text: `${late.length} sales order${late.length > 1 ? 's are' : ' is'} past due – LD penalties accruing.` });
   const offers = s.offers.filter((o) => o.status === 'pending');
   for (const o of offers) out.push({ severity: 'critical', module: 'sd', text: `Customer request from ${REGIONS[o.region].customer} awaits your decision (expires ${o.expires - s.day <= 0 ? 'today' : `in ${o.expires - s.day} d`}).` });
+  for (const m of s.inbox ?? [])
+    if (m.status === 'open' && m.deadline !== undefined && m.deadline - s.day <= 1)
+      out.push({ severity: 'critical', module: m.from.party === 'supplier' ? 'mm' : 'sd', text: `Message from ${m.from.org} needs a reply ${m.deadline <= s.day ? 'today' : 'by tomorrow'}: “${m.subject}” (top bar › Messages).` });
   for (const vid of Object.keys(s.vendorHold)) if (s.vendorHold[vid]) out.push({ severity: 'critical', module: 'fico', text: `${VENDORS[vid].name} has put you on credit hold for overdue invoices.` });
   const waiting = s.prodOrders.filter((o) => o.status === 'waiting');
   if (waiting.length) out.push({ severity: 'warning', module: 'pp', text: `${waiting.length} production order${waiting.length > 1 ? 's are' : ' is'} waiting for components.` });

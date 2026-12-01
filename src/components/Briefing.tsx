@@ -424,6 +424,9 @@ function How() {
         <p className="mt-2 text-[12px] text-muted">
           Use <b>Next day</b>, <b>+7 days</b> or <b>Play</b> (1×–8×). The clock pauses by itself for big events and at every quarter end. Decisions cannot be undone – just like real life – but every one is logged with the date and your cash position.
         </p>
+        <p className="mt-2 rounded-md border border-brand/25 bg-brand-soft/50 px-3 py-2 text-[12px] text-[#0b3f73]">
+          <b>Messages.</b> Customers and suppliers write to you when something changes: a supplier raises its price, a rival undercuts you, a customer pays less than the invoice, asks for more time or cuts an order, a shipment will be late. The clock pauses and Messages opens; a colleague adds the numbers. Each reply has a trade-off – and if you stay silent past the deadline, they decide for you. Suppliers you pay on time deliver more reliably and give way more often in a negotiation.
+        </p>
       </section>
       <section className="space-y-3">
         <Label>Three processes connect everything</Label>

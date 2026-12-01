@@ -2,7 +2,7 @@
 // Quarter post-mortem: KPIs, balanced score and plain-language
 // "why did this happen" insights built from what the student did.
 // ─────────────────────────────────────────────────────────────
-import { PRODUCTS, REGIONS } from '../data/masterData';
+import { PRODUCTS, REGIONS, VENDORS } from '../data/masterData';
 import { QUARTER_END, quarterLength, quarterStart } from '../data/calendar';
 import { SCENARIO } from '../data/scenario';
 import { inrShort, num, pct } from '../lib/format';
@@ -198,6 +198,35 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
       tone: 'neutral',
       title: `GR/IR at quarter end: ${inrShort(grni)} goods received, not yet invoiced`,
       text: `This is an accrued liability – the stock is in your balance sheet, the vendor bill has not arrived yet.${st.grirCleared > 0 ? ` MR11 cleared ${inrShort(st.grirCleared)} of residues on purchase orders with a final invoice.` : ''}`,
+    });
+
+  // 6d ─ Customers, suppliers and rivals (Messages)
+  if (st.msgAnswered + st.msgMissed > 0) {
+    const bits: string[] = [];
+    const pr = st.priceRises;
+    if (pr.accepted + pr.negotiated + pr.failed + pr.refused > 0)
+      bits.push(`Supplier price rises: ${[pr.accepted && `${pr.accepted} accepted`, pr.negotiated && `${pr.negotiated} negotiated down`, pr.failed && `${pr.failed} negotiation${pr.failed > 1 ? 's' : ''} failed`, pr.refused && `${pr.refused} refused (that supplier now delivers less reliably for a while)`].filter(Boolean).join(', ')}.`);
+    if (st.rivalReplies.length) {
+      const word: Record<string, string> = { match: 'matched', half: 'met halfway', hold: 'held our price' };
+      const cut = st.rivalReplies.some((x) => !x.endsWith(':hold'));
+      bits.push(`Rivals' price cuts: ${st.rivalReplies.map((x) => `${REGIONS[x.split(':')[0] as keyof typeof REGIONS].short} – ${word[x.split(':')[1]] ?? x}`).join('; ')}.${cut ? ' A cut price stays in force until you raise it again.' : ' Holding the price keeps the margin; some orders go to the rival while the offer lasts.'}`);
+    }
+    if (st.claimsINR > 0 || st.claimsRecoveredINR > 0)
+      bits.push(`Customer deductions and early-payment discounts: ${[st.claimsINR > 0 && `${inrShort(st.claimsINR)} given as credit notes`, st.claimsRecoveredINR > 0 && `${inrShort(st.claimsRecoveredINR)} recovered by insisting or splitting`].filter(Boolean).join(', ')}.`);
+    if (st.msgMissed) bits.push(`${st.msgMissed} message${st.msgMissed > 1 ? 's' : ''} went unanswered – the default applied each time, and silence cost goodwill.`);
+    insights.push({
+      tone: st.msgMissed > st.msgAnswered ? 'negative' : 'neutral',
+      title: `Customers & suppliers: ${st.msgAnswered} message${st.msgAnswered === 1 ? '' : 's'} answered${st.msgMissed ? `, ${st.msgMissed} missed` : ''}`,
+      text: bits.join(' ') || 'Every reply changes cost, cash or goodwill – the decision log keeps each one.',
+    });
+    if (st.msgMissed) rec.push('Answer Messages before their deadline – when you stay silent, the customer or supplier decides for you.');
+  }
+  const strained = Object.entries(s.partners?.vendors ?? {}).filter(([, v]) => v.rel < 45);
+  if (strained.length)
+    insights.push({
+      tone: 'negative',
+      title: `Strained supplier relationship${strained.length > 1 ? 's' : ''}: ${strained.map(([id, v]) => `${VENDORS[id].name} (${Math.round(v.rel)}/100)`).join(', ')}`,
+      text: 'Late payments, credit holds and hard refusals make a supplier serve other customers first: their on-time delivery drops and they rarely give way in a negotiation. Paying on time rebuilds trust slowly.',
     });
 
   // 7 ─ GST

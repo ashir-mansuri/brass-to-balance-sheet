@@ -31,6 +31,7 @@ export const ACCOUNTS: Record<AccountId, { name: string; type: AccountType; gl: 
   REV_EXP: { name: 'Revenue – export sales', type: 'income', gl: '800100' },
   EXP_INCENTIVE: { name: 'Export incentives (RoDTEP & duty drawback)', type: 'income', gl: '810000' },
   SALES_LD: { name: 'Late-delivery penalties (LD)', type: 'expense', gl: '889000' },
+  SALES_CLAIMS: { name: 'Customer claims & cash discounts allowed (credit notes)', type: 'expense', gl: '889100' },
   COGS: { name: 'Cost of goods sold', type: 'expense', gl: '893000' },
   PRICE_DIFF: { name: 'Purchase price differences & GR/IR write-offs', type: 'expense', gl: '231000' },
   IDLE: { name: 'Unabsorbed (idle) labour', type: 'expense', gl: '420100' },

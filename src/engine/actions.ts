@@ -27,6 +27,7 @@ import { JE, post } from './ledger';
 import { CLOSE_STEPS, closeAll, runCloseStep } from './closing';
 import { addSalesOrder, allocate, closeOrder, createPurchaseOrder, creditExposure, logDecision, orderValueINR, shipOrder, toast, tryRelease } from './ops';
 import { acceptInvoice, requestCreditMemo } from './p2p';
+import { replyMessage } from './partners';
 import { Rng } from './rng';
 import { fxExposure } from './selectors';
 import { advance } from './tick';
@@ -70,6 +71,8 @@ export type Action =
   | { type: 'GUIDE_SKIP'; id: string; skip: boolean }
   | { type: 'HINT_SNOOZE'; id: string; days: number }
   | { type: 'HINT_CLUE'; id: string }
+  | { type: 'REPLY_MESSAGE'; id: string; choice: string }
+  | { type: 'READ_MESSAGE'; id: string }
   | { type: 'LOAD'; state: SimState };
 
 export const PRIORITY_LABEL: Record<PriorityRule, string> = {
@@ -101,6 +104,11 @@ export function reducer(state: SimState, action: Action): SimState {
     }
     case 'HINT_SNOOZE':
       return { ...state, tutorial: { ...state.tutorial, snoozed: { ...(state.tutorial.snoozed ?? {}), [action.id]: state.day + action.days } } };
+    case 'READ_MESSAGE': {
+      const m = state.inbox.find((x) => x.id === action.id);
+      if (!m || m.read) return state;
+      return { ...state, inbox: state.inbox.map((x) => (x.id === action.id ? { ...x, read: true } : x)) };
+    }
     case 'HINT_CLUE': {
       return { ...state, tutorial: { ...state.tutorial, clues: (state.tutorial.clues ?? 0) + 1 } };
     }
@@ -138,6 +146,16 @@ function apply(s: SimState, rng: Rng, a: Action) {
   if (s.finished && !['SET_STUDENT'].includes(a.type)) return fail(s, 'The fiscal year is closed – reset to play again.');
   if (s.closing && !CLOSING_OK.has(a.type)) return fail(s, 'The period-end close is in progress – finish the closing cockpit first (books are frozen)');
   switch (a.type) {
+    case 'REPLY_MESSAGE': {
+      const msg = s.inbox.find((m) => m.id === a.id);
+      const err = replyMessage(s, rng, a.id, a.choice);
+      if (err) return fail(s, err);
+      if (msg) {
+        msg.read = true;
+        toast(s, msg.outcomeTone === 'positive' ? 'success' : 'info', msg.outcome ?? 'Reply sent');
+      }
+      return;
+    }
     case 'REQUEST_CREDIT_MEMO': {
       const po = s.pos.find((p) => p.id === a.poId);
       const inv = po?.invoice;

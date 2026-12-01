@@ -250,7 +250,7 @@ export const VENDORS: Record<string, Vendor> = {
     type: 'import',
     currency: 'EUR',
     lane: 'EU_IN',
-    prices: { BRASS: 2.7, SEAL: 0.95 },
+    prices: { BRASS: 3.15, SEAL: 1.25 }, // landed ≈ 5–8 % below Indian suppliers: Europe is not a cheap source of brass
     leadMin: 28, // order-to-receipt: dispatch ~5 d + Rotterdam→Nhava Sheva ~20–24 d via Suez + customs ~3 d
     leadMax: 34,
     reliability: 0.92,
@@ -276,7 +276,7 @@ export const VENDORS: Record<string, Vendor> = {
     type: 'import',
     currency: 'USD',
     lane: 'CN_IN',
-    prices: { MCU: 10.4, ENCL: 3.7 },
+    prices: { MCU: 11.4, ENCL: 4.0 }, // landed ≈ 11–12 % below Kovai before the anti-dumping and budget duty changes
     leadMin: 20, // dispatch ~4 d + Shekou→Nhava Sheva 13–16 d + customs ~3 d
     leadMax: 26,
     reliability: 0.9,
@@ -302,7 +302,7 @@ export const VENDORS: Record<string, Vendor> = {
     type: 'import',
     currency: 'USD',
     lane: 'CN_IN',
-    prices: { BRASS: 2.6, SEAL: 0.85, MCU: 9.2, ENCL: 3.3 },
+    prices: { BRASS: 2.95, SEAL: 1.08, MCU: 10.6, ENCL: 3.7 },
     leadMin: 22,
     leadMax: 30,
     reliability: 0.8,
@@ -429,6 +429,27 @@ export const IN_DESTINATIONS: { state: StateCode; city: string; share: number; h
   { state: 'TN', city: 'Chennai', share: 0.35, hub: 'KOCHI' },
   { state: 'DL', city: 'Delhi NCR', share: 0.25, hub: 'PUNE' },
 ];
+
+// ── Partner behaviour: customers, suppliers and rivals ───────
+// Assumptions for teaching (see docs/calibration.md). Frequencies are per invoice / per order.
+/** How each customer actually pays: Bharat in payment runs on the 10th and 25th, Südwerk in its Friday run, Al Noor whenever its cash allows */
+export const PAY_HABITS: Record<RegionId, { runDays?: number[]; runWeekday?: number }> = { IN: { runDays: [10, 25] }, EU: { runWeekday: 5 }, GCC: {} };
+/** Customers whose deliveries were late pay later: +1 day for every 4 reputation points below 80 (max +10) */
+export const LATE_PAY_PER_REP = 0.25;
+/** Chance that a customer deducts part of an open-account invoice when paying (LC and advance payments cannot be short-paid) */
+export const CLAIM_RATE: Record<RegionId, number> = { IN: 0.006, EU: 0.01, GCC: 0.012 };
+export const CLAIM_RATE_LATE = 0.05; // extra chance when the delivery was late
+export const CLAIM_COOLDOWN = 21;
+/** Chance that a customer asks for more time two days before an invoice (₹1.5 L or more) falls due */
+export const EXTENSION_RATE: Record<RegionId, number> = { IN: 0.025, EU: 0.01, GCC: 0.04 };
+export const EXTENSION_MIN_INR = 1_50_000;
+export const EXTENSION_COOLDOWN = 25;
+/** Chance that a customer cuts a new order a few days after placing it */
+export const ORDER_CUT_RATE: Record<RegionId, number> = { IN: 0.002, EU: 0.015, GCC: 0.01 };
+/** Opening relationship with each supplier (0–100) */
+export const VENDOR_REL_OPEN: Record<string, number> = { V100: 76, V110: 72, V120: 58, V200: 70, V210: 66, V220: 50 };
+/** Default reply window for a message, in days */
+export const MSG_DAYS = 5;
 
 // ── Opening position (Day 0) ─────────────────────────────────
 export const OPENING = {

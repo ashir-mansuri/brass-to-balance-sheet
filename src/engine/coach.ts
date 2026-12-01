@@ -37,6 +37,17 @@ export function coachHints(s: SimState): CoachHint[] {
       nav: { module: 'overview', target: 'close' },
     });
 
+  // a customer or supplier is waiting for a reply
+  for (const msg of (s.inbox ?? []).filter((m) => m.status === 'open' && m.deadline !== undefined && m.deadline - s.day <= 2)) {
+    const money = ['deduction', 'payExtension', 'earlyPay', 'msmeReminder'].includes(msg.kind);
+    out.push({
+      id: `msg-${msg.id}`, who: money ? 'fico' : msg.from.party === 'supplier' ? 'mm' : 'sd', priority: 1,
+      ask: `${msg.from.org} is still waiting for our answer: “${msg.subject}”. What does each reply cost us – now, and in the relationship later?`,
+      clue: `Open Messages in the top bar. The note under the message has the numbers. If we say nothing by ${msg.deadline! <= s.day ? 'today' : 'the deadline'}, the default reply applies – and silence costs a little goodwill.`,
+      nav: { module: 'overview', target: 'messages' },
+    });
+  }
+
   // urgent customer request waiting for an answer
   const offer = s.offers.find((o) => o.status === 'pending');
   if (offer) {

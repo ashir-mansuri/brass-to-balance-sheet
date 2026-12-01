@@ -185,6 +185,22 @@ export const GUIDE: GuideStep[] = [
     nav: { module: 'mm', tab: 'miro', target: 'mm-miro' },
   },
   {
+    id: 'messages',
+    chapter: 3,
+    who: 'sd',
+    title: 'Answer a customer or supplier',
+    why: 'Partners write when something changes – a price rise, a rival’s offer, a late shipment, a short payment. How you answer moves cost, cash and goodwill.',
+    steps: [
+      'When a message arrives the game pauses and Messages opens (top bar). The first one usually comes in late April.',
+      'Read your colleague’s note under the message – it has the numbers you need.',
+      'Use the link under the message to check the facts (stock, prices, what they owe us) before you decide.',
+      'Choose a reply. Each one has a trade-off; there is rarely a perfect answer. Silence is an answer too – after the deadline the default applies.',
+    ],
+    doneWhen: 'You have replied to a message.',
+    done: (s) => did(s, 'Reply to message'),
+    nav: { module: 'overview', target: 'messages' },
+  },
+  {
     id: 'cash',
     chapter: 3,
     who: 'fico',

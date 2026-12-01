@@ -342,6 +342,7 @@ function AgingTable({ items, kind }: { items: OpenItem[]; kind: 'AR' | 'AP' }) {
                   <div className="flex flex-wrap gap-1">
                     {r.msme && <Badge tone="info">MSME</Badge>}
                     {r.blocked && <Badge tone="bad">{r.disputed ? 'Disputed' : 'Payment block'}</Badge>}
+                    {kind === 'AR' && r.disputed && <Badge tone="warn">Deduction – see Messages</Badge>}
                     {r.discountPct && (r.discountUntil ?? -1) >= state.day ? <Badge tone="good">{(r.discountPct * 100).toFixed(1)} % until {dateLabel(r.discountUntil!)}</Badge> : null}
                   </div>
                 </td>
@@ -365,7 +366,7 @@ function AgingView() {
       <AgingTable items={state.arItems} kind="AR" />
       <AgingTable items={state.apItems} kind="AP" />
       <p className="text-xs text-muted xl:col-span-2">
-        Customers often pay after the due date (Indian distributors up to ~16 days late; LC and advance terms pay exactly on time). Banks are closed on Sundays, 2nd/4th Saturdays and national holidays – payments move to the next bank day. MSME suppliers must be paid by the agreed date (max 45 days): after that the MSMED Act charges compound interest at 3× the RBI Bank Rate – now {(msmeRate(state) * 100).toFixed(2)} % (Bank Rate {(state.market.bankRate * 100).toFixed(2)} %) – and s.43B(h) disallows the expense for tax until paid.
+        Customers often pay after the due date, and only in their own payment runs: Bharat on the 10th and 25th of the month, Südwerk on Fridays, Al Noor whenever its cash allows. After late deliveries they pay later still. LC and advance terms pay exactly on time and cannot be short-paid. Banks are closed on Sundays, 2nd/4th Saturdays and national holidays – payments move to the next bank day. MSME suppliers must be paid by the agreed date (max 45 days): after that the MSMED Act charges compound interest at 3× the RBI Bank Rate – now {(msmeRate(state) * 100).toFixed(2)} % (Bank Rate {(state.market.bankRate * 100).toFixed(2)} %) – and s.43B(h) disallows the expense for tax until paid.
       </p>
     </div>
   );

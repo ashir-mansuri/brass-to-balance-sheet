@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HUB_IDS, HUBS, IN_DESTINATIONS, PRODUCT_IDS, PRODUCTS, REGION_IDS, REGIONS, STATE_NAME } from '../../data/masterData';
 import { PRIORITY_LABEL } from '../../engine/actions';
-import { dateLabel, expectedDemand, fxOf, termOf } from '../../engine/calc';
+import { activeRival, agreedExtraDays, dateLabel, expectedDemand, fxOf, termOf } from '../../engine/calc';
 import { bookQty, orderValueINR } from '../../engine/ops';
 import { capacityView, creditView, openBacklog, wipUnits } from '../../engine/selectors';
 import type { PriorityRule, RegionId } from '../../engine/types';
@@ -83,7 +83,15 @@ function PricingView() {
               </div>
             </div>
             <Progress value={rep / 100} tone={rep < 60 ? 'bad' : rep < 75 ? 'warn' : 'good'} />
-            <p className="mb-3 mt-1 text-[11px] text-muted">On-time, in-full deliveries build reputation; late and cancelled orders erode it and cut future demand.</p>
+            <p className="mb-3 mt-1 text-[11px] text-muted">On-time, in-full deliveries build reputation; late and cancelled orders erode it, cut future demand and make customers pay later.</p>
+            {PRODUCT_IDS.map((p) => {
+              const rv = activeRival(state, rid, p, day);
+              return rv ? (
+                <div key={p} className="mb-3 rounded-md border border-warn/40 bg-warn-soft px-3 py-2 text-[12px] text-[#7a3d00]">
+                  <b>{rv.rival}</b> sells {PRODUCTS[p].short}s at {pct(rv.priceIdx - 1)} vs our list until {dateLabel(rv.until)}. Customers compare our price with theirs – loyal ones (high reputation) switch less.
+                </div>
+              ) : null;
+            })}
             {PRODUCT_IDS.map((p) => {
               const idx = state.settings.price[rid][p];
               const listFC = r.listPrice[p];
@@ -160,6 +168,11 @@ function TermsView() {
                   );
                 })}
               </fieldset>
+              {agreedExtraDays(state, rid) > 0 && (
+                <p className="mt-2 rounded-md bg-warn-soft px-3 py-2 text-[12px] text-[#7a3d00]">
+                  Agreed with {r.customer}: {agreedExtraDays(state, rid)} extra days on open-account invoices issued until {dateLabel(state.partners.customers[rid].extraUntil)}.
+                </p>
+              )}
             </Card>
           );
         })}

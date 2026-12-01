@@ -24,7 +24,7 @@ export type AccountId =
   | 'CASH' | 'EEFC' | 'EXP_INC_RCV' | 'AR' | 'RM' | 'WIP' | 'FG' | 'GST_ITC' | 'GST_REFUND' | 'VENDOR_ADV' | 'DERIV' | 'FIXED_ASSETS'
   | 'AP' | 'GRIR' | 'GST_OUT' | 'TAX_PAY'
   | 'SHARE_CAP' | 'RET_EARN'
-  | 'REV_DOM' | 'REV_EXP' | 'EXP_INCENTIVE' | 'SALES_LD'
+  | 'REV_DOM' | 'REV_EXP' | 'EXP_INCENTIVE' | 'SALES_LD' | 'SALES_CLAIMS'
   | 'COGS' | 'PRICE_DIFF' | 'IDLE' | 'FREIGHT_OUT' | 'HOLDING' | 'OVERFLOW' | 'QUALITY' | 'EXPEDITE' | 'STO' | 'BAD_DEBT'
   | 'OVERHEAD' | 'DEPR'
   | 'FX_REAL' | 'FX_UNREAL' | 'FX_HEDGE' | 'BANK_CHG' | 'INT_EXP' | 'INT_INC' | 'DISC_REC'
@@ -204,6 +204,9 @@ export interface PurchaseOrder {
   grir: number;
   grirCleared?: number;
   invoice?: VendorInvoice;
+  /** day on which a vetted vendor warns that this PO will be late */
+  warnDay?: number;
+  warned?: boolean;
 }
 
 export interface ProductionOrder {
@@ -255,6 +258,10 @@ export interface SalesOrder {
   /** blocked by the automatic credit check (FD32 limit exceeded) */
   creditBlock?: boolean;
   creditReleased?: boolean;
+  /** day on which the customer asks to cut this order (behaviour model) */
+  cutDay?: number;
+  /** extra days the customer will take to pay (after we refused an order change) */
+  slowPay?: number;
   flow: { delivery: string; pgi: string; billing: string; day: number; qty: number; je: number; pgiJe?: number; arId: string }[];
 }
 
@@ -297,6 +304,12 @@ export interface OpenItem {
   discountUntil?: number;
   poId?: string;
   docNo?: string;
+  /** AR: the delivery behind this invoice was late */
+  late?: boolean;
+  /** AR: customer deducted part of this invoice – the message that handles it */
+  claimMsg?: string;
+  /** AR: a deduction or extension was already handled for this invoice */
+  handled?: boolean;
 }
 
 export interface ForwardContract {
@@ -353,7 +366,15 @@ export type EventOp =
   | { op: 'antiDumping'; material: MaterialId; country: string; rate: number }
   | { op: 'offer'; region: RegionId; product: ProductId; qty: number; premiumPct: number; dueInDays: number; expiresIn: number }
   | { op: 'writeOff'; region: RegionId; pct: number }
-  | { op: 'delayOpenAR'; region: RegionId; days: number };
+  | { op: 'delayOpenAR'; region: RegionId; days: number }
+  /** a supplier announces a price increase (inbox message) */
+  | { op: 'vendorPrice'; vendorId: string; materials: MaterialId[]; pct: number; from: string; reason: string }
+  /** a rival undercuts our list price in one market; the customer asks us to match (inbox message) */
+  | { op: 'competitor'; rival: string; region: RegionId; product: ProductId; pct: number; duration: number }
+  /** a customer asks for longer payment terms for a while (inbox message) */
+  | { op: 'termsRequest'; region: RegionId; extraDays: number; duration: number; reason: string }
+  /** a customer offers to pay all open invoices early against a discount (inbox message) */
+  | { op: 'earlyPayOffer'; region: RegionId; pct: number };
 
 export interface ScenarioEvent {
   id: string;
@@ -367,6 +388,81 @@ export interface ScenarioEvent {
   detail: string;
   ops: EventOp[];
   pause?: boolean;
+}
+
+// ── Messages from customers & suppliers (inbox) ──────────────
+export type MessageKind =
+  | 'supplierPrice'
+  | 'competitor'
+  | 'customerTerms'
+  | 'earlyPay'
+  | 'deduction'
+  | 'payExtension'
+  | 'supplierDelay'
+  | 'msmeReminder'
+  | 'orderCut'
+  | 'info';
+
+export interface MessageChoice {
+  id: string;
+  label: string;
+  /** what the student can expect (qualitative – never the hidden odds) */
+  note: string;
+}
+
+export interface InboxMessage {
+  id: string;
+  day: number;
+  kind: MessageKind;
+  from: { person: string; org: string; party: 'customer' | 'supplier' | 'internal'; partnerId?: string };
+  subject: string;
+  body: string[];
+  /** a colleague's comment on the message (person id from story.ts) */
+  note?: { who: string; text: string };
+  choices: MessageChoice[];
+  /** applied automatically if there is no reply by the deadline */
+  defaultChoice?: string;
+  deadline?: number;
+  status: 'open' | 'answered' | 'expired' | 'info';
+  read?: boolean;
+  answer?: string;
+  answeredDay?: number;
+  outcome?: string;
+  outcomeTone?: 'positive' | 'negative' | 'neutral';
+  /** payload for the resolution (ids, amounts) */
+  data: Record<string, string | number>;
+}
+
+export interface VendorRelation {
+  /** relationship 0–100: on-time payment builds it; late payment, holds and hard refusals erode it */
+  rel: number;
+  /** agreed price changes: material, % change, effective day */
+  priceSteps: { m: MaterialId; pct: number; from: number }[];
+  /** the vendor serves other customers first until this day (on-time reliability lower) */
+  slowUntil: number;
+  /** grace agreed on overdue invoices – no credit hold until this day */
+  graceUntil: number;
+}
+
+export interface CompetitorMove {
+  id: string;
+  rival: string;
+  region: RegionId;
+  product: ProductId;
+  /** rival's price as a share of our list price */
+  priceIdx: number;
+  from: number;
+  until: number;
+  ended?: boolean;
+}
+
+export interface CustomerRelation {
+  /** extra payment days agreed for invoices issued until `extraUntil` */
+  extraDays: number;
+  extraUntil: number;
+  /** last day a deduction / extension request was raised (cool-down) */
+  lastClaim: number;
+  lastExtension: number;
 }
 
 // ── Stats & summaries ────────────────────────────────────────
@@ -441,6 +537,16 @@ export interface QuarterStats {
   /** early (discounted) payments whose net due date falls after the quarter end – counted back into DPO */
   earlyPaid: { amount: number; due: number }[];
   minDrawingPower: number;
+  /** messages answered / left to their default */
+  msgAnswered: number;
+  msgMissed: number;
+  /** customer deductions accepted as credit notes, and deductions recovered by insisting */
+  claimsINR: number;
+  claimsRecoveredINR: number;
+  /** supplier price rises: accepted, negotiated down, refused */
+  priceRises: { accepted: number; negotiated: number; failed: number; refused: number };
+  /** competitor attacks: how we answered */
+  rivalReplies: string[];
   turnoverByReg: Record<RegCode, { domestic: number; export: number }>;
 }
 
@@ -578,6 +684,13 @@ export interface SimState {
   transfers: StockTransfer[];
   salesOrders: SalesOrder[];
   offers: CustomerOffer[];
+  /** messages from customers and suppliers */
+  inbox: InboxMessage[];
+  partners: {
+    vendors: Record<string, VendorRelation>;
+    customers: Record<RegionId, CustomerRelation>;
+    rivals: CompetitorMove[];
+  };
   arItems: OpenItem[];
   apItems: OpenItem[];
   forwards: ForwardContract[];
@@ -608,7 +721,7 @@ export interface SimState {
   quarters: QuarterSummary[];
   taxProvidedYTD: number;
   decisions: DecisionEntry[];
-  counters: { po: number; so: number; prod: number; sto: number; fwd: number; item: number; offer: number; decision: number; gr: number; miro: number; dlv: number; pgi: number; bill: number; vinv: number };
+  counters: { po: number; so: number; prod: number; sto: number; fwd: number; item: number; offer: number; decision: number; gr: number; miro: number; dlv: number; pgi: number; bill: number; vinv: number; msg: number };
   /** quarter-end closing cockpit in progress */
   closing: { quarter: number; done: CloseTask[]; je: Partial<Record<CloseTask, number>> } | null;
   student: { name: string; roll: string; batch: string };

@@ -9,6 +9,7 @@ import { MODULES, ModuleNav } from './components/layout/ModuleNav';
 import { NewsTicker } from './components/layout/NewsTicker';
 import { ShellBar } from './components/layout/ShellBar';
 import { GuidePanel, HintsModal } from './components/layout/GuidePanel';
+import { MessagesModal } from './components/Messages';
 import { DecisionLog, StudentForm } from './components/modules/DecisionLog';
 import { FinanceWorkspace } from './components/modules/FinanceWorkspace';
 import { MaterialsWorkspace } from './components/modules/MaterialsWorkspace';
@@ -114,7 +115,17 @@ function Shell() {
   const [showClosing, setShowClosing] = useState(true);
   const [showBriefing, setShowBriefing] = useState(() => !state.briefed && state.day === 0);
   const [showHints, setShowHints] = useState(false);
+  const [showMessages, setShowMessages] = useState(false);
   const closingQ = state.closing?.quarter ?? null;
+  // a new message that needs a reply opens the Messages window (the clock has already paused)
+  const latestOpen = [...state.inbox].reverse().find((m) => m.status === 'open')?.id ?? null;
+  const [seenMsg, setSeenMsg] = useState<string | null>(latestOpen);
+  useEffect(() => {
+    if (latestOpen && latestOpen !== seenMsg) {
+      setSeenMsg(latestOpen);
+      if (latestOpen > (seenMsg ?? '')) setShowMessages(true);
+    }
+  }, [latestOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (closingQ !== null) setShowClosing(true);
   }, [closingQ]);
@@ -148,7 +159,7 @@ function Shell() {
 
   return (
     <div className="min-h-screen">
-      <ShellBar onReset={() => setShowReset(true)} onReport={() => (module === 'log' ? setShowStudent(true) : go('log'))} onBriefing={() => setShowBriefing(true)} onHints={() => setShowHints(true)} />
+      <ShellBar onReset={() => setShowReset(true)} onReport={() => (module === 'log' ? setShowStudent(true) : go('log'))} onBriefing={() => setShowBriefing(true)} onHints={() => setShowHints(true)} onMessages={() => setShowMessages(true)} />
       <KpiBar onOpenDebrief={() => setViewDebrief(state.pendingDebrief)} onOpenClosing={() => setShowClosing(true)} />
       <NewsTicker />
       <ModuleNav value={module} onChange={go} />
@@ -169,6 +180,7 @@ function Shell() {
         Educational simulation with fictional companies and data. Interface inspired by SAP Fiori design patterns; not affiliated with or endorsed by SAP SE. Created by Ashir Mansuri.
       </footer>
       {showHints && <HintsModal onClose={() => setShowHints(false)} onGo={go} />}
+      {showMessages && !showBriefing && !(state.closing && showClosing) && debriefQ === null && <MessagesModal onClose={() => setShowMessages(false)} onGo={go} />}
       {showBriefing && <BriefingModal first={!state.briefed} onClose={() => setShowBriefing(false)} onGo={go} />}
       {state.closing && showClosing && <ClosingModal onClose={() => setShowClosing(false)} />}
       {debriefQ !== null && <DebriefModal quarter={debriefQ} onClose={closeDebrief} />}

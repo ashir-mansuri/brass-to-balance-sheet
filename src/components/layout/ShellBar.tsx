@@ -4,9 +4,11 @@ import { useSim } from '../../hooks/useSimulation';
 import { Icon } from '../icons';
 import { Toggle } from '../ui';
 
-export function ShellBar({ onReset, onReport, onBriefing, onHints }: { onReset: () => void; onReport: () => void; onBriefing: () => void; onHints: () => void }) {
+export function ShellBar({ onReset, onReport, onBriefing, onHints, onMessages }: { onReset: () => void; onReport: () => void; onBriefing: () => void; onHints: () => void; onMessages: () => void }) {
   const { state, dispatch } = useSim();
   const nHints = activeHints(state).length;
+  const open = state.finished ? [] : (state.inbox ?? []).filter((m) => m.status === 'open');
+  const urgent = open.some((m) => (m.deadline ?? state.day) - state.day <= 1);
   const initials = state.student.name
     .split(/\s+/)
     .filter(Boolean)
@@ -33,6 +35,10 @@ export function ShellBar({ onReset, onReport, onBriefing, onHints }: { onReset: 
           <div className="rounded-md bg-white/10 px-2.5 py-1.5 [&_span]:text-white">
             <Toggle checked={state.tutorial.enabled} onChange={(v) => dispatch({ type: 'TUTORIAL', enabled: v })} label={<span className="text-xs font-medium">Guided mode</span>} />
           </div>
+          <button onClick={onMessages} data-guide="messages" aria-label={`Messages${open.length ? ` (${open.length} waiting)` : ''}`} title="Messages from customers and suppliers" className="relative inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm hover:bg-white/10">
+            <Icon name="mail" /> <span className="hidden sm:inline">Messages</span>
+            {open.length > 0 && <span className={`tabular grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold text-white ${urgent ? 'bg-bad' : 'bg-warn'}`}>{open.length}</span>}
+          </button>
           <button onClick={onHints} aria-label={`Hints${nHints ? ` (${nHints})` : ''}`} title="Questions from your team when something needs attention" className="relative inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm hover:bg-white/10">
             <Icon name="lightbulb" /> <span className="hidden sm:inline">Hints</span>
             {nHints > 0 && <span className="tabular grid h-4 min-w-4 place-items-center rounded-full bg-warn px-1 text-[10px] font-bold text-white">{nHints}</span>}

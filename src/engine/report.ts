@@ -6,7 +6,7 @@ import { gradeOf } from './debrief';
 import { buildBalanceSheet, kpis, plYTD } from './selectors';
 import type { SimState } from './types';
 
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.6.0';
 
 export function overallScore(s: SimState): number | null {
   if (!s.quarters.length) return null;
@@ -39,6 +39,13 @@ export function buildReport(s: SimState) {
     market: marketLabel(s.marketMode ?? 'SIM'),
     guidedMode: s.tutorial.enabled,
     hintCluesOpened: s.tutorial.clues ?? 0,
+    messages: {
+      received: s.inbox.filter((m) => m.status !== 'info').length,
+      answered: s.inbox.filter((m) => m.status === 'answered').length,
+      unanswered: s.inbox.filter((m) => m.status === 'expired').length,
+      waiting: s.inbox.filter((m) => m.status === 'open').length,
+    },
+    supplierRelationships: Object.fromEntries(Object.entries(s.partners.vendors).map(([id, v]) => [id, Math.round(v.rel)])),
     progress: { day: s.day, of: TOTAL_DAYS, quarter: quarterOf(s.day), finished: s.finished },
     overall: { score, grade: score === null ? null : gradeOf(score) },
     fingerprint: fingerprint(s),
@@ -109,6 +116,8 @@ export function reportToCSV(s: SimState): string {
   out.push(row('BRASS TO BALANCE SHEET – SESSION REPORT'));
   out.push(row('Student name', r.student.name), row('Roll no.', r.student.roll), row('Batch / section', r.student.batch));
   out.push(row('Generated', r.generatedAt), row('Scenario seed', r.scenarioSeed), row('Market', r.market), row('Guided mode', r.guidedMode ? 'on' : 'off'), row('Hint clues opened', r.hintCluesOpened), row('Progress', `Day ${r.progress.day} of ${r.progress.of}`));
+  out.push(row('Messages received', r.messages.received), row('Messages answered', r.messages.answered), row('Messages left unanswered', r.messages.unanswered));
+  out.push(row('Supplier relationships (0–100)', Object.entries(r.supplierRelationships).map(([id, v]) => `${id} ${v}`).join(' · ')));
   out.push(row('Overall score', r.overall.score ?? 'n/a'), row('Grade', r.overall.grade ?? 'n/a'), row('Fingerprint', r.fingerprint));
   out.push('');
   out.push(row('QUARTER RESULTS'));

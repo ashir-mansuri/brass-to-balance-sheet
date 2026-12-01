@@ -1,7 +1,7 @@
 // React glue: reducer + game clock + localStorage autosave + context.
 import { createContext, useContext, useEffect, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react';
 import { reducer, type Action } from '../engine/actions';
-import { createInitialState, STATE_VERSION } from '../engine/initialState';
+import { createInitialState, migrateState } from '../engine/initialState';
 import type { MarketMode, SimState } from '../engine/types';
 
 const STORAGE_KEY = 'malabar-erp-sim-v1';
@@ -37,8 +37,8 @@ function loadSaved(): SimState | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const s = JSON.parse(raw) as SimState;
-    if (s.version !== STATE_VERSION) return null;
+    const s = migrateState(JSON.parse(raw) as SimState);
+    if (!s) return null;
     if (s.stats && s.stats.minCash === null) s.stats.minCash = Number.POSITIVE_INFINITY; // JSON turns Infinity into null
     return s;
   } catch {

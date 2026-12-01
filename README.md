@@ -12,8 +12,28 @@ Built with React + TypeScript + Tailwind CSS. No server and no database: it runs
 
 ---
 
+## 1. Put it on GitHub Pages (no coding needed)
 
-## 1. How to play
+1. On GitHub, create a new **public** repository named `brass-to-balance-sheet`.
+2. Click **Add file → Upload files** and drag in everything from this folder **except** the `.github` folder (your computer may hide it). Commit.
+3. Add the deploy workflow: **Add file → Create new file**, type the name `.github/workflows/deploy.yml` (the slashes create the folders), paste the contents of `.github/workflows/deploy.yml` from this folder, and commit.
+4. Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+5. Open the **Actions** tab and wait for the green tick (about 1–2 minutes). Your game is live at `https://<your-username>.github.io/brass-to-balance-sheet/`.
+
+Every later change you commit to `main` rebuilds and republishes the site automatically.
+
+### Run it on your own computer (optional)
+Install [Node.js 22](https://nodejs.org), then in this folder run:
+
+```bash
+npm install
+npm run dev      # local preview at http://localhost:5173
+npm run build    # production build in /dist
+```
+
+---
+
+## 2. How to play
 
 | Module | What students decide |
 |---|---|
@@ -22,6 +42,7 @@ Built with React + TypeScript + Tailwind CSS. No server and no database: it runs
 | **MM** | Stock & days of cover, **reorder-point automation**, vendor comparison on *landed* cost, purchase orders, expediting, **invoice verification (MIRO)** with three-way match and payment blocks |
 | **PP/SCM** | **MRP** (forecast vs stock vs WIP), production orders, plant capacity & overtime, Kochi ⇄ Pune stock transfers, shipment tracker |
 | **SD** | Regional **price & elasticity** controls, payment terms, **credit management** (credit limits, blocked orders, release), delivery priority rules, open orders, urgent customer requests |
+| **Messages** (top bar) | Customers and suppliers write when something changes – a price rise, a rival's cheaper offer, a short payment, a request for more time, an order cut, a late shipment. Each message has 2–3 replies with a trade-off; no reply by the deadline = the default outcome |
 | **Closing cockpit** | At each quarter end: GR/IR clearing (MR11/F.19) → FX revaluation (FAGL_FCV) → tax provision → trial balance & period close (OB52) |
 | **Decision log** | Every decision with day & cash position; **CSV / JSON session report** for submission |
 
@@ -29,12 +50,12 @@ Built with React + TypeScript + Tailwind CSS. No server and no database: it runs
 
 Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1×–8×**. The clock pauses itself for major disruptions and at every quarter end, where the **Close Qn** button opens the closing cockpit. Click any purchase-order or sales-order number to see its **document flow** with the journal entry behind each step. **Guided mode** (switch in the top bar, on by default) adds two kinds of help:
 
-* **Step-by-step guide** – 15 steps in five chapters (get your bearings → plan the first week → run the business → protect the money → close the quarter). Each step is asked by a member of the team and says why it matters, exactly what to click, and when it counts as done; steps tick themselves off as students work. **Show me** opens the right screen and tab and highlights the control. Steps can be skipped or browsed in any order.
-* **Indirect hints** – when the situation needs attention (parts or finished goods running out, idle plants, late or credit-blocked orders, a blocked supplier invoice, cash near the bank limit, unhedged currency, an overdue MSME supplier, unused cash discounts, a full warehouse, an urgent customer request, the GST return, quarter-end closing), a colleague asks a guiding *question*. Students can then open a **clue** (where to look and what to compare) and only then **show me where**. Hints never tell students what to decide. They are also available with guided mode off, from **Hints** in the top bar; the session report records how many clues a student opened.
+* **Step-by-step guide** – 16 steps in five chapters (get your bearings → plan the first week → run the business → protect the money → close the quarter). Each step is asked by a member of the team and says why it matters, exactly what to click, and when it counts as done; steps tick themselves off as students work. **Show me** opens the right screen and tab and highlights the control. Steps can be skipped or browsed in any order.
+* **Indirect hints** – when the situation needs attention (parts or finished goods running out, idle plants, late or credit-blocked orders, a blocked supplier invoice, cash near the bank limit, unhedged currency, an overdue MSME supplier, unused cash discounts, a full warehouse, an urgent customer request, a customer or supplier waiting for a reply, the GST return, quarter-end closing), a colleague asks a guiding *question*. Students can then open a **clue** (where to look and what to compare) and only then **show me where**. Hints never tell students what to decide. They are also available with guided mode off, from **Hints** in the top bar; the session report records how many clues a student opened.
 
 ---
 
-## 2. Key simulation mechanics
+## 3. Key simulation mechanics
 
 **Time.** 1 tick = 1 calendar day on real dates (366 days – 2028 is a leap year). Plants work Monday–Saturday; banks close on Sundays, 2nd/4th Saturdays and national holidays; the FX market trades Monday–Friday. Holidays (Diwali, Republic Day, Holi in Pune, Maharashtra Day…) close the plants with wages still paid.
 
@@ -50,13 +71,20 @@ Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1�
 | Order-to-cash | **VA01** sales order with an automatic **credit check** (open receivables + open orders vs the customer's limit: India ₹1.1 Cr, EU ₹1.4 Cr, Gulf ₹90 L) → blocked orders are not delivered until the customer pays, the student releases them (**VKM3**) or raises the limit (**FD32**) → **VL01N** delivery → **VL02N** goods issue (Dr COGS / Cr finished goods) → **VF01** billing (Dr receivable / Cr revenue + GST) → **F-28** customer payment. |
 | Quarter close | **MR11** writes off GR/IR residues on purchase orders with a final invoice; **F.19** shows the rest as an accrued liability (goods received, not invoiced) or an asset (invoiced, not received) on the balance sheet. Then **FAGL_FCV** revaluation, tax provision and **OB52** period close. |
 
+**Customers, suppliers and rivals behave like real partners** (`src/engine/partners.ts`)
+
+* **Messages with replies.** Suppliers announce price rises (accept, negotiate, or refuse and risk slower service); rivals undercut our price in one market and the customer asks us to match (match, meet halfway, or hold and compete on reliability); customers short-pay an invoice with a claim (accept, insist with proof of delivery, or split), ask for more time to pay, ask for longer terms, cut orders after placing them, or offer early payment against a discount; vetted suppliers warn ahead of a late delivery and offer express or air freight; MSME suppliers chase overdue invoices before stopping dispatches. A colleague adds the numbers under each message. The clock pauses when one arrives. Outcomes of negotiations depend on the relationship and a little luck; the odds are never shown.
+* **Supplier relationship (0–100).** Paying on time builds it; late payment, credit holds and hard refusals erode it. It moves on-time reliability by up to ±6 points and decides how often a negotiation works.
+* **Customer payment habits.** Bharat pays in payment runs on the 10th and 25th, Südwerk in its Friday run, Al Noor when its cash allows. After late deliveries (lower reputation) customers pay later still. Letters of credit and advance payments cannot be short-paid.
+* **Rivals** lower the market reference price for a few weeks. Loyal customers (high reputation) switch less. A price cut stays until the student raises the price again.
+
 **Trade-offs built in**
 
 | Decision | Upside | Consequence |
 |---|---|---|
 | Order too little | Low holding cost | Stock-outs → late-delivery penalties (LD), cancellations, lost reputation & demand |
 | Order too much | Safety | Holding cost, 3PL overflow above hub capacity (Kochi 9,000 / Pune 8,000 units), cash tied up |
-| Import (Rotterdam, Shenzhen, Ningbo) | 15–30 % cheaper parts | 20–34 days from order to receipt, freight spikes, customs duty (and anti-dumping risk), advances, FX risk & conversion margin, defects |
+| Import (Rotterdam, Shenzhen, Ningbo) | Landed 5–12 % cheaper (unvetted Ningbo up to ~25 %) | 20–34 days from order to receipt, freight spikes, customs duty (and anti-dumping risk), advances, FX risk & conversion margin, defects |
 | Cheapest domestic vendor (Rajkot) | Low list price | Suspended GSTIN → 18 % GST input credit blocked |
 | Long credit terms (Net 60/90) | +6–10 % demand | Slower cash, overdraft interest, bad-debt exposure |
 | Unhedged exports | Upside if rupee weakens | Real FX losses when it strengthens |
@@ -66,6 +94,10 @@ Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1�
 | Leave an invoice blocked | Money not paid out | Past the due date the supplier is overdue – credit hold and, for MSME suppliers, statutory interest |
 | Take cash discounts (F110) | 1.5–2 % off, ≈ 28–37 % a year | Cash leaves 20 days earlier and uses cash-credit headroom |
 | Raise a customer's credit limit / release blocks | Orders ship on time | Larger receivable at risk if the customer pays late or defaults |
+| Push back on a supplier price rise | Lower material cost | A failed negotiation costs goodwill; refusing outright makes the supplier serve others first for about two months |
+| Match a rival's price cut | Volume kept | Every unit earns less until you raise the price again; holding keeps the margin but loses some orders |
+| Insist on full payment of a customer deduction | Money recovered (usually) | If they refuse, the amount is lost anyway and goodwill suffers – weaker after a late delivery |
+| Give customers more time or longer terms | Goodwill, a little more demand | Cash arrives later, DSO rises, drawing power falls once receivables pass 90 days |
 
 **India-specific rules modelled**
 
@@ -82,20 +114,20 @@ Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1�
 
 **Markets: simulated or real.** At reset, choose a *simulated market* (exchange rates, container freight and copper/zinc/aluminium move randomly from the seed, with volatilities calibrated to real data) or *replay the real market of FY 2025-26*. In the replay, the rupee (daily FRED rates), the Drewry container-freight index, monthly metal prices and the RBI's three repo cuts follow what actually happened from April 2025 to March 2026, applied to today's price levels. Brass cores and aluminium enclosures are re-priced by vendors on the 1st of each month with metal prices – so price blocks in invoice verification follow the copper cycle. Calibration details, sources and open points: [`docs/calibration.md`](docs/calibration.md).
 
-**Disruptions** (`src/data/scenario.ts`) are fixed by day so every student faces the same events: rupee moves, Red Sea rerouting (+9 days, +22 % freight), a vendor quality scandal, brass price inflation, monsoon power cuts, a truckers' strike, urgent EU and Gulf orders, festive demand, a competitor price war, a distributor insolvency, a Union Budget duty change and an RBI rate hike.
+**Disruptions** (`src/data/scenario.ts`) are fixed by day so every student faces the same events: rupee moves, Red Sea rerouting (+9 days, +22 % freight), a vendor quality scandal, brass price inflation, monsoon power cuts, a truckers' strike, urgent EU and Gulf orders, festive demand, supplier price revisions (Kovai, Deccan, Shenzhen), rivals' price cuts in Europe, India and the Gulf, a Gulf customer asking for longer terms, slower Gulf payments in Ramadan, a year-end early-payment offer, a distributor insolvency, a Union Budget duty change and an RBI rate hike. Other messages (deductions, payment requests, order cuts, delivery warnings, MSME reminders) depend on what each student does and on the seed.
 
 ---
 
-## 3. Notes for faculty
+## 4. Notes for faculty
 
 * **Same scenario for the whole class.** Market noise (demand, FX, vendor delays) comes from a seed. Default seed is `2027`; share a link such as `…/brass-to-balance-sheet/?seed=4501` to give a class or section its own common market. Add `&market=real` (e.g. `?seed=4501&market=real`) to replay the real FY 2025-26 market instead – good for discussing what actually happened to the rupee, freight and copper. In the replay, scripted market shocks are switched off; operational disruptions still happen.
 * **Scoring (0–100 per quarter):** profitability 35 (operating margin, full marks at 18 %), service 30 (OTIF, full marks at 98 %), liquidity 20 (days in overdraft, limit breaches, MSME interest), working capital 15 (cash conversion cycle; invoices paid early for a cash discount count as open until their due date, so taking discounts is not penalised). Grades A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 35. The overall score is the average of completed quarters.
-* **Submission:** students fill in name/roll number in **Decision log** and download the **CSV** (opens in Excel) or **JSON**. The report contains quarter KPIs (including blocked invoices, credit memos, cash discounts, credit blocks and GR/IR write-offs), P&L, balance sheet, every decision and the debrief notes. The *fingerprint* is a checksum of the decision log, which helps spot hand-edited files.
-* Progress is saved in the student's own browser. **Reset** starts a new year (same or new seed).
+* **Submission:** students fill in name/roll number in **Decision log** and download the **CSV** (opens in Excel) or **JSON**. The report contains quarter KPIs (including blocked invoices, credit memos, cash discounts, credit blocks and GR/IR write-offs), messages answered and left unanswered, supplier relationship scores, P&L, balance sheet, every decision (each message reply is logged) and the debrief notes. The *fingerprint* is a checksum of the decision log, which helps spot hand-edited files.
+* Progress is saved in the student's own browser. **Reset** starts a new year (same or new seed). Games saved with version 1.5 are upgraded automatically when the new version loads.
 
 ---
 
-## 4. Project structure
+## 5. Project structure
 
 ```
 ├── .github/workflows/deploy.yml   # build + publish to GitHub Pages
@@ -107,8 +139,8 @@ Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1�
     │   ├── calendar.ts            # FY 2027-28 dates, holidays, bank & FX days, advance-tax dates
     │   ├── history.ts             # real FY 2025-26 FX, freight, metal prices and RBI decisions (replay mode)
     │   ├── scenario.ts            # dated disruption events
-    │   ├── guide.ts               # guided mode: the 15-step first-quarter guide
-    │   ├── story.ts               # the story: team, MD letters & quarter memos, glossary
+    │   ├── guide.ts               # guided mode: the 16-step first-quarter guide
+    │   ├── story.ts               # the story: team, customer & supplier contacts, MD letters & quarter memos, glossary
     │   └── tutorial.ts            # short notes at the top of each module
     ├── engine/                    # pure TypeScript – no React
     │   ├── types.ts               # domain types
@@ -120,6 +152,7 @@ Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1�
     │   ├── gst.ts                 # per-state GST ledgers & credit-utilisation order
     │   ├── treasury.ts            # FX receipts/payments, EEFC, drawing power
     │   ├── market.ts              # FX, container freight, metal prices – simulated or replayed
+    │   ├── partners.ts            # messages, supplier relationships, rivals, customer payment behaviour
     │   ├── coach.ts               # situation-triggered indirect hints
     │   ├── tick.ts                # the daily simulation engine
     │   ├── actions.ts             # player actions (reducer) + decision log
@@ -132,7 +165,7 @@ Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1�
     ├── components/
     │   ├── layout/                # shell bar, KPI & clock bar, news ticker, module tabs, tutorial
     │   ├── modules/               # Overview, FI/CO, MM, PP/SCM, SD, Decision log
-    │   ├── Briefing.tsx, DebriefModal.tsx, ClosingModal.tsx, DocFlow.tsx, charts.tsx, ui.tsx, icons.tsx
+    │   ├── Briefing.tsx, Messages.tsx, DebriefModal.tsx, ClosingModal.tsx, DocFlow.tsx, charts.tsx, ui.tsx, icons.tsx
     └── lib/                       # ₹ formatting, downloads
 ```
 

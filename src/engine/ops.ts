@@ -1,7 +1,24 @@
 // Business transactions shared by the daily engine (tick.ts) and the
 // player's actions (actions.ts). All functions mutate a draft state.
 import { DRAWBACK_DAYS, GST_RATE, HUB_IDS, HUBS, MATERIALS, PRODUCTS, REGIONS, RODTEP_DAYS, TOTAL_DAYS, VENDORS } from '../data/masterData';
-import { creditLimit, fxOf, hubState, isProduct, isQuarterEnd, nextWorkingDay, payDelayAdd, quarterOf, termOf, transitDelay, vendorPrice } from './calc';
+import {
+  agreedExtraDays,
+  creditLimit,
+  effectiveReliability,
+  fxOf,
+  hubState,
+  isProduct,
+  isQuarterEnd,
+  isVendorSlow,
+  nextWorkingDay,
+  payDelayAdd,
+  paymentRunDay,
+  quarterOf,
+  reputationPayDelay,
+  termOf,
+  transitDelay,
+  vendorPrice,
+} from './calc';
 import { addOutput, regOf, sumHeads, taxHeads } from './gst';
 import { JE, post, r2 } from './ledger';
 import type { Rng } from './rng';
@@ -104,7 +121,7 @@ export function createPurchaseOrder(s: SimState, rng: Rng, a: PoArgs, auto = fal
       return { ok: false, error: `Advance of ₹${Math.round(fromBank).toLocaleString('en-IN')} would exceed your usable cash-credit limit (drawing power)` };
   }
   const lead = rng.int(v.leadMin, v.leadMax) + transitDelay(s, v.lane, a.hub);
-  const hidden = rng.next() > v.reliability ? rng.int(2, 7) : 0;
+  const hidden = rng.next() > effectiveReliability(s, v) ? rng.int(2, 7) : 0;
   const po: PurchaseOrder = {
     id: `45${String(++s.counters.po).padStart(8, '0')}`,
     day: s.day,
@@ -126,6 +143,8 @@ export function createPurchaseOrder(s: SimState, rng: Rng, a: PoArgs, auto = fal
     auto,
     grir: 0,
   };
+  // vetted suppliers tell you ahead of time when a PO will be late (unless they are deprioritising you)
+  if (hidden > 0 && v.vetted && !isVendorSlow(s, v.id)) po.warnDay = Math.max(s.day + 1, po.promisedEta - rng.int(2, 5));
   if (advanceFC > 0) {
     const je = new JE(`F-48 down payment ${Math.round(v.advancePct * 100)}% (${v.currency} ${advanceFC.toLocaleString('en-IN')}) to ${v.name} for PO ${po.id}`, po.id);
     const cost = v.currency === 'INR' ? advanceFC : payFC(s, je, v.currency as FxCurrency, advanceFC, 'suppliers');
@@ -260,11 +279,17 @@ export function shipOrder(s: SimState, rng: Rng, o: SalesOrder, alloc: { hub: Hu
   s.stats.unitsShipped += q;
   s.today.shipped += q;
 
-  const delay = term.reliablePay ? 0 : rng.int(0, r.payDelayMax + term.extraDelay) + payDelayAdd(s, o.region);
-  const dueDay = s.day + term.days;
+  // When the customer really pays: LC / advance on the due date; open account after its usual delay, extra days after
+  // late deliveries (low reputation) or a refused order change – and only in its own payment run.
+  const dueDay = s.day + term.days + (term.reliablePay ? 0 : agreedExtraDays(s, o.region));
+  let payDay = dueDay;
+  if (!term.reliablePay) {
+    const delay = rng.int(0, r.payDelayMax + term.extraDelay) + payDelayAdd(s, o.region) + reputationPayDelay(s, o.region) + (o.slowPay ?? 0);
+    payDay = paymentRunDay(o.region, dueDay + delay);
+  }
   const ar = addOpenItem(s, {
     kind: 'AR', day: s.day, partner: r.customer, partnerId: o.region, ref: billing, currency: o.currency as Currency,
-    fcAmount: arFC, bookedINR: arINR, dueDay, payDay: dueDay + delay, termId: term.id, docNo: o.id,
+    fcAmount: arFC, bookedINR: arINR, dueDay, payDay, termId: term.id, docNo: o.id, late: daysLate > 0 || undefined,
   });
   o.flow.push({ delivery, pgi, billing, day: s.day, qty: q, je: jeId, pgiJe, arId: ar.id });
   if (o.shipped >= o.qty) closeOrder(s, o, false);

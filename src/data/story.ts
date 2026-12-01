@@ -206,3 +206,16 @@ export const GLOSSARY: GlossaryTerm[] = [
   { term: 'RoDTEP & duty drawback', area: 'India tax & trade', meaning: 'Export incentives that refund embedded taxes and duties as a % of export value – as transferable e-scrips (RoDTEP) or cash (drawback).' },
   { term: 'MSMED Act – 45-day rule', area: 'India tax & trade', meaning: 'Micro and small suppliers must be paid within the agreed days (max 45). Late payment carries compound interest at 3× the RBI Bank Rate, and unpaid dues are not tax-deductible (s.43B(h)).' },
 ];
+
+// ── People at customers and suppliers who write to you (Messages) ──
+export const CONTACTS: Record<string, { person: string; title: string }> = {
+  IN: { person: 'Vikram Bhatia', title: 'Purchase Head, Bharat Industrial Distributors' },
+  EU: { person: 'Katrin Vogel', title: 'Strategic Buyer, Südwerk Anlagentechnik' },
+  GCC: { person: 'Yusuf Al Hashimi', title: 'Procurement Manager, Al Noor Trading' },
+  V100: { person: 'Prakash Joshi', title: 'Sales Manager, Deccan Precision Castings' },
+  V110: { person: 'R. Senthil Kumar', title: 'Director, Kovai Electro Components' },
+  V120: { person: 'Mitesh Patel', title: 'Proprietor, Shree Ganesh Engineering Works' },
+  V200: { person: 'Joris de Vries', title: 'Account Manager, Rotterdam Brass & Seals' },
+  V210: { person: 'Lily Zhang', title: 'Export Sales, Shenzhen HexaTech' },
+  V220: { person: 'Kevin Wu', title: 'Trading Manager, Ningbo QuickParts' },
+};
