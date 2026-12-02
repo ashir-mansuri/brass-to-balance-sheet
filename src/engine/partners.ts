@@ -302,7 +302,7 @@ function startRival(s: SimState, ev: ScenarioEvent, op: Extract<EventOp, { op: '
       ],
       note: {
         who: 'sd',
-        text: `We sell them about ${num(units)} ${p.short}s a month at roughly ${inr(margin)} margin each. Matching would cost about ${inrShort(matchCost)} a month in price. If we hold our price, some orders will go to ${op.rival} while the offer lasts – fewer if they trust our delivery. Whatever we decide, our price only changes back when we change it in SD › Pricing.`,
+        text: `We sell them about ${num(units)} ${p.short}s a month at roughly ${inr(margin)} margin each. Matching would cost about ${inrShort(matchCost)} a month in price. If we hold our price, some orders will go to ${op.rival} while the offer lasts – fewer if they trust our delivery. Whatever we decide, our price only changes back when we change it in Sales › Pricing.`,
       },
       choices: [
         { id: 'match', label: `Match their price (${money(r.listPrice[op.product] * Math.min(cur, priceIdx), r.currency)})`, note: 'Keeps the volume. Every unit earns less until we raise the price again.' },
@@ -480,7 +480,7 @@ export function partnersDaily(s: SimState, rng: Rng) {
         body: [
           `${r.rival} is back at its normal prices in the ${reg.short} market for ${PRODUCTS[r.product].short}s.`,
           idx < 0.999
-            ? `Our price there is still ${fp(idx - 1)} below list (${money(reg.listPrice[r.product] * idx, reg.currency)}). Prices only change when we change them – see SD › Pricing.`
+            ? `Our price there is still ${fp(idx - 1)} below list (${money(reg.listPrice[r.product] * idx, reg.currency)}). Prices only change when we change them – see Sales › Pricing.`
             : `Our price there is ${money(reg.listPrice[r.product] * idx, reg.currency)}. Customers who moved away will drift back as long as we deliver on time.`,
         ],
         choices: [],

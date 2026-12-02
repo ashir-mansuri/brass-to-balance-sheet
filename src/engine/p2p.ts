@@ -191,7 +191,7 @@ export function postInvoice(s: SimState, po: PurchaseOrder) {
   s.stats.invoicesPosted++;
   if (block && ap) {
     s.stats.invoicesBlocked++;
-    addNews(s, `MIRO: invoice ${inv.doc} from ${v.name} blocked for payment – ${reasons.join('; ')}`, 'ops', 'warning', 'Three-way match failed (PO ↔ goods receipt ↔ invoice). Resolve in MM → Invoice verification: request a credit memo or accept and release (MRBR).');
+    addNews(s, `MIRO: invoice ${inv.doc} from ${v.name} blocked for payment – ${reasons.join('; ')}`, 'ops', 'warning', 'Three-way match failed (PO ↔ goods receipt ↔ invoice). Resolve in Materials › Invoice verification: request a credit memo or accept and release (MRBR).');
   }
 }
 

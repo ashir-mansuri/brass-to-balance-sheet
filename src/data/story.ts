@@ -110,7 +110,7 @@ export const FIRST_WEEK: { module: ModuleId; text: string }[] = [
   { module: 'pp', text: 'In Production, release the first production orders – there are only about two weeks of parts and a few days of finished goods.' },
   { module: 'sd', text: 'In Sales, look at prices, payment terms and credit limits for India, Germany and the Gulf before the first orders arrive.' },
   { module: 'fico', text: 'In Finance, look at the cash flow and the FX desk: how much of your income is in euros and dollars?' },
-  { module: 'overview', text: 'Press Next day a few times and watch what happens. Nothing is irreversible on day 1 – but everything is recorded.' },
+  { module: 'overview', text: 'Press Step +1d a few times and watch what happens. Nothing is irreversible on day 1 – but everything is recorded.' },
 ];
 
 export interface QuarterMemo {

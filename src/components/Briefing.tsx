@@ -104,7 +104,7 @@ export function BriefingModal({ onClose, onGo, first }: { onClose: () => void; o
                 s.id === 'glossary' && 'md:mt-2 md:border-t md:border-line md:pt-3',
               )}
             >
-              {s.id !== 'glossary' && <span className="tabular mr-1.5 text-[11px] opacity-70">{i + 1}</span>}
+              {s.id !== 'glossary' && <span className="tabular mr-1.5 text-[12px] opacity-70">{i + 1}</span>}
               {s.label}
             </button>
           ))}
@@ -144,7 +144,7 @@ export function Avatar({ p, size = 44 }: { p: Person; size?: number }) {
 function Welcome() {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-      <article className="rounded-lg border border-line bg-[#fbfaf6] p-5">
+      <article className="rounded-lg border border-line bg-subtle p-5">
         <div className="mb-3 flex items-center gap-3">
           <Avatar p={MD} />
           <div>
@@ -152,7 +152,7 @@ function Welcome() {
             <div className="text-[12px] text-muted">{MD.role} · Kochi, 31 March 2027</div>
           </div>
         </div>
-        <div className="space-y-3 text-[14px] leading-relaxed text-[#2c2f33]">
+        <div className="space-y-3 text-[14px] leading-relaxed text-ink">
           {WELCOME_LETTER.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
@@ -164,9 +164,9 @@ function Welcome() {
         <ol className="relative space-y-3 border-l-2 border-line pl-4">
           {TIMELINE.map((t) => (
             <li key={t.year} className="relative">
-              <span className="absolute -left-[23px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-brand" />
+              <span className="absolute -left-[23px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-brand" />
               <div className="text-[12px] font-semibold text-brand">{t.year}</div>
-              <div className="text-[13px] leading-snug text-[#2c2f33]">{t.text}</div>
+              <div className="text-[13px] leading-snug text-ink">{t.text}</div>
             </li>
           ))}
         </ol>
@@ -195,7 +195,7 @@ function Company() {
               <div key={pid} className="rounded-lg border border-line p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="font-semibold">{p.name}</div>
-                  <span className="text-[11px] text-muted">HSN {p.hsn}</span>
+                  <span className="text-[12px] text-muted">HSN {p.hsn}</span>
                 </div>
                 <div className="mt-1 text-[12px] text-muted">{pid === 'VALVE' ? 'Brass process valve for chemical, food and water plants – built mainly in Kochi.' : 'Electronic controller for power-grid equipment – built mainly in Pune.'}</div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
@@ -220,7 +220,7 @@ function Company() {
         <Label>Three customers, three currencies</Label>
         <div className="overflow-x-auto rounded-lg border border-line">
           <table className="w-full text-[13px]">
-            <thead className="bg-[#fafbfc] text-[11px] uppercase tracking-wide text-muted">
+            <thead className="bg-subtle text-[12px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-3 py-2 text-left font-semibold">Market</th>
                 <th className="px-3 py-2 text-left font-semibold">Customer</th>
@@ -237,7 +237,7 @@ function Company() {
                     <td className="px-3 py-2 font-medium">{g.name}</td>
                     <td className="px-3 py-2">
                       {g.customer}
-                      <div className="text-[11px] text-muted">{g.city}</div>
+                      <div className="text-[12px] text-muted">{g.city}</div>
                     </td>
                     <td className="px-3 py-2">{g.currency}</td>
                     <td className="px-3 py-2">{g.terms.find((t) => t.id === g.defaultTerm)?.label ?? g.defaultTerm}</td>
@@ -271,7 +271,7 @@ function Company() {
         <Label>Six suppliers</Label>
         <div className="overflow-x-auto rounded-lg border border-line">
           <table className="w-full text-[13px]">
-            <thead className="bg-[#fafbfc] text-[11px] uppercase tracking-wide text-muted">
+            <thead className="bg-subtle text-[12px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-3 py-2 text-left font-semibold">Supplier</th>
                 <th className="px-3 py-2 text-left font-semibold">Supplies</th>
@@ -285,7 +285,7 @@ function Company() {
                 <tr key={v.id}>
                   <td className="px-3 py-2">
                     <div className="font-medium">{v.name}</div>
-                    <div className="text-[11px] text-muted">
+                    <div className="text-[12px] text-muted">
                       {v.city}, {v.country} · {v.currency}
                     </div>
                   </td>
@@ -323,10 +323,10 @@ function Label({ children }: { children: ReactNode }) {
 }
 function Fact({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-md border border-line bg-[#fafbfc] px-3 py-2">
-      <div className="text-[11px] text-muted">{label}</div>
+    <div className="rounded-md border border-line bg-subtle px-3 py-2">
+      <div className="text-[12px] text-muted">{label}</div>
       <div className="tabular text-base font-semibold">{value}</div>
-      {sub && <div className="text-[11px] text-muted">{sub}</div>}
+      {sub && <div className="text-[12px] text-muted">{sub}</div>}
     </div>
   );
 }
@@ -345,7 +345,7 @@ function Team({ onGo }: { onGo: (m: ModuleId) => void }) {
               <div className="min-w-0">
                 <div className="font-semibold leading-tight">{p.name}</div>
                 <div className="text-[12px] text-muted">{p.role}</div>
-                <p className="mt-1.5 text-[13px] italic leading-snug text-[#2c2f33]">“{p.says}”</p>
+                <p className="mt-1.5 text-[13px] italic leading-snug text-ink">“{p.says}”</p>
                 <p className="mt-1.5 text-[12px] text-muted">
                   <b className="font-semibold text-ink">Watches:</b> {p.watch}
                 </p>
@@ -422,9 +422,9 @@ function How() {
           ))}
         </ol>
         <p className="mt-2 text-[12px] text-muted">
-          Use <b>Next day</b>, <b>+7 days</b> or <b>Play</b> (1×–8×). The clock pauses by itself for big events and at every quarter end. Decisions cannot be undone – just like real life – but every one is logged with the date and your cash position.
+          Use the control bar at the bottom of the screen: <b>Play</b>, <b>Step +1d</b>, or the speed menu (1×–8×, or skip 7 days). Keyboard: Space plays or pauses, → moves one day. The clock pauses by itself for big events and at every quarter end. Decisions cannot be undone – just like real life – but every one is logged with the date and your cash position.
         </p>
-        <p className="mt-2 rounded-md border border-brand/25 bg-brand-soft/50 px-3 py-2 text-[12px] text-[#0b3f73]">
+        <p className="mt-2 rounded-md border border-brand/25 bg-brand-soft/50 px-3 py-2 text-[12px] text-brand-ink">
           <b>Messages.</b> Customers and suppliers write to you when something changes: a supplier raises its price, a rival undercuts you, a customer pays less than the invoice, asks for more time or cuts an order, a shipment will be late. The clock pauses and Messages opens; a colleague adds the numbers. Each reply has a trade-off – and if you stay silent past the deadline, they decide for you. Suppliers you pay on time deliver more reliably and give way more often in a negotiation.
         </p>
       </section>
@@ -436,12 +436,12 @@ function How() {
             <ol className="flex flex-col gap-1.5 sm:flex-row sm:items-stretch">
               {f.steps.map(([code, step, effect], i) => (
                 <li key={step} className="flex items-stretch gap-1.5 sm:flex-1">
-                  <div className="flex-1 rounded-md border border-line bg-[#fafbfc] px-2.5 py-2">
+                  <div className="flex-1 rounded-md border border-line bg-subtle px-2.5 py-2">
                     <div className="flex items-center gap-1.5 text-[13px] font-semibold">
                       {step}
                       {code && <TCode>{code}</TCode>}
                     </div>
-                    <div className="mt-0.5 text-[11px] leading-snug text-muted">{effect}</div>
+                    <div className="mt-0.5 text-[12px] leading-snug text-muted">{effect}</div>
                   </div>
                   {i < f.steps.length - 1 && <span className="hidden self-center text-muted sm:block">→</span>}
                 </li>
@@ -545,7 +545,7 @@ function FirstWeek({ onGo }: { onGo: (m: ModuleId) => void }) {
           );
         })}
       </ol>
-      <div className="mt-4 rounded-lg border border-brand/25 bg-brand-soft px-4 py-3 text-[13px] text-[#0b3f73]">
+      <div className="mt-4 rounded-lg border border-brand/25 bg-brand-soft px-4 py-3 text-[13px] text-brand-ink">
         <b>Tip:</b> you can reopen this briefing at any time from the <b>Briefing</b> button at the top. The glossary explains every term used in the cockpit.
       </div>
     </div>
@@ -578,9 +578,9 @@ function Glossary() {
             <div key={g.term} className="grid gap-1 px-3 py-2.5 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-4">
               <dt className="text-[13px] font-semibold">
                 {g.term}
-                <div className="text-[11px] font-normal text-muted">{g.area}</div>
+                <div className="text-[12px] font-normal text-muted">{g.area}</div>
               </dt>
-              <dd className="text-[13px] leading-snug text-[#2c2f33]">{g.meaning}</dd>
+              <dd className="text-[13px] leading-snug text-ink">{g.meaning}</dd>
             </div>
           ))}
         </dl>

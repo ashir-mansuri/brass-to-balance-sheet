@@ -304,13 +304,24 @@ export function hubUnits(s: SimState, hub: HubId): number {
 }
 
 // ── Alerts (Fiori "situation" inbox) ────────────────────────
-export interface Alert { severity: 'critical' | 'warning' | 'info'; text: string; module: 'fico' | 'mm' | 'pp' | 'sd' }
+export interface Alert {
+  severity: 'critical' | 'warning' | 'info';
+  text: string;
+  module: 'fico' | 'mm' | 'pp' | 'sd' | 'fx';
+  /** stable id for alerts that deserve a pop-up notification when they first appear */
+  key?: string;
+  /** label of the notification's action button */
+  action?: string;
+  /** where the action button goes */
+  tab?: string;
+  target?: string;
+}
 export function alerts(s: SimState): Alert[] {
   const out: Alert[] = [];
   const cash = s.balances.CASH;
   const limit = creditLimit(s);
-  if (cash < -limit) out.push({ severity: 'critical', module: 'fico', text: 'Cash credit above drawing power – penal interest, and vendor payments are being deferred.' });
-  else if (cash < -0.7 * limit) out.push({ severity: 'critical', module: 'fico', text: `Cash credit ${Math.round((-cash / Math.max(1, limit)) * 100)} % of drawing power utilised – liquidity crunch risk.` });
+  if (cash < -limit) out.push({ severity: 'critical', module: 'fico', key: 'cash-over', action: 'Review cash & bank limit', tab: 'cash', target: 'fi-credit', text: 'Cash credit above drawing power – penal interest, and vendor payments are being deferred.' });
+  else if (cash < -0.7 * limit) out.push({ severity: 'critical', module: 'fico', key: 'cash-crunch', action: 'Review cash & bank limit', tab: 'cash', target: 'fi-credit', text: `Cash credit ${Math.round((-cash / Math.max(1, limit)) * 100)} % of drawing power utilised – liquidity crunch risk.` });
   else if (cash < 0) out.push({ severity: 'warning', module: 'fico', text: 'Running on bank overdraft (cash credit) – interest accrues daily at ' + (s.market.odRate * 100).toFixed(2) + ' %.' });
 
   const m = mrp(s);
@@ -328,7 +339,7 @@ export function alerts(s: SimState): Alert[] {
   for (const m of s.inbox ?? [])
     if (m.status === 'open' && m.deadline !== undefined && m.deadline - s.day <= 1)
       out.push({ severity: 'critical', module: m.from.party === 'supplier' ? 'mm' : 'sd', text: `Message from ${m.from.org} needs a reply ${m.deadline <= s.day ? 'today' : 'by tomorrow'}: “${m.subject}” (top bar › Messages).` });
-  for (const vid of Object.keys(s.vendorHold)) if (s.vendorHold[vid]) out.push({ severity: 'critical', module: 'fico', text: `${VENDORS[vid].name} has put you on credit hold for overdue invoices.` });
+  for (const vid of Object.keys(s.vendorHold)) if (s.vendorHold[vid]) out.push({ severity: 'critical', module: 'fico', key: `hold-${vid}`, action: 'Review overdue invoices', tab: 'aging', target: 'fi-ap', text: `${VENDORS[vid].name} has put you on credit hold for overdue invoices.` });
   const waiting = s.prodOrders.filter((o) => o.status === 'waiting');
   if (waiting.length) out.push({ severity: 'warning', module: 'pp', text: `${waiting.length} production order${waiting.length > 1 ? 's are' : ' is'} waiting for components.` });
   for (const h of HUB_IDS) {
@@ -339,11 +350,11 @@ export function alerts(s: SimState): Alert[] {
   }
   for (const c of ['EUR', 'USD'] as FxCurrency[]) {
     const e = fxExposure(s, c);
-    if (Math.abs(e.netINR) > 50_00_000) out.push({ severity: 'info', module: 'fico', text: `Unhedged ${c} exposure ≈ ₹${(Math.abs(e.netINR) / 1e5).toFixed(1)} L – a 1 % move = ₹${Math.round(Math.abs(e.netINR) / 100).toLocaleString('en-IN')}.` });
+    if (Math.abs(e.netINR) > 50_00_000) out.push({ severity: 'info', module: 'fx', key: `fx-${c}`, action: 'Review FX exposure', target: 'fi-exposure', text: `Unhedged ${c} exposure ≈ ₹${(Math.abs(e.netINR) / 1e5).toFixed(1)} L – a 1 % move = ₹${Math.round(Math.abs(e.netINR) / 100).toLocaleString('en-IN')}.` });
   }
   if (s.gst.pending && dayOfMonth(Math.max(1, s.day)) >= 16 && dayOfMonth(Math.max(1, s.day)) < 20) out.push({ severity: 'info', module: 'fico', text: 'GSTR-3B for last month is filed on the 20th – keep cash for net GST payable in each state.' });
   const dis = msmeDisallowance(s);
-  if (dis > 0) out.push({ severity: 'warning', module: 'fico', text: `₹${Math.round(dis / 1e5 * 10) / 10} L owed to MSME suppliers is past the agreed date – MSMED interest accrues and s.43B(h) disallows the expense until paid.` });
+  if (dis > 0) out.push({ severity: 'warning', module: 'fico', key: 'msme', action: 'Pay MSME suppliers', tab: 'aging', target: 'fi-ap', text: `₹${Math.round(dis / 1e5 * 10) / 10} L owed to MSME suppliers is past the agreed date – MSMED interest accrues and s.43B(h) disallows the expense until paid.` });
   for (const h of HUB_IDS) {
     const c = capacityView(s, h);
     if (s.settings.overtime[h] && c.otLeft < c.otCap * 0.15) out.push({ severity: 'warning', module: 'pp', text: `${HUBS[h].name}: only ${Math.round(c.otLeft)} overtime hours left this quarter (legal cap 144 h per worker).` });
@@ -352,10 +363,10 @@ export function alerts(s: SimState): Alert[] {
   const blockedInv = s.pos.filter((p) => p.invoice?.status === 'blocked');
   if (blockedInv.length) {
     const v = blockedInv.reduce((a, p) => a + (s.apItems.find((i) => i.id === p.invoice!.apId)?.bookedINR ?? 0), 0);
-    out.push({ severity: 'warning', module: 'mm', text: `${blockedInv.length} vendor invoice${blockedInv.length > 1 ? 's' : ''} (₹${(v / 1e5).toFixed(1)} L) blocked for payment – resolve in MM → Invoice verification (MIRO).` });
+    out.push({ severity: 'warning', module: 'mm', text: `${blockedInv.length} vendor invoice${blockedInv.length > 1 ? 's' : ''} (₹${(v / 1e5).toFixed(1)} L) blocked for payment – resolve in Materials › Invoice verification (MIRO).` });
   }
   for (const c of creditView(s)) {
-    if (c.blockedCount) out.push({ severity: 'warning', module: 'sd', text: `${c.blockedCount} order${c.blockedCount > 1 ? 's' : ''} for ${REGIONS[c.region].customer} (₹${(c.blockedValue / 1e5).toFixed(1)} L) on credit block – exposure ${Math.round(c.utilisation * 100)} % of limit.` });
+    if (c.blockedCount) out.push({ severity: 'warning', module: 'sd', key: `cblock-${c.region}`, action: 'Review credit blocks', tab: 'credit', target: 'sd-credit', text: `${c.blockedCount} order${c.blockedCount > 1 ? 's' : ''} for ${REGIONS[c.region].customer} (₹${(c.blockedValue / 1e5).toFixed(1)} L) on credit block – exposure ${Math.round(c.utilisation * 100)} % of limit.` });
   }
   const order = { critical: 0, warning: 1, info: 2 };
   return out.sort((a, b) => order[a.severity] - order[b.severity]);

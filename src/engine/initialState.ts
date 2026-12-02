@@ -209,7 +209,7 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
   s.history.push({ day: 0, cash: s.balances.CASH, usd: s.fx.USD, eur: s.fx.EUR, inv: rm + fg, demand: 0, shipped: 0, otif30: 1, limit: Math.min(OD_LIMIT, s.market.drawingPower) });
   s.news.push({
     id: s.nextNews++, day: 0, category: 'system', severity: 'info',
-    headline: 'Welcome to Brass to Balance Sheet – press ▶ Play (or Next day) to start FY 2027-28 on Thu 1 Apr 2027',
+    headline: 'Welcome to Brass to Balance Sheet – press ▶ Play (or Step +1d) in the control bar at the bottom to start FY 2027-28 on Thu 1 Apr 2027',
     detail: 'Tip: turn on the Guided First Quarter in the top bar for step-by-step hints.',
   });
   return s;

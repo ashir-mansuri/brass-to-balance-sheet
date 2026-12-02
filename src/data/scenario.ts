@@ -24,7 +24,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'policy',
     severity: 'info',
     headline: 'Export incentives continue for FY 2027-28: RoDTEP e-scrips and All-Industry-Rate duty drawback on every export shipment',
-    detail: 'Drawback reaches your bank about a week after shipment; RoDTEP arrives as transferable e-scrips that pay Basic Customs Duty on imports or can be sold. See FI/CO → GST & export incentives.',
+    detail: 'Drawback reaches your bank about a week after shipment; RoDTEP arrives as transferable e-scrips that pay Basic Customs Duty on imports or can be sold. See Finance › GST & export incentives.',
     ops: [],
   },
   {
@@ -65,7 +65,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'logistics',
     severity: 'critical',
     headline: 'Suez / Red Sea rerouting adds +9 days to European import transit and +22 % ocean freight',
-    detail: 'Carriers divert services via the Cape of Good Hope. Applies to Rotterdam shipments already on the water and to new bookings for ~75 days. Check MM → Purchase Orders.',
+    detail: 'Carriers divert services via the Cape of Good Hope. Applies to Rotterdam shipments already on the water and to new bookings for ~75 days. Check Materials › Purchase Orders.',
     ops: [
       { op: 'effect', effect: { kind: 'transitDelay', lanes: ['EU_IN'], days: 9 }, duration: 75, applyToTransit: true, label: 'Red Sea: EU transit +9 days' },
       { op: 'effect', effect: { kind: 'freight', lanes: ['EU_IN'], factor: 1.22 }, duration: 75, label: 'Red Sea: EU freight +22 %' },
@@ -152,7 +152,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'demand',
     severity: 'critical',
     headline: 'Key EU buyer requests urgent delivery ahead of Q4 holiday stocking',
-    detail: 'Südwerk asks for 1,200 Smart Grid Controllers within 21 days at a 10 % price premium. Late delivery attracts 1 %/day LD. Respond in SD → Customer Requests within 3 days.',
+    detail: 'Südwerk asks for 1,200 Smart Grid Controllers within 21 days at a 10 % price premium. Late delivery attracts 1 %/day LD. Respond in Sales › Customer Requests within 3 days.',
     ops: [{ op: 'offer', region: 'EU', product: 'SGC', qty: 1200, premiumPct: 10, dueInDays: 21, expiresIn: 3 }],
     pause: true,
   },
@@ -171,7 +171,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'policy',
     severity: 'info',
     headline: 'GST Council keeps rates on industrial goods unchanged; reminds exporters to file LUT and refund claims on time',
-    detail: 'Exports under LUT are zero-rated – accumulated ITC can be claimed as a refund (FI/CO → GST).',
+    detail: 'Exports under LUT are zero-rated – accumulated ITC can be claimed as a refund (Finance › GST).',
     ops: [],
   },
   {
@@ -239,7 +239,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'demand',
     severity: 'positive',
     headline: 'UAE grid & infrastructure push: Gulf demand +30 % for 40 days – Al Noor requests 800 valves in 14 days',
-    detail: 'Al Noor Trading offers an 8 % premium for 800 Apex Valves due in 14 days. Respond in SD → Customer Requests within 3 days.',
+    detail: 'Al Noor Trading offers an 8 % premium for 800 Apex Valves due in 14 days. Respond in Sales › Customer Requests within 3 days.',
     ops: [
       { op: 'effect', effect: { kind: 'demand', region: 'GCC', product: 'ALL', factor: 1.3 }, duration: 40, label: 'Gulf demand +30 %' },
       { op: 'offer', region: 'GCC', product: 'VALVE', qty: 800, premiumPct: 8, dueInDays: 14, expiresIn: 3 },
@@ -252,7 +252,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'policy',
     severity: 'warning',
     headline: 'Union Budget: Basic Customs Duty on microcontroller modules raised from 7.5 % to 15 %',
-    detail: 'Applies to all MCU imports cleared from today. Re-check landed cost in MM → Vendor Comparison.',
+    detail: 'Applies to all MCU imports cleared from today. Re-check landed cost in Materials › Vendor Comparison.',
     ops: [{ op: 'bcd', material: 'MCU', rate: 0.15 }],
   },
   {

@@ -1,62 +1,166 @@
-import { COMPANY } from '../../data/masterData';
+// The quiet top bar: page title on the left, small icon buttons on the right.
 import { activeHints } from '../../engine/coach';
+import { longDate, dayInQuarter, quarterLength, quarterOf } from '../../engine/calc';
+import type { ModuleId } from '../../engine/types';
 import { useSim } from '../../hooks/useSimulation';
 import { Icon } from '../icons';
-import { Toggle } from '../ui';
+import { MODULE_COLOR } from '../theme';
+import { useEffect, useRef, useState } from 'react';
+import { cx, Toggle } from '../ui';
+import { setPrefs, usePrefs, type Appearance } from '../../hooks/usePrefs';
 
-export function ShellBar({ onReset, onReport, onBriefing, onHints, onMessages }: { onReset: () => void; onReport: () => void; onBriefing: () => void; onHints: () => void; onMessages: () => void }) {
+/** Brass mark: a balance on a brass tile */
+export function BrandMark({ size = 36 }: { size?: number }) {
+  return (
+    <span className="brass-mark grid shrink-0 place-items-center rounded-[11px] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_2px_6px_rgba(0,0,0,0.18)]" style={{ width: size, height: size }} aria-hidden="true">
+      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 4v15M8 19h8M5 7.5h14" />
+        <path d="M5 7.5 2.5 13h5zM19 7.5 16.5 13h5z" />
+        <circle cx="12" cy="4" r="1.2" fill="#fff" />
+      </svg>
+    </span>
+  );
+}
+
+function IconBtn({ icon, label, onClick, count, urgent, guide, wide }: { icon: string; label: string; onClick: () => void; count?: number; urgent?: boolean; guide?: string; wide?: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      data-guide={guide}
+      aria-label={`${label}${count ? ` (${count})` : ''}`}
+      title={label}
+      className={cx(
+        'relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-ink-2 transition hover:bg-tint/[0.06] hover:text-ink',
+        wide ? 'w-9 xl:w-auto xl:px-3' : 'w-9',
+      )}
+    >
+      <Icon name={icon} size={19} />
+      {wide && <span className="hidden text-[13px] font-medium xl:inline">{label}</span>}
+      {!!count && (
+        <span
+          className={cx(
+            'tabular grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold text-white',
+            wide ? 'absolute -right-0.5 -top-0.5 ring-2 ring-canvas xl:static xl:ring-0' : 'absolute -right-0.5 -top-0.5 ring-2 ring-canvas',
+            urgent ? 'bg-coral' : 'bg-[#9c7221]',
+          )}
+        >
+          {count}
+        </span>
+      )}
+    </button>
+  );
+}
+
+export function ShellBar({ module, label, icon, onReset, onReport, onBriefing, onHints, onMessages, onNews }: {
+  module: ModuleId; label: string; icon: string;
+  onReset: () => void; onReport: () => void; onBriefing: () => void; onHints: () => void; onMessages: () => void; onNews: () => void;
+}) {
   const { state, dispatch } = useSim();
   const nHints = activeHints(state).length;
   const open = state.finished ? [] : (state.inbox ?? []).filter((m) => m.status === 'open');
   const urgent = open.some((m) => (m.deadline ?? state.day) - state.day <= 1);
-  const initials = state.student.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('');
+  const q = quarterOf(state.day || 1);
+  // in presenter mode the page is zoomed, so keep the top bar to icons
+  const wide = !usePrefs().presenter;
   return (
-    <div className="bg-shell text-white">
-      <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2 sm:px-5">
-        <div className="flex items-center gap-3">
-          <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" rx="14" fill="#0a6ed1" />
-            <path d="M14 46V18h7l11 15 11-15h7v28h-7V30l-11 14-11-14v16z" fill="#fff" />
-          </svg>
-          <div className="leading-tight">
-            <div className="text-[15px] font-semibold">Brass to Balance Sheet</div>
-            <div className="text-[11px] text-white/70">
-              {COMPANY.name} · Company code {COMPANY.companyCode} · {COMPANY.fiscalYear} · Kochi & Pune
-              {state.marketMode === 'HISTORY' && <span className="ml-2 rounded bg-warn px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-white">Real market FY 2025-26</span>}
+    <header className="sticky top-0 z-30 border-b border-line/60 bg-canvas/75 backdrop-blur-xl backdrop-saturate-150">
+      <div className="flex h-[60px] items-center justify-between gap-3 px-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="lg:hidden">
+            <BrandMark size={32} />
+          </span>
+          <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-[9px] text-white lg:grid" style={{ background: MODULE_COLOR[module] }} aria-hidden="true">
+            <Icon name={icon} size={17} />
+          </span>
+          <div className="min-w-0 leading-tight">
+            <h1 className="truncate text-[17px] font-semibold tracking-[-0.015em] text-ink">{label}</h1>
+            <div className="truncate text-[12px] text-muted">
+              {state.day ? longDate(state.day) : 'Wed 31 Mar 2027 · opening'} · Q{q}, day {dayInQuarter(state.day)} of {quarterLength(q)}
+              {state.marketMode === 'HISTORY' && <span className="ml-2 rounded-full bg-brass-soft px-2 py-px text-[11px] font-semibold text-brass-ink">Real market FY 2025-26</span>}
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="rounded-md bg-white/10 px-2.5 py-1.5 [&_span]:text-white">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <div className="mr-1 hidden rounded-full bg-surface/70 px-2.5 py-1 ring-1 ring-tint/[0.05] sm:block" title="Step-by-step guide and short notes on every page">
             <Toggle checked={state.tutorial.enabled} onChange={(v) => dispatch({ type: 'TUTORIAL', enabled: v })} label={<span className="text-xs font-medium">Guided mode</span>} />
           </div>
-          <button onClick={onMessages} data-guide="messages" aria-label={`Messages${open.length ? ` (${open.length} waiting)` : ''}`} title="Messages from customers and suppliers" className="relative inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm hover:bg-white/10">
-            <Icon name="mail" /> <span className="hidden sm:inline">Messages</span>
-            {open.length > 0 && <span className={`tabular grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold text-white ${urgent ? 'bg-bad' : 'bg-warn'}`}>{open.length}</span>}
-          </button>
-          <button onClick={onHints} aria-label={`Hints${nHints ? ` (${nHints})` : ''}`} title="Questions from your team when something needs attention" className="relative inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm hover:bg-white/10">
-            <Icon name="lightbulb" /> <span className="hidden sm:inline">Hints</span>
-            {nHints > 0 && <span className="tabular grid h-4 min-w-4 place-items-center rounded-full bg-warn px-1 text-[10px] font-bold text-white">{nHints}</span>}
-          </button>
-          <button onClick={onBriefing} aria-label="Briefing" title="Story, team, how it works, glossary" className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm hover:bg-white/10">
-            <Icon name="book" /> <span className="hidden sm:inline">Briefing</span>
-          </button>
-          <button onClick={onReport} aria-label="Session report" className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm hover:bg-white/10">
-            <Icon name="download" /> <span className="hidden sm:inline">Session report</span>
-          </button>
-          <button onClick={onReset} aria-label="Reset" className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm hover:bg-white/10">
-            <Icon name="reset" /> <span className="hidden sm:inline">Reset</span>
-          </button>
-          <button onClick={onReport} title="Student details" className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-xs font-semibold hover:bg-white/25">
-            {initials || <Icon name="user" size={16} />}
-          </button>
+          <IconBtn wide={wide} icon="mail" label="Messages" onClick={onMessages} count={open.length} urgent={urgent} guide="messages" />
+          <IconBtn wide={wide} icon="lightbulb" label="Hints" onClick={onHints} count={nHints} />
+          <IconBtn wide={wide} icon="news" label="News" onClick={onNews} />
+          <IconBtn wide={wide} icon="book" label="Briefing" onClick={onBriefing} />
+          <MoreMenu onReport={onReport} onReset={onReset} />
         </div>
       </div>
+    </header>
+  );
+}
+
+const APPEARANCES: { id: Appearance; label: string }[] = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'auto', label: 'Auto' },
+];
+
+/** Settings and less frequent actions; starting a new game sits apart, in red */
+function MoreMenu({ onReport, onReset }: { onReport: () => void; onReset: () => void }) {
+  const { state, dispatch } = useSim();
+  const prefs = usePrefs();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('mousedown', h);
+    window.addEventListener('keydown', k);
+    return () => {
+      window.removeEventListener('mousedown', h);
+      window.removeEventListener('keydown', k);
+    };
+  }, [open]);
+  const item = 'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] text-ink transition hover:bg-tint/[0.05]';
+  return (
+    <div ref={ref} className="relative">
+      <IconBtn icon="more" label="More – appearance, presenter mode, report, new game" onClick={() => setOpen(!open)} />
+      {open && (
+        <div role="menu" aria-label="More" className="pop-in absolute right-0 top-11 z-50 w-72 rounded-2xl bg-surface/95 p-1.5 shadow-lift ring-1 ring-tint/[0.08] backdrop-blur-xl">
+          <div className="px-2.5 py-2 sm:hidden">
+            <Toggle checked={state.tutorial.enabled} onChange={(v) => dispatch({ type: 'TUTORIAL', enabled: v })} label={<span className="text-[13px] font-medium">Guided mode</span>} />
+          </div>
+          <div className="px-2.5 pb-1 pt-2 text-[12px] font-semibold text-muted">Appearance</div>
+          <div className="mx-2.5 mb-2 grid grid-cols-3 gap-1 rounded-full bg-tint/[0.05] p-1" role="radiogroup" aria-label="Appearance">
+            {APPEARANCES.map((a) => (
+              <button
+                key={a.id}
+                role="radio"
+                aria-checked={prefs.appearance === a.id}
+                onClick={() => setPrefs({ appearance: a.id })}
+                className={cx('h-8 rounded-full text-[13px] font-medium transition', prefs.appearance === a.id ? 'bg-surface text-ink shadow-sm ring-1 ring-tint/[0.06]' : 'text-muted hover:text-ink')}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-3 px-2.5 py-2">
+            <span className="min-w-0">
+              <span className="block text-[13px] font-medium text-ink">Presenter mode</span>
+              <span className="block text-[12px] text-muted">Everything 25 % larger for a projector</span>
+            </span>
+            <Toggle checked={prefs.presenter} onChange={(v) => setPrefs({ presenter: v })} />
+          </div>
+          <div className="my-1 h-px bg-line" />
+          <button role="menuitem" onClick={() => { setOpen(false); onReport(); }} className={item}>
+            <Icon name="download" size={16} /> Download session report
+          </button>
+          <div className="my-1 h-px bg-line" />
+          <button role="menuitem" onClick={() => { setOpen(false); onReset(); }} className={cx(item, 'text-bad hover:bg-bad-soft')}>
+            <Icon name="reset" size={16} /> Start a new game…
+          </button>
+          <p className="px-2.5 pb-1.5 pt-2 text-[12px] leading-snug text-muted">
+            Keyboard: <kbd className="rounded bg-tint/[0.06] px-1 font-sans">Space</kbd> play / pause · <kbd className="rounded bg-tint/[0.06] px-1 font-sans">→</kbd> next day · <kbd className="rounded bg-tint/[0.06] px-1 font-sans">⇧ →</kbd> 7 days
+          </p>
+        </div>
+      )}
     </div>
   );
 }

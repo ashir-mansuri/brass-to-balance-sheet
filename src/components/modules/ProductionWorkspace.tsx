@@ -10,6 +10,7 @@ import { LineChart, SERIES } from '../charts';
 import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, Progress, Select, Table, Tabs, TCode, td, tdR, th, thR, Toggle } from '../ui';
 import { REGION_IDS } from '../../data/masterData';
+import { ProductionHeadlines } from './headlines';
 
 type Tab = 'mrp' | 'prod' | 'wh' | 'track';
 const PLANT_FOR: Record<ProductId, HubId> = { VALVE: 'KOCHI', SGC: 'PUNE' };
@@ -30,6 +31,7 @@ export function ProductionWorkspace() {
   return (
     <div>
       <ModuleHint module="pp" />
+      <ProductionHeadlines onTab={setT} />
       <Tabs<Tab>
         value={tab}
         onChange={setT}
@@ -107,13 +109,13 @@ function MrpView() {
                 <tr key={r.product}>
                   <td className={td}>
                     <div className="font-medium">{p.name}</div>
-                    <div className="text-[11px] text-muted">
+                    <div className="text-[12px] text-muted">
                       BOM: {p.bom.map((b) => `${b.qty}× ${MATERIALS[b.material].name}`).join(' + ')} + {p.hours} h
                     </div>
                   </td>
                   <td className={tdR}>
                     {num(r.forecast)}
-                    <div className="text-[11px] text-muted">{num(r.perDay, 1)}/day</div>
+                    <div className="text-[12px] text-muted">{num(r.perDay, 1)}/day</div>
                   </td>
                   <td className={tdR}>{num(r.backlog)}</td>
                   <td className={tdR}>{num(r.safety)}</td>
@@ -136,7 +138,7 @@ function MrpView() {
                         Release
                       </Button>
                     </div>
-                    <div className={cx('mt-1 text-[11px]', Number(q) > buildable ? 'font-semibold text-warn' : 'text-muted')}>Buildable now at {pl === 'KOCHI' ? 'Kochi' : 'Pune'}: {num(buildable)}</div>
+                    <div className={cx('mt-1 text-[12px]', Number(q) > buildable ? 'font-semibold text-warn' : 'text-muted')}>Buildable now at {pl === 'KOCHI' ? 'Kochi' : 'Pune'}: {num(buildable)}</div>
                   </td>
                 </tr>
               );
@@ -235,27 +237,27 @@ function ProdView() {
             >
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div>
-                  <div className="text-[11px] text-muted">Capacity today</div>
+                  <div className="text-[12px] text-muted">Capacity today</div>
                   <div className="tabular text-lg font-semibold">{num(c.daily)} h</div>
                   {c.regular < HUBS[h].capacityHours && <Badge tone="warn">reduced</Badge>}
                 </div>
                 <div>
-                  <div className="text-[11px] text-muted">Released work queued</div>
+                  <div className="text-[12px] text-muted">Released work queued</div>
                   <div className="tabular text-lg font-semibold">{num(c.running)} h</div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-muted">Days of work</div>
+                  <div className="text-[12px] text-muted">Days of work</div>
                   <div className={cx('tabular text-lg font-semibold', c.daysOfLoad < 1 ? 'text-bad' : c.daysOfLoad < 2 ? 'text-warn' : 'text-good')}>{c.daysOfLoad.toFixed(1)}</div>
                 </div>
               </div>
               <Progress value={c.loadToday} tone={c.loadToday < 0.8 ? 'warn' : 'good'} className="mt-3" />
-              <div className="mt-1 text-[11px] text-muted">Today's regular hours that will be used: {Math.round(c.loadToday * 100)} %</div>
+              <div className="mt-1 text-[12px] text-muted">Today's regular hours that will be used: {Math.round(c.loadToday * 100)} %</div>
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
                 <Toggle checked={state.settings.overtime[h]} onChange={(v) => dispatch({ type: 'SET_OVERTIME', hub: h, on: v })} label={<span className="text-sm">Overtime ({OT_HOURS_PER_WORKER_DAY} h/worker/day at 2× = ₹{OT_RATE}/h)</span>} disabled={state.finished} />
                 <span className="text-xs text-muted">{state.prodOrders.filter((o) => o.hub === h && o.status === 'waiting').length} waiting for parts</span>
               </div>
               <div className="mt-2">
-                <div className="flex justify-between text-[11px] text-muted">
+                <div className="flex justify-between text-[12px] text-muted">
                   <span>Overtime used this quarter (legal cap 144 h × {HUBS[h].workers} workers)</span>
                   <span className="tabular">
                     {num(c.otUsed)} / {num(c.otCap)} h
@@ -347,7 +349,7 @@ function ProdView() {
                     <td className={tdR}>{num(o.qty)}</td>
                     <td className={cx(td, 'min-w-[9rem]')}>
                       <Progress value={o.unitsDone / o.qty} tone={o.status === 'done' ? 'good' : o.status === 'waiting' ? 'warn' : 'info'} />
-                      <div className="mt-1 text-[11px] text-muted">
+                      <div className="mt-1 text-[12px] text-muted">
                         {num(o.unitsDone)} / {num(o.qty)} ·{' '}
                         {o.status === 'waiting' ? <span className="font-semibold text-warn">waiting for components</span> : o.status === 'done' ? 'completed' : 'in process'}
                       </div>
@@ -419,7 +421,7 @@ function WarehouseView() {
                   ))}
                 </tbody>
               </Table>
-              <p className="mt-2 text-[11px] text-muted">
+              <p className="mt-2 text-[12px] text-muted">
                 Primary hub for: {Object.values(REGIONS).filter((r) => r.primaryHub === h).map((r) => r.short).join(', ')} orders. Shipping from the other hub costs extra per unit.
               </p>
             </Card>
@@ -534,8 +536,8 @@ function TrackerView() {
                   <div className="mt-3 flex items-center gap-1">
                     {st.map((label, i) => (
                       <div key={label} className="flex-1">
-                        <div className={cx('h-1.5 rounded-full', i < idx ? 'bg-good' : i === idx ? 'bg-brand' : 'bg-[#e4e6e9]')} />
-                        <div className={cx('mt-1 text-[11px]', i === idx ? 'font-semibold text-brand' : 'text-muted')}>{label}</div>
+                        <div className={cx('h-1.5 rounded-full', i < idx ? 'bg-good' : i === idx ? 'bg-brand' : 'bg-line-soft')} />
+                        <div className={cx('mt-1 text-[12px]', i === idx ? 'font-semibold text-brand' : 'text-muted')}>{label}</div>
                       </div>
                     ))}
                   </div>

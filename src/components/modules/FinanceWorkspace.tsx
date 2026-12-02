@@ -12,12 +12,16 @@ import { inr, inrShort, money, num, pct } from '../../lib/format';
 import { BarRow, LineChart, SERIES } from '../charts';
 import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, SectionTitle, Select, Stat, Table, Tabs, TCode, td, tdR, th, thR } from '../ui';
+import { FinanceHeadlines, MARGIN_FROM } from './headlines';
 
-type Tab = 'pl' | 'bs' | 'cash' | 'aging' | 'fx' | 'gst' | 'gl';
+type Tab = 'pl' | 'bs' | 'cash' | 'aging' | 'gst' | 'gl';
 
 export function FinanceWorkspace() {
   const { state, dispatch } = useSim();
-  const [tab, setTab] = useState<Tab>(() => takeTab<Tab>('fico', 'pl'));
+  const [tab, setTab] = useState<Tab>(() => {
+    const t = takeTab<Tab | 'fx'>('fico', 'pl');
+    return t === 'fx' ? 'pl' : t;
+  });
   useTabRequest('fico', (t) => setTab(t as Tab));
   useEffect(() => {
     dispatch({ type: 'VISIT', key: `fico:${tab}` });
@@ -30,6 +34,7 @@ export function FinanceWorkspace() {
   return (
     <div>
       <ModuleHint module="fico" />
+      <FinanceHeadlines onTab={setT} />
       <Tabs<Tab>
         value={tab}
         onChange={setT}
@@ -38,7 +43,6 @@ export function FinanceWorkspace() {
           { id: 'bs', label: 'Balance sheet' },
           { id: 'cash', label: 'Cash flow' },
           { id: 'aging', label: 'AR / AP aging', badge: holds || undefined, badgeTone: 'bad' },
-          { id: 'fx', label: 'FX hedging desk' },
           { id: 'gst', label: 'GST & export incentives' },
           { id: 'gl', label: 'Journal & trial balance' },
         ]}
@@ -47,7 +51,6 @@ export function FinanceWorkspace() {
       {tab === 'bs' && <BSView />}
       {tab === 'cash' && <CashView />}
       {tab === 'aging' && <AgingView />}
-      {tab === 'fx' && <FxView />}
       {tab === 'gst' && <GstView />}
       {tab === 'gl' && <GlView />}
     </div>
@@ -78,7 +81,7 @@ function PLView() {
             {q.lines.map((l, i) => {
               const pv = prev?.pl.find((x) => x.key === l.key)?.value;
               return (
-                <tr key={l.key} className={cx(l.strong && 'bg-[#f7f8f9]')}>
+                <tr key={l.key} className={cx(l.strong && 'bg-sunken')}>
                   <td className={cx(td, l.strong && 'font-semibold', l.level === 2 && 'pl-7 text-muted', l.level === 1 && 'pl-5')}>{l.label}</td>
                   <td className={cx(tdR, l.strong && 'font-semibold', l.value < 0 && 'text-bad')}>{inr(l.value)}</td>
                   <td className={cx(tdR, 'text-muted')}>{q.netRevenue > 0 ? pct(l.value / q.netRevenue) : '—'}</td>
@@ -94,7 +97,11 @@ function PLView() {
         <div className="grid grid-cols-2 gap-3">
           <Stat label="Net revenue QTD" value={inrShort(q.netRevenue)} sub={`Exports ${pct(q.revDom + q.revExp ? q.revExp / (q.revDom + q.revExp) : 0, 0)}`} />
           <Stat label="Gross margin" value={pct(q.grossMargin)} sub={`COGS ${inrShort(q.cogs)}`} />
-          <Stat label="Operating margin" value={pct(q.opMargin)} tone={q.ebit < 0 ? 'bad' : 'good'} sub={`EBIT ${inrShort(q.ebit)}`} />
+          {q.netRevenue < MARGIN_FROM ? (
+            <Stat label="Operating margin" value="Too early" sub={`EBIT ${inrShort(q.ebit)} · shown after ${inrShort(MARGIN_FROM)} of sales`} />
+          ) : (
+            <Stat label="Operating margin" value={pct(q.opMargin)} tone={q.ebit < 0 ? 'bad' : 'good'} sub={`EBIT ${inrShort(q.ebit)}`} />
+          )}
           <Stat label="FX & finance" value={inrShort(q.finance)} tone={q.finance < 0 ? 'bad' : undefined} sub={`of which FX ${inrShort(q.fx)}`} />
         </div>
         <Card title="Controlling notes">
@@ -120,7 +127,7 @@ function BSView() {
   const bs = buildBalanceSheet(state);
   const Block = ({ title, lines, total }: { title: string; lines: BSLine[]; total: number }) => (
     <>
-      <tr className="bg-[#f7f8f9]">
+      <tr className="bg-sunken">
         <td className={cx(td, 'font-semibold')} colSpan={2}>
           {title}
         </td>
@@ -161,7 +168,7 @@ function BSView() {
             <tbody>
               <Block title="Liabilities" lines={bs.liabilities} total={bs.totalLiabilities} />
               <Block title="Equity" lines={bs.equity} total={bs.totalEquity} />
-              <tr className="bg-[#f7f8f9]">
+              <tr className="bg-sunken">
                 <td className={cx(td, 'font-semibold')}>Total equity & liabilities</td>
                 <td className={cx(tdR, 'font-semibold')}>{inr(bs.totalLiabilities + bs.totalEquity)}</td>
               </tr>
@@ -174,7 +181,7 @@ function BSView() {
 }
 
 // ── Cash flow ────────────────────────────────────────────────
-const CF_LABEL: Record<CashCategory, string> = {
+export const CF_LABEL: Record<CashCategory, string> = {
   customers: 'Receipts from customers',
   suppliers: 'Payments to suppliers (incl. advances)',
   customs: 'Customs duty, IGST & inbound freight',
@@ -208,7 +215,7 @@ function CashView() {
             </tr>
           </thead>
           <tbody>
-            <tr className="bg-[#f7f8f9]">
+            <tr className="bg-sunken">
               <td className={cx(td, 'font-semibold')}>Opening cash</td>
               <td className={tdR}>{inr(state.quarterOpeningCash)}</td>
               {state.quarters.map((q) => (
@@ -237,7 +244,7 @@ function CashView() {
                 </td>
               ))}
             </tr>
-            <tr className="bg-[#f7f8f9]">
+            <tr className="bg-sunken">
               <td className={cx(td, 'font-semibold')}>Closing cash</td>
               <td className={cx(tdR, 'font-semibold', state.balances.CASH < 0 && 'text-bad')}>{inr(state.balances.CASH)}</td>
               {state.quarters.map((q) => (
@@ -253,7 +260,7 @@ function CashView() {
         <LineChart
           series={[
             { name: 'Cash', color: SERIES[0], values: hist.map((h) => h.cash) },
-            { name: 'Usable credit limit (−DP)', color: '#bb0000', dashed: true, values: hist.map((h) => -(h.limit ?? state.market.odLimit)) },
+            { name: 'Usable credit limit (−DP)', color: '#c8362b', dashed: true, values: hist.map((h) => -(h.limit ?? state.market.odLimit)) },
           ]}
           x={hist.map((h) => h.day)}
           format={inrShort}
@@ -284,7 +291,7 @@ function PaymentRunCard() {
             ] as const
           ).map(([id, label, note]) => (
             <label key={id} className={cx('flex cursor-pointer gap-3 rounded-md border px-3 py-2.5', state.settings.paymentStrategy === id ? 'border-brand bg-brand-soft/60' : 'border-line hover:border-brand/40')}>
-              <input type="radio" name="f110" className="mt-1 h-4 w-4 accent-[#0a6ed1]" checked={state.settings.paymentStrategy === id} disabled={state.finished} onChange={() => dispatch({ type: 'SET_PAYMENT_STRATEGY', strategy: id })} />
+              <input type="radio" name="f110" className="mt-1 h-4 w-4 accent-[#0e7c86]" checked={state.settings.paymentStrategy === id} disabled={state.finished} onChange={() => dispatch({ type: 'SET_PAYMENT_STRATEGY', strategy: id })} />
               <span>
                 <span className="block text-sm font-semibold">{label}</span>
                 <span className="block text-xs text-muted">{note}</span>
@@ -317,7 +324,7 @@ function AgingTable({ items, kind }: { items: OpenItem[]; kind: 'AR' | 'AP' }) {
     >
       <div className="mb-3">
         {a.buckets.map((b, i) => (
-          <BarRow key={b.label} label={`${b.label} (${b.count})`} value={b.amount} max={max} display={inrShort(b.amount)} color={i === 0 ? SERIES[0] : i === 1 ? '#e9730c' : '#bb0000'} />
+          <BarRow key={b.label} label={`${b.label} (${b.count})`} value={b.amount} max={max} display={inrShort(b.amount)} color={i === 0 ? SERIES[0] : i === 1 ? '#c2610c' : '#c8362b'} />
         ))}
       </div>
       {a.rows.length === 0 ? (
@@ -373,7 +380,7 @@ function AgingView() {
 }
 
 // ── FX desk ──────────────────────────────────────────────────
-function FxView() {
+export function FxView() {
   const { state, dispatch } = useSim();
   const [cur, setCur] = useState<FxCurrency>('EUR');
   const [dir, setDir] = useState<'sell' | 'buy'>('sell');
@@ -429,7 +436,7 @@ function FxView() {
                   <td className={tdR}>{num(sign * ex.USD[k])}</td>
                 </tr>
               ))}
-              <tr className="bg-[#f7f8f9]">
+              <tr className="bg-sunken">
                 <td className={cx(td, 'font-semibold')}>Net unhedged exposure</td>
                 <td className={cx(tdR, 'font-semibold')}>
                   {num(ex.EUR.net)} <span className="text-muted">≈ {inrShort(ex.EUR.netINR)}</span>
@@ -570,7 +577,7 @@ function GstView() {
                       <td className={cx(tdR, sim.cash[h] > 0 && 'font-semibold text-warn')}>{inr(sim.cash[h])}</td>
                     </tr>
                   ))}
-                  <tr className="bg-[#f7f8f9]">
+                  <tr className="bg-sunken">
                     <td className={cx(td, 'font-semibold')}>Total</td>
                     <td className={cx(tdR, 'font-semibold')}>{inr(sumHeads(L.out))}</td>
                     <td className={cx(tdR, 'font-semibold')}>{inr(sumHeads(L.itc))}</td>
@@ -638,7 +645,7 @@ function GstView() {
           <Button className="mt-3 w-full" disabled={inc.scrips < 1_000} onClick={() => dispatch({ type: 'SELL_SCRIPS' })}>
             Sell e-scrips for {inrShort(inc.scrips * (1 - SCRIP_SALE_DISCOUNT))}
           </Button>
-          <p className="mt-2 text-[11px] text-muted">Rates used: Apex Valve RoDTEP 0.9 % + drawback 1.2 %; Grid Controller 0.7 % + 1.0 % (illustrative – real rates are notified by DGFT and CBIC).</p>
+          <p className="mt-2 text-[12px] text-muted">Rates used: Apex Valve RoDTEP 0.9 % + drawback 1.2 %; Grid Controller 0.7 % + 1.0 % (illustrative – real rates are notified by DGFT and CBIC).</p>
         </Card>
       </div>
     </div>
@@ -737,7 +744,7 @@ function GlView() {
                 <td className={tdR}>{b[k] < 0 ? inr(-b[k]) : ''}</td>
               </tr>
             ))}
-            <tr className="bg-[#f7f8f9]">
+            <tr className="bg-sunken">
               <td className={td} />
               <td className={cx(td, 'font-semibold')}>Total</td>
               <td className={cx(tdR, 'font-semibold')}>{inr(dr)}</td>

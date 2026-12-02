@@ -31,6 +31,12 @@ const P: Record<string, string> = {
   shield: 'M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z',
   flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
   mail: 'M3 6h18v12H3zM3 7l9 6.5L21 7',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  chevronDown: 'M6 9l6 6 6-6',
+  box: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
+  scale: 'M12 4v16M7 20h10M5 7h14M5 7l-3 6h6zM19 7l-3 6h6z',
 };
 
 export function Icon({ name, size = 18, className, ...rest }: { name: keyof typeof P | string; size?: number; className?: string } & SVGProps<SVGSVGElement>) {
@@ -43,7 +49,7 @@ export function Icon({ name, size = 18, className, ...rest }: { name: keyof type
       viewBox="0 0 24 24"
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
-      strokeWidth={filled ? 0 : 1.8}
+      strokeWidth={filled ? 0 : name === 'more' ? 3.2 : 1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

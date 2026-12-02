@@ -4,12 +4,12 @@ import type { ModuleId } from '../engine/types';
 
 export const MODULE_HINTS: Record<ModuleId, string[]> = {
   overview: [
-    'Tiles open each module. The situation inbox lists what needs attention today – start there every few days.',
+    'Each card shows one number. Click a card to open its details on the right; the sidebar takes you to the full workspace. The situation inbox lists what needs attention today – start there every few days.',
     'Cash below zero means you are drawing cash credit: the usable limit is the lower of ₹1.5 Cr and drawing power (75 % of paid stock + 60 % of receivables under 90 days). Going beyond it freezes vendor payments.',
   ],
   fico: [
     'The balance sheet always balances because every transaction is a double entry – open Journal & Trial Balance to see the postings behind each number.',
-    'Export receivables are in EUR/USD. Their rupee value changes daily; a forward contract (backed by a real exposure) fixes it. Each state GSTIN files GSTR-3B on the 20th, and the bank lends only up to drawing power – not the full sanctioned limit.',
+    'Each state GSTIN files GSTR-3B on the 20th, and the bank lends only up to drawing power – not the full sanctioned limit. Currency hedging has its own page: Treasury & FX.',
     'The F110 payment run pays vendors every bank day, but never an invoice with a payment block. Choosing “take cash discounts” pays Deccan and Kovai early for 1.5–2 % off. Click any PO or sales-order number to see its document flow and the journal entry behind each step.',
   ],
   mm: [
@@ -25,6 +25,10 @@ export const MODULE_HINTS: Record<ModuleId, string[]> = {
     'Price elasticity: India 1.8, Gulf 1.4, EU 1.1. A 5 % price rise in India cuts volume ~9 %; in the EU only ~5 %.',
     'Orders ship automatically when stock is available (priority rule decides who gets scarce stock). Customer requests from events need a reply within 3 days.',
     'Each customer has a credit limit. An order that would push open receivables + open orders above it is credit-blocked and not delivered until the customer pays, you release it (VKM3) or you raise the limit (FD32).',
+  ],
+  fx: [
+    'Exposure = what you will receive in EUR or USD (receivables, open export orders, EEFC balance) minus what you will pay (import invoices, open purchase orders) minus forwards already booked. Its rupee value changes every trading day.',
+    'A forward contract fixes the rate for part of the exposure; under FEMA you may hedge only real business. EEFC accounts keep export receipts in currency to pay imports without converting twice.',
   ],
   log: ['Fill in your name and roll number, then download the CSV or JSON report to submit. The fingerprint helps your faculty check the file was not edited.'],
 };

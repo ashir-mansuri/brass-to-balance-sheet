@@ -54,16 +54,16 @@ export function ClosingModal({ onClose }: { onClose: () => void }) {
                   onClick={() => setPeek(st.id)}
                   className={cx(
                     'flex w-full items-start gap-2 rounded-md border px-3 py-2 text-left',
-                    shown === st.id ? 'border-brand bg-brand-soft' : 'border-line bg-white hover:bg-canvas',
+                    shown === st.id ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:bg-canvas',
                   )}
                 >
-                  <span className={cx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold', done ? 'bg-good text-white' : isNext ? 'bg-brand text-white' : 'bg-line text-muted')}>
+                  <span className={cx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-bold', done ? 'bg-good-strong text-white' : isNext ? 'bg-brand text-white' : 'bg-line text-muted')}>
                     {done ? <Icon name="check" size={12} /> : i + 1}
                   </span>
                   <span className="min-w-0">
-                    <span className="block font-mono text-[10px] font-semibold text-muted">{st.tcode}</span>
+                    <span className="block font-mono text-[12px] font-semibold text-muted">{st.tcode}</span>
                     <span className="block text-[13px] font-semibold leading-snug">{st.title}</span>
-                    {done && c.je[st.id] ? <span className="block text-[11px] text-muted">FI doc #{c.je[st.id]}</span> : done ? <span className="block text-[11px] text-muted">Nothing to post</span> : null}
+                    {done && c.je[st.id] ? <span className="block text-[12px] text-muted">FI doc #{c.je[st.id]}</span> : done ? <span className="block text-[12px] text-muted">Nothing to post</span> : null}
                   </span>
                 </button>
               </li>
@@ -108,7 +108,7 @@ function GrirStep() {
       </div>
       {disputed > 0 && (
         <div className="rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-[12px]">
-          {disputed} invoice{disputed > 1 ? 's are' : ' is'} still blocked or awaiting a credit memo. Its GR/IR stays open – resolve it in MM → Invoice verification, or carry it into the next quarter.
+          {disputed} invoice{disputed > 1 ? 's are' : ' is'} still blocked or awaiting a credit memo. Its GR/IR stays open – resolve it in Materials › Invoice verification, or carry it into the next quarter.
         </div>
       )}
       {rows.length ? (
@@ -169,7 +169,7 @@ function FxStep() {
             {rows.map((r) => (
               <tr key={r.label}>
                 <td className={td}>
-                  <span className="mr-1.5 text-[10px] text-muted">{ACCOUNTS[r.account].gl}</span>
+                  <span className="mr-1.5 text-[12px] text-muted">{ACCOUNTS[r.account].gl}</span>
                   {r.label}
                 </td>
                 <td className={tdR}>{money(r.fc, r.currency)}</td>
@@ -255,10 +255,10 @@ function TbStep() {
 
 function Box({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'good' | 'bad' }) {
   return (
-    <div className="rounded-md border border-line bg-[#fafbfc] px-3 py-2">
-      <div className="text-[11px] text-muted">{label}</div>
+    <div className="rounded-md border border-line bg-subtle px-3 py-2">
+      <div className="text-[12px] text-muted">{label}</div>
       <div className={cx('tabular text-base font-semibold', tone === 'bad' ? 'text-bad' : tone === 'good' ? 'text-good' : 'text-ink')}>{value}</div>
-      {sub && <div className="text-[11px] text-muted">{sub}</div>}
+      {sub && <div className="text-[12px] text-muted">{sub}</div>}
     </div>
   );
 }

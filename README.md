@@ -2,39 +2,79 @@
 
 *An ERP simulation – Malabar Precision & Exports*
 
-A browser-based ERP simulation game in the style of an SAP Fiori cockpit. Students run one fiscal year – **FY 2027-28, 1 April 2027 to 31 March 2028, day by day on the real calendar** – of **Malabar Precision & Exports Ltd.**, a fictional precision-engineering and electronics-assembly company with plants in **Kochi** and **Pune**, selling in India, Germany and the UAE.
+A browser-based ERP simulation game with a macOS-style cockpit (translucent sidebar, floating control bar, bento cards with tap-to-inspect panels, light and dark appearance, a presenter mode for projectors) in the Malabar Coast palette (sea teal, brass, coral and plum on warm sand) and SAP-style ERP processes. Students run one fiscal year – **FY 2027-28, 1 April 2027 to 31 March 2028, day by day on the real calendar** – of **Malabar Precision & Exports Ltd.**, a fictional precision-engineering and electronics-assembly company with plants in **Kochi** and **Pune**, selling in India, Germany and the UAE.
 
 Every decision – a purchase order, a production batch, a price change, an FX forward – is posted to a **double-entry general ledger**, so the P&L, balance sheet and cash flow always reconcile. Purchases and sales run through the SAP **document flow** (PO → goods receipt → invoice verification → payment; sales order → delivery → goods issue → billing → payment), students **close the books** themselves at each quarter end, and a **quarter debrief** explains *why* profit, cash and OTIF moved.
 
 ![Cockpit screenshot](docs/cockpit.png)
 
+<details><summary>Dark appearance</summary>
+
+![Cockpit in dark appearance](docs/cockpit-dark.png)
+
+</details>
+
 Built with React + TypeScript + Tailwind CSS. No server and no database: it runs entirely in the browser and autosaves to the browser's local storage.
 
 ---
 
-## 1. How to play
+## 1. Put it on GitHub Pages (no coding needed)
 
-| Module | What students decide |
+1. On GitHub, create a new **public** repository named `brass-to-balance-sheet`.
+2. Click **Add file → Upload files** and drag in everything from this folder **except** the `.github` folder (your computer may hide it). Commit.
+3. Add the deploy workflow: **Add file → Create new file**, type the name `.github/workflows/deploy.yml` (the slashes create the folders), paste the contents of `.github/workflows/deploy.yml` from this folder, and commit.
+4. Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+5. Open the **Actions** tab and wait for the green tick (about 1–2 minutes). Your game is live at `https://<your-username>.github.io/brass-to-balance-sheet/`.
+
+Every later change you commit to `main` rebuilds and republishes the site automatically.
+
+### Run it on your own computer (optional)
+Install [Node.js 22](https://nodejs.org), then in this folder run:
+
+```bash
+npm install
+npm run dev      # local preview at http://localhost:5173
+npm run build    # production build in /dist
+```
+
+---
+
+## 2. How to play
+
+| Screen | What students see |
 |---|---|
-| **Overview cockpit** | Launchpad tiles, cash and demand charts, situation inbox, active disruptions, news |
-| **FI/CO** | P&L, balance sheet (with balance check), direct-method cash flow, **F110 payment run** (pay on due date or take cash discounts), AR/AP aging, **FX forward hedging desk**, GST (GSTR-3B, export refunds), journal & trial balance |
-| **MM** | Stock & days of cover, **reorder-point automation**, vendor comparison on *landed* cost, purchase orders, expediting, **invoice verification (MIRO)** with three-way match and payment blocks |
-| **PP/SCM** | **MRP** (forecast vs stock vs WIP), production orders, plant capacity & overtime, Kochi ⇄ Pune stock transfers, shipment tracker |
-| **SD** | Regional **price & elasticity** controls, payment terms, **credit management** (credit limits, blocked orders, release), delivery priority rules, open orders, urgent customer requests |
+| **Overview** | A calm bento dashboard: each card shows one number and one sparkline or status pill – cash balance (with a chart from day 0 showing ₹0, the cash-credit band and the dotted bank limit, hover for any day), board-score rings (profit · on time · cash), factory load capsules, working capital, inventory, on-time delivery, net GST, operating margin, open orders, parts running low and EUR/INR. **Tap any card** and a panel slides in from the right with the full breakdown (drawing-power calculation, cash-flow lines, GST per state registration, P&L, stock by plant, exposure table) and a button to the workspace. Below: demand vs shipments, situation inbox, disruptions & market, news |
+
+Every workspace opens with four **headline cards** – one number each, tap to jump to the tab that explains it – followed by its tabs:
+
+| Workspace | Headline cards | What students decide |
+|---|---|---|
+| **Finance** | net revenue, operating profit, what customers owe, what we owe suppliers | P&L, balance sheet (with balance check), direct-method cash flow, **F110 payment run** (pay on due date or take cash discounts), AR/AP aging, GST (GSTR-3B, export refunds), journal & trial balance |
+| **Materials** | raw-material stock, shortest cover, open purchase orders, invoices on hold | Stock & days of cover, **reorder-point automation**, vendor comparison on *landed* cost, purchase orders, expediting, **invoice verification (MIRO)** with three-way match and payment blocks |
+| **Production** | factory load, production orders, finished-goods cover, overtime used | **MRP** (forecast vs stock vs WIP), production orders, plant capacity & overtime, Kochi ⇄ Pune stock transfers, shipment tracker |
+| **Sales** | open orders, on-time delivery, credit-blocked orders, weakest customer reputation | Regional **price & elasticity** controls, payment terms, **credit management** (credit limits, blocked orders, release), delivery priority rules, open orders, urgent customer requests |
+| **Treasury & FX** | EUR/INR, USD/INR, unhedged exposure, open forwards | Spot and forward rates, open currency exposure, **FX forward hedging desk**, EEFC account |
+
+| Also | |
+|---|---|
 | **Messages** (top bar) | Customers and suppliers write when something changes – a price rise, a rival's cheaper offer, a short payment, a request for more time, an order cut, a late shipment. Each message has 2–3 replies with a trade-off; no reply by the deadline = the default outcome |
 | **Closing cockpit** | At each quarter end: GR/IR clearing (MR11/F.19) → FX revaluation (FAGL_FCV) → tax provision → trial balance & period close (OB52) |
 | **Decision log** | Every decision with day & cash position; **CSV / JSON session report** for submission |
 
 **The story.** Students join Malabar as its new *Planning & Finance Lead* on 1 April 2027, after a year in which the company grew sales but ran short of cash, delivered late and left its export income unhedged. A briefing opens on a new game: a welcome letter from the managing director (Leela Menon), the company's history, the business on one page (products, customers, plants, suppliers, opening position), the team (finance, purchasing, two plant heads, sales – each linked to their module), how the cockpit works, how the board scores each quarter, a first-week checklist and a glossary of 37 terms. It can be reopened from **Briefing** in the top bar. After each quarter's debrief the managing director sends a memo reacting to the grade and flagging what lies ahead. All people and companies are fictional.
 
-Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1×–8×**. The clock pauses itself for major disruptions and at every quarter end, where the **Close Qn** button opens the closing cockpit. Click any purchase-order or sales-order number to see its **document flow** with the journal entry behind each step. **Guided mode** (switch in the top bar, on by default) adds two kinds of help:
+**Reading the dashboard.** Early in a quarter a margin on a few invoices means little, so the dashboard shows *operating profit in ₹* until sales pass ₹50 lakh, then switches to the margin. On-time delivery counts delivered orders and flags open orders that are already late next to it. Cards that have nothing to show yet say what will appear and what to do.
+
+**Display.** The **⋯ More** menu in the top bar holds **Appearance** (Light, Dark or Auto, following the computer), **Presenter mode** (everything 25 % larger for a classroom projector), the session report download and – kept apart, in red – *Start a new game*. These settings are stored on the device and never change a saved game.
+
+Controls sit in a floating bar at the bottom of the screen: **Play / Pause**, the quarter and day with a progress line, **Step +1d**, and a speed menu (**1×–8×**, or **Skip 7 days**). Keyboard: **Space** plays or pauses, **→** moves one day, **Shift + →** seven days. The left sidebar shows each workspace with a small badge counting what needs attention there, plus cash and on-time delivery at the bottom. The top bar stays quiet; confirmations ("Purchase order created") appear briefly at the top right, and when a disruption hits or a decision is due (for example unhedged euro exposure), a notification card slides in at the top right with a direct button such as *Review FX exposure →*. The clock pauses itself for major disruptions and at every quarter end, where the **Close Qn** button opens the closing cockpit. Click any purchase-order or sales-order number to see its **document flow** with the journal entry behind each step. **Guided mode** (switch in the top bar, on by default) adds two kinds of help:
 
 * **Step-by-step guide** – 16 steps in five chapters (get your bearings → plan the first week → run the business → protect the money → close the quarter). Each step is asked by a member of the team and says why it matters, exactly what to click, and when it counts as done; steps tick themselves off as students work. **Show me** opens the right screen and tab and highlights the control. Steps can be skipped or browsed in any order.
 * **Indirect hints** – when the situation needs attention (parts or finished goods running out, idle plants, late or credit-blocked orders, a blocked supplier invoice, cash near the bank limit, unhedged currency, an overdue MSME supplier, unused cash discounts, a full warehouse, an urgent customer request, a customer or supplier waiting for a reply, the GST return, quarter-end closing), a colleague asks a guiding *question*. Students can then open a **clue** (where to look and what to compare) and only then **show me where**. Hints never tell students what to decide. They are also available with guided mode off, from **Hints** in the top bar; the session report records how many clues a student opened.
 
 ---
 
-## 2. Key simulation mechanics
+## 3. Key simulation mechanics
 
 **Time.** 1 tick = 1 calendar day on real dates (366 days – 2028 is a leap year). Plants work Monday–Saturday; banks close on Sundays, 2nd/4th Saturdays and national holidays; the FX market trades Monday–Friday. Holidays (Diwali, Republic Day, Holi in Pune, Maharashtra Day…) close the plants with wages still paid.
 
@@ -97,7 +137,7 @@ Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1�
 
 ---
 
-## 3. Notes for faculty
+## 4. Notes for faculty
 
 * **Same scenario for the whole class.** Market noise (demand, FX, vendor delays) comes from a seed. Default seed is `2027`; share a link such as `…/brass-to-balance-sheet/?seed=4501` to give a class or section its own common market. Add `&market=real` (e.g. `?seed=4501&market=real`) to replay the real FY 2025-26 market instead – good for discussing what actually happened to the rupee, freight and copper. In the replay, scripted market shocks are switched off; operational disruptions still happen.
 * **Scoring (0–100 per quarter):** profitability 35 (operating margin, full marks at 18 %), service 30 (OTIF, full marks at 98 %), liquidity 20 (days in overdraft, limit breaches, MSME interest), working capital 15 (cash conversion cycle; invoices paid early for a cash discount count as open until their due date, so taking discounts is not penalised). Grades A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 35. The overall score is the average of completed quarters.
@@ -106,7 +146,7 @@ Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1�
 
 ---
 
-## 4. Project structure
+## 5. Project structure
 
 ```
 ├── .github/workflows/deploy.yml   # build + publish to GitHub Pages
@@ -142,8 +182,8 @@ Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1�
     │   └── rng.ts                 # seeded random numbers (deterministic)
     ├── hooks/useSimulation.tsx    # clock, autosave, React context
     ├── components/
-    │   ├── layout/                # shell bar, KPI & clock bar, news ticker, module tabs, tutorial
-    │   ├── modules/               # Overview, FI/CO, MM, PP/SCM, SD, Decision log
+    │   ├── layout/                # top bar, sidebar, control pill, notifications, news, tutorial
+    │   ├── modules/               # Overview, Finance, Materials, Production, Sales, Treasury & FX, Decision log
     │   ├── Briefing.tsx, Messages.tsx, DebriefModal.tsx, ClosingModal.tsx, DocFlow.tsx, charts.tsx, ui.tsx, icons.tsx
     └── lib/                       # ₹ formatting, downloads
 ```
@@ -155,6 +195,6 @@ Controls in the top bar: **Play / Pause**, **Next day**, **+7 days**, speed **1�
 
 ---
 
-*Educational simulation with a fictional company and data. The interface is inspired by SAP Fiori design patterns; this project is not affiliated with or endorsed by SAP SE.*
+*Educational simulation with a fictional company and data. ERP processes and transaction codes are modelled on SAP-style systems; this project is not affiliated with or endorsed by SAP SE.*
 
 Created by Ashir Mansuri · MIT License

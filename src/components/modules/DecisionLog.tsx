@@ -11,7 +11,7 @@ import { Icon } from '../icons';
 import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, Select, Table, td, tdR, th, thR } from '../ui';
 
-const MOD_LABEL: Record<ModuleId, string> = { overview: 'Home', fico: 'FI/CO', mm: 'MM', pp: 'PP/SCM', sd: 'SD', log: 'Log' };
+const MOD_LABEL: Record<ModuleId, string> = { overview: 'Overview', fico: 'Finance', mm: 'Materials', pp: 'Production', sd: 'Sales', fx: 'Treasury & FX', log: 'Decision log' };
 
 export function StudentForm() {
   const { state, dispatch } = useSim();
@@ -76,7 +76,7 @@ export function DecisionLog({ onOpenDebrief }: { onOpenDebrief: (q: number) => v
             <span className="text-sm text-muted">{score === null ? 'Overall score appears after Q1' : `overall score · grade ${gradeOf(score)} · average of ${state.quarters.length} quarter${state.quarters.length > 1 ? 's' : ''}`}</span>
           </div>
           <ReportButtons />
-          <p className="mt-2 text-[11px] text-muted">CSV opens in Excel / Google Sheets: quarter results, P&L, balance sheet, every decision and the debrief notes. JSON is the same data, machine-readable.</p>
+          <p className="mt-2 text-[12px] text-muted">CSV opens in Excel / Google Sheets: quarter results, P&L, balance sheet, every decision and the debrief notes. JSON is the same data, machine-readable.</p>
         </Card>
       </div>
       {state.quarters.length > 0 && (
@@ -154,7 +154,7 @@ export function DecisionLog({ onOpenDebrief }: { onOpenDebrief: (q: number) => v
                 <tr key={d.id}>
                   <td className={cx(td, 'tabular whitespace-nowrap')}>
                     Q{d.quarter} · D{d.day}
-                    <div className="text-[11px] text-muted">{dateLabel(d.day)}</div>
+                    <div className="text-[12px] text-muted">{dateLabel(d.day)}</div>
                   </td>
                   <td className={td}>
                     <Badge tone="info">{MOD_LABEL[d.module]}</Badge>

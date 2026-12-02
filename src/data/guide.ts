@@ -47,9 +47,9 @@ export const GUIDE: GuideStep[] = [
     title: 'Count your days of stock',
     why: 'A plant without parts stands still – but every extra day of stock ties up cash and space.',
     steps: [
-      'Open MM › Stock & reorder points.',
+      'Open Materials › Stock & reorder points.',
       'For each part, note how many units each plant holds. Brass cores and seal kits are in Kochi; microcontrollers and enclosures in Pune.',
-      'Compare with daily use (shown in PP › MRP) and with supplier lead times: domestic 4–6 days, imports 20–34 days.',
+      'Compare with daily use (shown in Production › MRP) and with supplier lead times: domestic 4–6 days, imports 20–34 days.',
     ],
     doneWhen: 'You have opened Stock & reorder points.',
     done: (s) => seen(s, 'mm:stock'),
@@ -62,7 +62,7 @@ export const GUIDE: GuideStep[] = [
     title: 'Compare suppliers on landed cost',
     why: 'The cheapest price list is not always the cheapest part in your warehouse.',
     steps: [
-      'Open MM › Vendor comparison.',
+      'Open Materials › Vendor comparison.',
       'Choose a material, an order quantity and the plant to deliver to.',
       'Read what each column adds to the price: freight, customs duty, bank FX margin, blocked GST credit, expected rejects.',
       'Then ask what the table does not show: lead time, advance payments, currency risk.',
@@ -79,7 +79,7 @@ export const GUIDE: GuideStep[] = [
     title: 'Plan and release production',
     why: 'Build what customers will order, at the plant that has the parts – before finished goods run out.',
     steps: [
-      'Open PP/SCM › MRP & demand forecast. Compare days of finished-goods cover with the forecast for each product.',
+      'Open Production › MRP & demand forecast. Compare days of finished-goods cover with the forecast for each product.',
       'Open Production orders & capacity and use “Create production order”.',
       'Choose the product and the plant. Valves are usually built in Kochi and controllers in Pune, where their parts are stored.',
       'Pick a quantity your components and labour hours can support, then click Release order.',
@@ -95,7 +95,7 @@ export const GUIDE: GuideStep[] = [
     title: 'Order parts before you run out',
     why: 'Parts ordered today arrive in about a week from India – or a month from abroad.',
     steps: [
-      'Open MM › Create purchase order.',
+      'Open Materials › Create purchase order.',
       'Choose the material, the supplier, the quantity (at least the minimum order) and the plant.',
       'Read the cost & cash preview: landed cost, any advance payment and the expected delivery date.',
       'Click Create purchase order.',
@@ -111,7 +111,7 @@ export const GUIDE: GuideStep[] = [
     title: 'Automate routine reordering',
     why: 'A reorder point turns a daily worry into a rule – if the numbers behind it are right.',
     steps: [
-      'Open MM › Stock & reorder points and scroll to Reorder-point automation.',
+      'Open Materials › Stock & reorder points and scroll to Reorder-point automation.',
       'For one material, set the reorder point: use during the lead time plus a few days of safety stock.',
       'Set a lot size, choose the supplier and plant, switch the rule on and click Save rule.',
       'The rule orders blindly. Review it when demand, prices or lead times change.',
@@ -127,7 +127,7 @@ export const GUIDE: GuideStep[] = [
     title: 'Review prices, payment terms and credit limits',
     why: 'Price and terms drive demand – and decide how fast the money comes back.',
     steps: [
-      'Open SD › Pricing & demand. Each market reacts differently to price: India the most, Germany the least.',
+      'Open Sales › Pricing & demand. Each market reacts differently to price: India the most, Germany the least.',
       'Open Payment terms & delivery rules. Longer terms win orders but delay cash; LC terms are safer but cost fees.',
       'Open Credit management and compare each customer’s limit with what they owe and have on order.',
       'Change a setting only if you can explain why in one sentence.',
@@ -144,8 +144,8 @@ export const GUIDE: GuideStep[] = [
     title: 'Run the first week',
     why: 'Plans meet reality: orders, deliveries, payments – and surprises.',
     steps: [
-      'Press Next day (or +7 days). Watch the news ticker and the situation inbox.',
-      'After a few days, check whether orders are shipping (SD › Open orders) and production is running (PP › Production orders).',
+      'Press Step +1d in the control bar at the bottom (or choose Skip 7 days in its speed menu). Watch the situation inbox – important news pops up in the top-right corner.',
+      'After a few days, check whether orders are shipping (Sales › Open orders) and production is running (Production › Production orders).',
       'When something changes, stop and decide. The clock waits for you.',
     ],
     doneWhen: 'The calendar has reached day 7.',
@@ -159,10 +159,10 @@ export const GUIDE: GuideStep[] = [
     title: 'Follow one order from start to cash',
     why: 'In an ERP every step is a document, and every document posts to the books.',
     steps: [
-      'Open SD › Open orders, switch the filter to “Closed / cancelled” and click a sales-order number.',
+      'Open Sales › Open orders, switch the filter to “Closed / cancelled” and click a sales-order number.',
       'Read the document flow: order → delivery → goods issue → billing → payment.',
       'Keep “Show accounting entries” ticked to see the debit and credit behind each step.',
-      'Try the same for a purchase order in MM › Purchase orders.',
+      'Try the same for a purchase order in Materials › Purchase orders.',
     ],
     doneWhen: 'You have opened the document flow of a sales order.',
     done: (s) => seen(s, 'docflow:SO'),
@@ -175,7 +175,7 @@ export const GUIDE: GuideStep[] = [
     title: 'Check supplier invoices',
     why: 'Suppliers make mistakes – and a blocked invoice is not paid until someone decides.',
     steps: [
-      'Open MM › Invoice verification (MIRO).',
+      'Open Materials › Invoice verification (MIRO).',
       'For a blocked invoice, compare the three lines: purchase order, goods receipt and invoice.',
       'Decide: request a credit memo (the supplier corrects it) or accept & release (you pay what was billed).',
       'No blocked invoices yet? Read “Goods received, invoice awaited” – that is your GR/IR balance.',
@@ -207,7 +207,7 @@ export const GUIDE: GuideStep[] = [
     title: 'Watch cash and the bank limit',
     why: 'If you reach the bank limit, supplier payments stop – and suppliers stop shipping.',
     steps: [
-      'Open FI/CO › Cash flow.',
+      'Open Finance › Cash flow.',
       'In the cash-credit card, compare the sanctioned limit with drawing power: 75 % of paid-for stock + 60 % of receivables under 90 days.',
       'In the automatic payment run, choose whether to pay on the due date or take cash discounts.',
     ],
@@ -223,14 +223,14 @@ export const GUIDE: GuideStep[] = [
     title: 'Decide on currency hedging',
     why: 'Half our income is in euros and dollars, and its rupee value changes every day.',
     steps: [
-      'Open FI/CO › FX hedging desk.',
+      'Open Treasury & FX in the sidebar.',
       'Read the open exposure per currency: receivables and expected orders, less what is already hedged.',
       'Book a forward for part of it (currency, amount, tenor) – or decide not to, and be able to say why.',
       'Forwards must be backed by real business (FEMA): you cannot hedge more than you are owed or expect.',
     ],
     doneWhen: 'You have booked a forward contract.',
     done: (s) => did(s, 'Book FX forward'),
-    nav: { module: 'fico', tab: 'fx', target: 'fi-forward' },
+    nav: { module: 'fx', target: 'fi-forward' },
   },
   {
     id: 'gst',
@@ -239,7 +239,7 @@ export const GUIDE: GuideStep[] = [
     title: 'Understand your GST position',
     why: 'Two state registrations mean two GST ledgers – and credit cannot move between them.',
     steps: [
-      'Open FI/CO › GST & export incentives.',
+      'Open Finance › GST & export incentives.',
       'Compare output tax and input credit for Kerala and Maharashtra.',
       'Note when GSTR-3B is due (the 20th) and whether an export refund can be claimed.',
       'Look at the export incentives earned so far: RoDTEP scrips and duty drawback.',

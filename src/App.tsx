@@ -3,10 +3,10 @@ import { BriefingModal } from './components/Briefing';
 import { ClosingModal } from './components/ClosingModal';
 import { DebriefModal } from './components/DebriefModal';
 import { DocFlowProvider } from './components/DocFlow';
-import { Icon } from './components/icons';
-import { KpiBar } from './components/layout/KpiBar';
-import { MODULES, ModuleNav } from './components/layout/ModuleNav';
-import { NewsTicker } from './components/layout/NewsTicker';
+import { ControlPill } from './components/layout/ControlPill';
+import { MobileNav, MODULES, Sidebar } from './components/layout/ModuleNav';
+import { NewsModal } from './components/layout/NewsTicker';
+import { Notifications } from './components/layout/Notifications';
 import { ShellBar } from './components/layout/ShellBar';
 import { GuidePanel, HintsModal } from './components/layout/GuidePanel';
 import { MessagesModal } from './components/Messages';
@@ -16,6 +16,7 @@ import { MaterialsWorkspace } from './components/modules/MaterialsWorkspace';
 import { Overview } from './components/modules/Overview';
 import { ProductionWorkspace } from './components/modules/ProductionWorkspace';
 import { SalesWorkspace } from './components/modules/SalesWorkspace';
+import { TreasuryWorkspace } from './components/modules/TreasuryWorkspace';
 import { Button, cx, Field, Input, Modal } from './components/ui';
 import type { MarketMode, ModuleId } from './engine/types';
 import { SimProvider, useSim, useSimulationController } from './hooks/useSimulation';
@@ -28,23 +29,6 @@ function hashModule(): ModuleId | null {
   } catch {
     return null;
   }
-}
-
-function Toast() {
-  const { state, dispatch } = useSim();
-  const t = state.toast;
-  if (!t) return null;
-  return (
-    <div className="fixed bottom-4 right-4 z-[60] max-w-sm" role="status">
-      <div className={cx('flex items-start gap-2 rounded-lg px-4 py-3 text-sm text-white shadow-xl', t.tone === 'error' ? 'bg-bad' : t.tone === 'success' ? 'bg-good' : 'bg-shell')}>
-        <Icon name={t.tone === 'error' ? 'alert' : t.tone === 'success' ? 'check' : 'info'} size={16} className="mt-0.5 shrink-0" />
-        <span className="flex-1">{t.text}</span>
-        <button onClick={() => dispatch({ type: 'CLEAR_TOAST' })} aria-label="Dismiss" className="opacity-80 hover:opacity-100">
-          <Icon name="x" size={16} />
-        </button>
-      </div>
-    </div>
-  );
 }
 
 function ResetModal({ onClose }: { onClose: () => void }) {
@@ -87,7 +71,7 @@ function ResetModal({ onClose }: { onClose: () => void }) {
           ] as const
         ).map(([id, label, note]) => (
           <label key={id} className={cx('flex cursor-pointer gap-3 rounded-md border px-3 py-2.5', mode === id ? 'border-brand bg-brand-soft/60' : 'border-line hover:border-brand/40')}>
-            <input type="radio" name="market-mode" className="mt-1 h-4 w-4 accent-[#0a6ed1]" checked={mode === id} onChange={() => setMode(id)} />
+            <input type="radio" name="market-mode" className="mt-1 h-4 w-4 accent-[#0e7c86]" checked={mode === id} onChange={() => setMode(id)} />
             <span>
               <span className="block text-sm font-semibold">{label}</span>
               <span className="block text-xs text-muted">{note}</span>
@@ -116,7 +100,26 @@ function Shell() {
   const [showBriefing, setShowBriefing] = useState(() => !state.briefed && state.day === 0);
   const [showHints, setShowHints] = useState(false);
   const [showMessages, setShowMessages] = useState(false);
+  const [showNews, setShowNews] = useState(false);
   const closingQ = state.closing?.quarter ?? null;
+  // keyboard: Space plays / pauses, → one day, Shift+→ seven days (ignored while typing or in a dialog)
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+      if (document.querySelector('[role="dialog"]') || e.metaKey || e.ctrlKey || e.altKey) return;
+      const blocked = state.finished || state.pendingDebrief !== null || !!state.closing;
+      if (e.code === 'Space' && !(el && el.tagName === 'BUTTON')) {
+        e.preventDefault();
+        if (!blocked) ctrl.setRunning(!ctrl.running);
+      } else if (e.key === 'ArrowRight' && !ctrl.running && !blocked) {
+        e.preventDefault();
+        dispatch(e.shiftKey ? { type: 'TICK', days: 7 } : { type: 'TICK' });
+      }
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  });
   // a new message that needs a reply opens the Messages window (the clock has already paused)
   const latestOpen = [...state.inbox].reverse().find((m) => m.status === 'open')?.id ?? null;
   const [seenMsg, setSeenMsg] = useState<string | null>(latestOpen);
@@ -158,27 +161,39 @@ function Shell() {
   };
 
   return (
-    <div className="min-h-screen">
-      <ShellBar onReset={() => setShowReset(true)} onReport={() => (module === 'log' ? setShowStudent(true) : go('log'))} onBriefing={() => setShowBriefing(true)} onHints={() => setShowHints(true)} onMessages={() => setShowMessages(true)} />
-      <KpiBar onOpenDebrief={() => setViewDebrief(state.pendingDebrief)} onOpenClosing={() => setShowClosing(true)} />
-      <NewsTicker />
-      <ModuleNav value={module} onChange={go} />
-      <main className="mx-auto max-w-[1500px] px-3 py-4 sm:px-5">
-        <GuidePanel onGo={go} />
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-xl font-semibold text-ink">{MODULES.find((m) => m.id === module)?.label}</h1>
-          {state.finished && <span className="text-sm font-medium text-good">Fiscal year closed – download your report from the Decision log.</span>}
-        </div>
-        {module === 'overview' && <Overview onGo={go} />}
-        {module === 'fico' && <FinanceWorkspace />}
-        {module === 'mm' && <MaterialsWorkspace />}
-        {module === 'pp' && <ProductionWorkspace />}
-        {module === 'sd' && <SalesWorkspace />}
-        {module === 'log' && <DecisionLog onOpenDebrief={setViewDebrief} />}
-      </main>
-      <footer className="mx-auto max-w-[1500px] px-3 pb-8 pt-2 text-[11px] text-muted sm:px-5">
-        Educational simulation with fictional companies and data. Interface inspired by SAP Fiori design patterns; not affiliated with or endorsed by SAP SE. Created by Ashir Mansuri.
-      </footer>
+    <div className="min-h-[calc(100dvh/var(--zoom,1))] lg:flex">
+      <Sidebar value={module} onChange={go} onStudent={() => setShowStudent(true)} />
+      <div className="min-w-0 flex-1">
+        <ShellBar
+          module={module}
+          label={MODULES.find((m) => m.id === module)?.label ?? ''}
+          icon={MODULES.find((m) => m.id === module)?.icon ?? 'home'}
+          onReset={() => setShowReset(true)}
+          onReport={() => (module === 'log' ? setShowStudent(true) : go('log'))}
+          onBriefing={() => setShowBriefing(true)}
+          onHints={() => setShowHints(true)}
+          onMessages={() => setShowMessages(true)}
+          onNews={() => setShowNews(true)}
+        />
+        <MobileNav value={module} onChange={go} />
+        <main className="mx-auto max-w-[1440px] px-3 pb-32 pt-4 sm:px-6 sm:pt-5">
+          <GuidePanel onGo={go} />
+          {state.finished && <p className="mb-3 rounded-2xl bg-good-soft px-4 py-2.5 text-sm font-medium text-good">Fiscal year closed – download your report from the Decision Log.</p>}
+          {module === 'overview' && <Overview onGo={go} />}
+          {module === 'fico' && <FinanceWorkspace />}
+          {module === 'mm' && <MaterialsWorkspace />}
+          {module === 'pp' && <ProductionWorkspace />}
+          {module === 'sd' && <SalesWorkspace />}
+          {module === 'fx' && <TreasuryWorkspace />}
+          {module === 'log' && <DecisionLog onOpenDebrief={setViewDebrief} />}
+          <footer className="pb-2 pt-6 text-[12px] text-muted">
+            Educational simulation with fictional companies and data. ERP processes modelled on SAP-style transactions; not affiliated with or endorsed by SAP SE. Created by Ashir Mansuri.
+          </footer>
+        </main>
+      </div>
+      <ControlPill onOpenDebrief={() => setViewDebrief(state.pendingDebrief)} onOpenClosing={() => setShowClosing(true)} />
+      <Notifications onGo={go} />
+      {showNews && <NewsModal onClose={() => setShowNews(false)} />}
       {showHints && <HintsModal onClose={() => setShowHints(false)} onGo={go} />}
       {showMessages && !showBriefing && !(state.closing && showClosing) && debriefQ === null && <MessagesModal onClose={() => setShowMessages(false)} onGo={go} />}
       {showBriefing && <BriefingModal first={!state.briefed} onClose={() => setShowBriefing(false)} onGo={go} />}
@@ -191,7 +206,6 @@ function Shell() {
           <p className="mt-3 text-xs text-muted">Saved automatically when you leave a field.</p>
         </Modal>
       )}
-      <Toast />
     </div>
   );
 }

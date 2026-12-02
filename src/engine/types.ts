@@ -13,7 +13,7 @@ export type ItemId = MaterialId | ProductId;
 export type RegionId = 'IN' | 'EU' | 'GCC';
 /** Inbound freight lanes. DOM = domestic road freight. */
 export type LaneId = 'EU_IN' | 'CN_IN' | 'DOM';
-export type ModuleId = 'overview' | 'fico' | 'mm' | 'pp' | 'sd' | 'log';
+export type ModuleId = 'overview' | 'fico' | 'mm' | 'pp' | 'sd' | 'fx' | 'log';
 export type PriorityRule = 'EDD' | 'EXPORT_FIRST' | 'DOMESTIC_FIRST' | 'MARGIN';
 export type StateCode = 'KL' | 'MH' | 'TN' | 'GJ' | 'DL';
 export type RegCode = 'KL' | 'MH';
@@ -336,6 +336,10 @@ export interface NewsItem {
   detail?: string;
   category: NewsCategory;
   severity: Severity;
+  /** set when the news comes from a scheduled disruption (scenario event) */
+  event?: string;
+  /** the event deserves a pop-up notification (events that open a message do not) */
+  notify?: boolean;
 }
 
 // ── Effects & scenario ───────────────────────────────────────

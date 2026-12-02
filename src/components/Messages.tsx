@@ -12,7 +12,7 @@ import { Icon } from './icons';
 import { person } from './layout/GuidePanel';
 import { Badge, Button, cx, Empty, Modal } from './ui';
 
-const PARTY_COLOR = { customer: '#7b3fbf', supplier: '#2b7d2b', internal: '#0a6ed1' } as const;
+const PARTY_COLOR = { customer: '#7a4eab', supplier: '#9c7221', internal: '#0e7c86' } as const;
 
 const initials = (name: string) =>
   name
@@ -25,16 +25,16 @@ const initials = (name: string) =>
 
 /** Where to look before replying */
 const RELATED: Partial<Record<MessageKind, { module: ModuleId; tab?: string; target?: string; label: string }>> = {
-  supplierPrice: { module: 'mm', tab: 'vendors', target: 'mm-vendors', label: 'Compare suppliers (MM › Vendor comparison)' },
-  supplierDelay: { module: 'mm', tab: 'stock', target: 'mm-stock', label: 'Check stock cover (MM › Stock)' },
-  msmeReminder: { module: 'fico', tab: 'aging', target: 'fi-ap', label: 'See what we owe (FI/CO › AR / AP aging)' },
-  competitor: { module: 'sd', tab: 'pricing', target: 'sd-pricing', label: 'See prices and demand (SD › Pricing)' },
-  customerTerms: { module: 'sd', tab: 'terms', target: 'sd-terms', label: 'See payment terms (SD › Terms)' },
-  earlyPay: { module: 'fico', tab: 'aging', target: 'fi-ar', label: 'See what they owe (FI/CO › AR / AP aging)' },
-  deduction: { module: 'fico', tab: 'aging', target: 'fi-ar', label: 'See open receivables (FI/CO › AR / AP aging)' },
-  payExtension: { module: 'fico', tab: 'cash', target: 'fi-credit', label: 'Check cash and the bank limit (FI/CO › Cash flow)' },
-  orderCut: { module: 'sd', tab: 'orders', target: 'sd-orders', label: 'See open orders (SD › Open orders)' },
-  info: { module: 'sd', tab: 'pricing', target: 'sd-pricing', label: 'Open SD › Pricing' },
+  supplierPrice: { module: 'mm', tab: 'vendors', target: 'mm-vendors', label: 'Compare suppliers (Materials › Vendor comparison)' },
+  supplierDelay: { module: 'mm', tab: 'stock', target: 'mm-stock', label: 'Check stock cover (Materials › Stock)' },
+  msmeReminder: { module: 'fico', tab: 'aging', target: 'fi-ap', label: 'See what we owe (Finance › AR / AP aging)' },
+  competitor: { module: 'sd', tab: 'pricing', target: 'sd-pricing', label: 'See prices and demand (Sales › Pricing)' },
+  customerTerms: { module: 'sd', tab: 'terms', target: 'sd-terms', label: 'See payment terms (Sales › Terms)' },
+  earlyPay: { module: 'fico', tab: 'aging', target: 'fi-ar', label: 'See what they owe (Finance › AR / AP aging)' },
+  deduction: { module: 'fico', tab: 'aging', target: 'fi-ar', label: 'See open receivables (Finance › AR / AP aging)' },
+  payExtension: { module: 'fico', tab: 'cash', target: 'fi-credit', label: 'Check cash and the bank limit (Finance › Cash flow)' },
+  orderCut: { module: 'sd', tab: 'orders', target: 'sd-orders', label: 'See open orders (Sales › Open orders)' },
+  info: { module: 'sd', tab: 'pricing', target: 'sd-pricing', label: 'Open Sales › Pricing' },
 };
 
 function statusBadge(m: InboxMessage, day: number) {
@@ -78,7 +78,7 @@ export function MessagesModal({ onClose, onGo }: { onClose: () => void; onGo: (m
         </Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
-          <ul className={cx('max-h-[62vh] space-y-1 overflow-y-auto pr-1', mobileDetail && 'hidden md:block')} aria-label="Message list">
+          <ul className={cx('max-h-[calc(62dvh/var(--zoom,1))] space-y-1 overflow-y-auto pr-1', mobileDetail && 'hidden md:block')} aria-label="Message list">
             {list.map((m) => (
               <li key={m.id}>
                 <button
@@ -92,7 +92,7 @@ export function MessagesModal({ onClose, onGo }: { onClose: () => void; onGo: (m
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className={cx('truncate text-[13px]', !m.read ? 'font-bold' : 'font-medium')}>{m.from.org}</span>
-                      <span className="shrink-0 text-[11px] text-muted">{dateLabel(m.day)}</span>
+                      <span className="shrink-0 text-[12px] text-muted">{dateLabel(m.day)}</span>
                     </span>
                     <span className={cx('block truncate text-[12px]', !m.read ? 'text-ink' : 'text-muted')}>{m.subject}</span>
                     <span className="mt-1 block">{statusBadge(m, state.day)}</span>
@@ -137,7 +137,7 @@ function MessageView({ m, onGo }: { m: InboxMessage; onGo: (nav: { module: Modul
         </div>
       </div>
       <h3 className="mt-3 text-[15px] font-semibold">{m.subject}</h3>
-      <div className="mt-2 space-y-2 rounded-lg border border-line bg-[#fbfaf6] px-4 py-3 text-[14px] leading-relaxed text-[#2c2f33]">
+      <div className="mt-2 space-y-2 rounded-lg border border-line bg-subtle px-4 py-3 text-[14px] leading-relaxed text-ink">
         {m.body.map((p, i) => (
           <p key={i} className={cx(i === m.body.length - 1 && p.startsWith('–') && 'text-[13px] italic text-muted')}>
             {p}
@@ -152,7 +152,7 @@ function MessageView({ m, onGo }: { m: InboxMessage; onGo: (nav: { module: Modul
             <div className="font-semibold">
               {colleague.name} <span className="font-normal text-muted">· {colleague.role}</span>
             </div>
-            <p className="mt-0.5 text-[#2c2f33]">{m.note.text}</p>
+            <p className="mt-0.5 text-ink">{m.note.text}</p>
           </div>
         </div>
       )}
@@ -166,9 +166,9 @@ function MessageView({ m, onGo }: { m: InboxMessage; onGo: (nav: { module: Modul
                 key={c.id}
                 disabled={busy}
                 onClick={() => dispatch({ type: 'REPLY_MESSAGE', id: m.id, choice: c.id })}
-                className="block w-full rounded-lg border border-brand/40 bg-white px-3.5 py-2.5 text-left transition hover:border-brand hover:bg-brand-soft/60 disabled:cursor-not-allowed disabled:opacity-50"
+                className="block w-full rounded-lg border border-brand/40 bg-surface px-3.5 py-2.5 text-left transition hover:border-brand hover:bg-brand-soft/60 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span className="block text-[14px] font-semibold text-brand-dark">{c.label}</span>
+                <span className="block text-[14px] font-semibold text-brand-ink">{c.label}</span>
                 <span className="mt-0.5 block text-[12px] text-muted">{c.note}</span>
               </button>
             ))}

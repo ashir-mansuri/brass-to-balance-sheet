@@ -19,6 +19,21 @@ export function scoreQuarter(opMargin: number | null, otif: number | null, daysI
   return { score, parts: { profit, service, liquidity, efficiency }, grade: gradeOf(score) };
 }
 
+/** The board's score for the quarter so far (same rules as the quarter-end debrief) */
+export function liveScore(s: SimState) {
+  const st = s.stats;
+  const pl = plQTD(s);
+  const days = Math.max(1, st.daysElapsed);
+  const otif = st.ordersClosed ? st.ordersOTIF / st.ordersClosed : null;
+  const avgInv = st.inventorySum / days;
+  const dso = pl.netRevenue > 0 ? s.balances.AR / (pl.netRevenue / days) : 0;
+  const dio = pl.cogs > 0 ? avgInv / (pl.cogs / days) : 0;
+  const earlyOpen = st.earlyPaid.filter((x) => x.due > s.day).reduce((a, x) => a + x.amount, 0);
+  const dpo = st.purchasesValue > 0 ? (-s.balances.AP + earlyOpen) / (st.purchasesValue / days) : 0;
+  const ccc = dio + dso - dpo;
+  return { ...scoreQuarter(pl.opMargin, otif, st.daysInOD, st.daysOverLimit, st.msmeInterest, ccc), opMargin: pl.opMargin, otif, ccc, started: st.daysElapsed > 0 };
+}
+
 export const gradeOf = (score: number) => (score >= 80 ? 'A' : score >= 65 ? 'B' : score >= 50 ? 'C' : score >= 35 ? 'D' : 'E');
 
 export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
@@ -115,7 +130,7 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
     title: `FX result ${inrShort(pl.fx)}`,
     text: `Realised on settlements ${inrShort(st.fxRealised)}, quarter-end revaluation of open EUR/USD items ${inrShort(st.fxUnrealised)}, forward contracts ${inrShort(st.fxHedge)}. Carrying ≈${inrShort(unhedged)} of net unhedged exposure into next quarter (EUR ${num(ex[0].net)} · USD ${num(ex[1].net)}).`,
   });
-  if (st.forwardsBooked === 0 && unhedged > 40_00_000) rec.push('Hedge 50–80 % of confirmed EUR/USD receivables with 60–90-day forwards (FI/CO → FX Hedging) to lock in margins.');
+  if (st.forwardsBooked === 0 && unhedged > 40_00_000) rec.push('Hedge 50–80 % of confirmed EUR/USD receivables with 60–90-day forwards (Finance › FX Hedging) to lock in margins.');
 
   // 6 ─ Liquidity & credit
   if (st.daysOverLimit > 0) {
@@ -182,7 +197,7 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
       title: st.discountsTaken > 0 ? `Cash discounts earned: ${inrShort(st.discountsTaken)}` : `Cash discounts missed: ${inrShort(st.discountsMissed)}`,
       text: `Deccan (1.5 % within 10 days) and Kovai (2 % within 10 days) reward early payment. Paying 20 days early for 1.5–2 % is an annual return of about 28–37 %, far above the ${pct(s.market.odRate, 1)} cash-credit rate.${st.discountsMissed > 0 ? ` Discounts not taken this quarter: ${inrShort(st.discountsMissed)}.` : ''} Early discounted payments are counted as open until their due date in DPO.`,
     });
-    if (st.discountsMissed > 50_000 && s.settings.paymentStrategy === 'DUE') rec.push('Switch the F110 payment run to "take cash discounts" (FI/CO → Cash flow) – the discount is worth more than the interest on the cash credit.');
+    if (st.discountsMissed > 50_000 && s.settings.paymentStrategy === 'DUE') rec.push('Switch the F110 payment run to "take cash discounts" (Finance › Cash flow) – the discount is worth more than the interest on the cash credit.');
   }
   if (st.creditBlocks > 0) {
     insights.push({
@@ -236,7 +251,7 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
     title: `GST: ${inrShort(st.gstPaid)} paid in cash, ITC balance ${inrShort(itc)}`,
     text: `Kerala and Maharashtra are separate GST registrations: credit piling up in Kochi (imports, exports, branch transfers) cannot pay tax owed in Pune. Exports under LUT are zero-rated.${st.gstRefundClaimed ? ` Refund claimed this quarter: ${inrShort(st.gstRefundClaimed)}.` : ''}`,
   });
-  if (itc > 15_00_000 && st.exportTurnover > 0 && !st.gstRefundClaimed) rec.push(`₹${num(itc / 1e5, 1)} L of ITC is idle in the credit ledger – file an export refund claim in FI/CO → GST.`);
+  if (itc > 15_00_000 && st.exportTurnover > 0 && !st.gstRefundClaimed) rec.push(`₹${num(itc / 1e5, 1)} L of ITC is idle in the credit ledger – file an export refund claim in Finance › GST.`);
 
   // 8 ─ Disruptions
   const evs = SCENARIO.filter((e) => st.eventsSeen.includes(e.id) && e.ops.length);

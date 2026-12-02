@@ -12,15 +12,15 @@ import { Badge, Button, cx, Modal, Stat, Table, td, tdR, th, thR } from './ui';
 function ScoreRing({ score, grade }: { score: number; grade: string }) {
   const r = 46;
   const c = 2 * Math.PI * r;
-  const color = score >= 65 ? '#107e3e' : score >= 50 ? '#e9730c' : '#bb0000';
+  const color = score >= 65 ? '#157548' : score >= 50 ? '#c2610c' : '#c8362b';
   return (
     <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label={`Score ${score} of 100, grade ${grade}`}>
-      <circle cx="60" cy="60" r={r} fill="none" stroke="#e4e6e9" strokeWidth="10" />
+      <circle cx="60" cy="60" r={r} fill="none" stroke="#ece6da" strokeWidth="10" />
       <circle cx="60" cy="60" r={r} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(score / 100) * c} ${c}`} transform="rotate(-90 60 60)" />
-      <text x="60" y="58" textAnchor="middle" fontSize="30" fontWeight="600" fill="#32363a">
+      <text x="60" y="58" textAnchor="middle" fontSize="30" fontWeight="600" fill="#1f2a30">
         {score}
       </text>
-      <text x="60" y="80" textAnchor="middle" fontSize="13" fill="#6a6d70">
+      <text x="60" y="80" textAnchor="middle" fontSize="13" fill="#66707a">
         grade {grade}
       </text>
     </svg>
@@ -81,7 +81,7 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
       <h3 className="mb-2 mt-5 text-sm font-semibold">Why the numbers moved</h3>
       <div className="grid gap-3 md:grid-cols-2">
         {q.insights.map((i, k) => (
-          <div key={k} className={cx('rounded-lg border-l-4 bg-white p-3 shadow-sm', i.tone === 'positive' ? 'border-good' : i.tone === 'negative' ? 'border-bad' : 'border-brand')}>
+          <div key={k} className={cx('rounded-lg border-l-4 bg-surface p-3 shadow-sm', i.tone === 'positive' ? 'border-good' : i.tone === 'negative' ? 'border-bad' : 'border-brand')}>
             <div className="flex items-start gap-2">
               <Icon name={i.tone === 'positive' ? 'check' : i.tone === 'negative' ? 'alert' : 'info'} size={16} className={cx('mt-0.5 shrink-0', i.tone === 'positive' ? 'text-good' : i.tone === 'negative' ? 'text-bad' : 'text-brand')} />
               <div>
@@ -97,7 +97,7 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         <div className="rounded-lg border border-brand/30 bg-brand-soft/50 p-4">
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-brand-dark">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-brand-ink">
             <Icon name="lightbulb" size={16} /> {final ? 'If you played again' : `Next quarter, try`}
           </h3>
           <ul className="list-disc space-y-1 pl-5 text-[13px]">
@@ -166,7 +166,7 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
 function MdMemo({ quarter, grade, final, overallGrade }: { quarter: number; grade: string; final: boolean; overallGrade: string }) {
   const memo = QUARTER_MEMOS[quarter];
   return (
-    <article className="mt-5 rounded-lg border border-line bg-[#fbfaf6] p-4">
+    <article className="mt-5 rounded-lg border border-line bg-subtle p-4">
       <div className="mb-2 flex items-center gap-3">
         <Avatar p={MD} size={38} />
         <div>
@@ -174,9 +174,9 @@ function MdMemo({ quarter, grade, final, overallGrade }: { quarter: number; grad
           <div className="text-[12px] text-muted">{final ? 'After the year-end board meeting' : `After the Q${quarter} board review · ${memo?.title ?? ''}`}</div>
         </div>
       </div>
-      <p className="text-[14px] leading-relaxed text-[#2c2f33]">{final ? FINAL_MEMO(overallGrade) : MEMO_OPENING(grade, quarter)}</p>
+      <p className="text-[14px] leading-relaxed text-ink">{final ? FINAL_MEMO(overallGrade) : MEMO_OPENING(grade, quarter)}</p>
       {!final && memo && (
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-[#2c2f33]">
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-ink">
           {memo.ahead.map((a) => (
             <li key={a}>{a}</li>
           ))}

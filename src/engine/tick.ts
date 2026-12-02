@@ -218,6 +218,9 @@ function fireEvents(s: SimState) {
       }
     }
     addNews(s, ev.headline, ev.category, ev.severity, ev.detail + extra);
+    const item = s.news[s.news.length - 1];
+    item.event = ev.id;
+    item.notify = ev.severity !== 'info' && !ev.ops.some((op) => ['vendorPrice', 'competitor', 'termsRequest', 'earlyPayOffer'].includes(op.op));
     if (ev.pause) s.pauseToken++;
   }
 }
@@ -453,7 +456,7 @@ function creditRecheck(s: SimState) {
   const newly = s.salesOrders.filter((o) => o.status === 'open' && o.creditBlock && o.day === s.day);
   if (newly.length) {
     const rid = newly[0].region;
-    addNews(s, `Credit block: ${newly.length} new order${newly.length > 1 ? 's' : ''} from ${REGIONS[rid].customer} exceed${newly.length > 1 ? '' : 's'} the credit limit (${inrShort(s.settings.creditLimit[rid])})`, 'credit', 'warning', 'Blocked orders are not delivered. Release them in SD → Credit management (VKM3) or change the limit (FD32).');
+    addNews(s, `Credit block: ${newly.length} new order${newly.length > 1 ? 's' : ''} from ${REGIONS[rid].customer} exceed${newly.length > 1 ? '' : 's'} the credit limit (${inrShort(s.settings.creditLimit[rid])})`, 'credit', 'warning', 'Blocked orders are not delivered. Release them in Sales › Credit management (VKM3) or change the limit (FD32).');
   }
 }
 

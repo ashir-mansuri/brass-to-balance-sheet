@@ -24,6 +24,7 @@ import { DocLink } from '../DocFlow';
 import { Icon } from '../icons';
 import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, Progress, Select, Stat, Table, Tabs, TCode, Toggle, td, tdR, th, thR, type Tone } from '../ui';
+import { MaterialsHeadlines } from './headlines';
 
 type Tab = 'stock' | 'vendors' | 'po' | 'orders' | 'miro';
 
@@ -48,6 +49,7 @@ export function MaterialsWorkspace() {
   return (
     <div>
       <ModuleHint module="mm" />
+      <MaterialsHeadlines onTab={setT} />
       <Tabs<Tab>
         value={tab}
         onChange={setT}
@@ -97,9 +99,9 @@ function StockView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
               const tone = r.coverOnHand < 5 ? 'bad' : r.coverOnHand < 9 ? 'warn' : 'good';
               return (
                 <tr key={r.material}>
-                  <td className={td}>
-                    <div className="font-medium">{mat.name}</div>
-                    <div className="text-[11px] text-muted">
+                  <td className={cx(td, 'min-w-[13rem]')}>
+                    <div className="whitespace-nowrap font-medium">{mat.name}</div>
+                    <div className="whitespace-nowrap text-[12px] text-muted">
                       HSN {mat.hsn} · for {PRODUCTS[mat.usedIn].short}
                     </div>
                   </td>
@@ -175,7 +177,7 @@ function RuleEditor({ mat }: { mat: MaterialId }) {
         </Field>
       </div>
       <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-[11px] text-muted">Position now: {num(bookQty(state, mat) + openPoQty(state, mat))} · MOQ {num(VENDORS[r.vendorId].moq)}</span>
+        <span className="text-[12px] text-muted">Position now: {num(bookQty(state, mat) + openPoQty(state, mat))} · MOQ {num(VENDORS[r.vendorId].moq)}</span>
         <Button size="sm" variant={dirty ? 'primary' : 'secondary'} disabled={!dirty} onClick={() => dispatch({ type: 'SET_REORDER', materialId: mat, rule: r })}>
           Save rule
         </Button>
@@ -247,7 +249,7 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
               <tr key={v.id} className={cx(e.effective === best && 'bg-good-soft/50')}>
                 <td className={cx(td, 'min-w-[14rem]')}>
                   <div className="font-medium">{v.name}</div>
-                  <div className="text-[11px] text-muted">
+                  <div className="text-[12px] text-muted">
                     {v.city}, {v.country}
                   </div>
                   <div className="mt-1 flex flex-wrap gap-1">
@@ -262,24 +264,24 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
                 <td className={tdR}>{inr(e.freight)}</td>
                 <td className={tdR}>
                   {e.duty ? inr(e.duty) : '—'}
-                  {e.antiDumping > 0 && <div className="text-[10px] font-semibold text-bad">incl. ADD {inr(e.antiDumping)}</div>}
+                  {e.antiDumping > 0 && <div className="text-[12px] font-semibold text-bad">incl. ADD {inr(e.antiDumping)}</div>}
                 </td>
                 <td className={td}>
                   {e.gstRecoverable ? <Badge tone="good">{e.gstType} {inr(e.gst)} – ITC</Badge> : <Badge tone="bad">ITC blocked +{inr(e.gst)}</Badge>}
-                  <div className="mt-0.5 max-w-[14rem] text-[11px] text-muted">{v.gstNote}</div>
+                  <div className="mt-0.5 max-w-[14rem] text-[12px] text-muted">{v.gstNote}</div>
                 </td>
                 <td className={cx(tdR, 'font-semibold')}>{inr(e.landed)}</td>
                 <td className={cx(tdR, e.defectRate > 0.04 && 'text-bad')}>{pct(e.defectRate)}</td>
                 <td className={cx(tdR, 'font-bold', e.effective === best ? 'text-good' : '')}>
                   {inr(e.effective)}
-                  {e.effective === best && <div className="text-[10px] font-semibold uppercase text-good">Best</div>}
+                  {e.effective === best && <div className="text-[12px] font-semibold uppercase text-good">Best</div>}
                 </td>
                 <td className={tdR}>
                   {e.leadMin}–{e.leadMax} d
                 </td>
                 <td className={tdR}>
                   {pct(effectiveReliability(state, v), 0)}
-                  {isVendorSlow(state, v.id) && <div className="text-[10px] font-semibold text-bad">deprioritising us</div>}
+                  {isVendorSlow(state, v.id) && <div className="text-[12px] font-semibold text-bad">deprioritising us</div>}
                 </td>
                 <td className={td}>
                   {(() => {
@@ -296,8 +298,8 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
                     const next = state.partners.vendors[v.id]?.priceSteps.find((x) => x.m === mat && x.from > state.day);
                     return (
                       <>
-                        {Math.abs(f - 1) > 0.0001 && <div className="mt-0.5 text-[10px] text-muted">agreed price change {f > 1 ? '+' : ''}{pct(f - 1)}</div>}
-                        {next && <div className="mt-0.5 text-[10px] font-semibold text-warn">+{pct(next.pct)} from {dateLabel(next.from)}</div>}
+                        {Math.abs(f - 1) > 0.0001 && <div className="mt-0.5 text-[12px] text-muted">agreed price change {f > 1 ? '+' : ''}{pct(f - 1)}</div>}
+                        {next && <div className="mt-0.5 text-[12px] font-semibold text-warn">+{pct(next.pct)} from {dateLabel(next.from)}</div>}
                       </>
                     );
                   })()}
@@ -512,7 +514,7 @@ function OrdersView() {
                 </td>
                 <td className={td}>
                   <div>{v.name}</div>
-                  <div className="text-[11px] text-muted">{v.type === 'import' ? `${v.city} → ${HUBS[p.hub].port.split('–')[0].trim()}` : `${v.city} → ${HUBS[p.hub].name}`}</div>
+                  <div className="text-[12px] text-muted">{v.type === 'import' ? `${v.city} → ${HUBS[p.hub].port.split('–')[0].trim()}` : `${v.city} → ${HUBS[p.hub].name}`}</div>
                 </td>
                 <td className={td}>{MATERIALS[p.materialId].name}</td>
                 <td className={tdR}>{num(p.qty)}</td>
@@ -579,7 +581,7 @@ function InvoiceView() {
         <Stat label="Blocked for payment" value={num(attention.length)} sub={inrShort(blockedValue)} tone={attention.length ? 'bad' : undefined} />
         <Stat label="Invoices awaited" value={num(awaited.length)} sub="Goods received, bill not yet in" />
         <Stat label="GR/IR – received, not invoiced" value={inrShort(grni)} sub={irnr > 0.5 ? `Invoiced, not received ${inrShort(irnr)}` : 'Accrued liability'} />
-        <Stat label="F110 payment run" value={state.settings.paymentStrategy === 'DISCOUNT' ? 'Take discounts' : 'Pay on due date'} sub="Change in FI/CO → Cash flow" />
+        <Stat label="F110 payment run" value={state.settings.paymentStrategy === 'DISCOUNT' ? 'Take discounts' : 'Pay on due date'} sub="Change in Finance › Cash flow" />
       </div>
       <Card guide="mm-miro"
         title={<span>Blocked invoices <TCode>MIRO · MRBR</TCode></span>}
@@ -611,14 +613,14 @@ function InvoiceView() {
                   <tr key={p.id}>
                     <td className={td}>
                       <div className="tabular font-medium">{inv.doc}</div>
-                      <div className="text-[11px] text-muted">MIRO {inv.miroDoc} · {dateLabel(inv.postedDay ?? inv.arrival)}</div>
+                      <div className="text-[12px] text-muted">MIRO {inv.miroDoc} · {dateLabel(inv.postedDay ?? inv.arrival)}</div>
                     </td>
                     <td className={td}>
                       <div>{v.name}</div>
                       <DocLink kind="PO" id={p.id} className="text-[12px]" />
                     </td>
                     <td className={td}>
-                      <table className="text-[11px]">
+                      <table className="text-[12px]">
                         <thead>
                           <tr className="text-muted">
                             <td className="pr-3" />
@@ -649,15 +651,15 @@ function InvoiceView() {
                       {ap ? money(ap.fcOpen, ap.currency) : '—'}
                       {(() => {
                         const over = Math.max(0, inv.varianceINR ?? 0) + Math.max(0, inv.qty - (p.grQty ?? 0)) * p.unitPrice * (cur === 'INR' ? 1 : state.fx[cur]);
-                        return over > 0.5 ? <div className="text-[11px] text-bad">over-billed {inr(over)}{cur === 'INR' ? ' + GST' : ''}</div> : null;
+                        return over > 0.5 ? <div className="text-[12px] text-bad">over-billed {inr(over)}{cur === 'INR' ? ' + GST' : ''}</div> : null;
                       })()}
                     </td>
                     <td className={cx(tdR, ap && ap.dueDay < state.day && 'text-bad')}>{ap ? `${dateLabel(ap.dueDay)}${ap.msme ? ' · MSME' : ''}` : '—'}</td>
                     <td className={td}>
                       <InvoiceBadge status={inv.status} />
-                      {inv.status === 'creditRequested' && <div className="mt-0.5 text-[11px] text-muted">expected ~{dateLabel(inv.creditDue ?? state.day)}</div>}
-                      {inv.creditRejected && <div className="mt-0.5 text-[11px] text-bad">Vendor refused credit</div>}
-                      <div className="mt-0.5 max-w-[14rem] text-[11px] text-muted">{inv.reason}</div>
+                      {inv.status === 'creditRequested' && <div className="mt-0.5 text-[12px] text-muted">expected ~{dateLabel(inv.creditDue ?? state.day)}</div>}
+                      {inv.creditRejected && <div className="mt-0.5 text-[12px] text-bad">Vendor refused credit</div>}
+                      <div className="mt-0.5 max-w-[14rem] text-[12px] text-muted">{inv.reason}</div>
                     </td>
                     <td className={cx(td, 'text-right')}>
                       <div className="flex flex-col items-end gap-1">
@@ -735,7 +737,7 @@ function InvoiceView() {
                     <tr key={p.id}>
                       <td className={td}>
                         <div className="tabular">{inv.doc}</div>
-                        <DocLink kind="PO" id={p.id} className="text-[11px]" />
+                        <DocLink kind="PO" id={p.id} className="text-[12px]" />
                       </td>
                       <td className={td}>{VENDORS[p.vendorId].name}</td>
                       <td className={tdR}>{dateLabel(inv.postedDay ?? 0)}</td>

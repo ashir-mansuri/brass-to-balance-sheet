@@ -12,6 +12,7 @@ import { DocLink } from '../DocFlow';
 import { Icon } from '../icons';
 import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, Progress, Select, Stat, Table, Tabs, TCode, Toggle, td, tdR, th, thR } from '../ui';
+import { SalesHeadlines } from './headlines';
 
 type Tab = 'pricing' | 'terms' | 'credit' | 'orders' | 'requests';
 
@@ -32,6 +33,7 @@ export function SalesWorkspace() {
   return (
     <div>
       <ModuleHint module="sd" />
+      <SalesHeadlines onTab={setT} />
       {pending > 0 && tab !== 'requests' && (
         <button onClick={() => setT('requests')} className="mb-4 flex w-full items-center gap-3 rounded-lg border border-bad/40 bg-bad-soft px-4 py-3 text-left text-sm text-bad">
           <Icon name="alert" /> <b>{pending} urgent customer request{pending > 1 ? 's' : ''}</b> waiting for your decision – open Customer requests
@@ -83,11 +85,11 @@ function PricingView() {
               </div>
             </div>
             <Progress value={rep / 100} tone={rep < 60 ? 'bad' : rep < 75 ? 'warn' : 'good'} />
-            <p className="mb-3 mt-1 text-[11px] text-muted">On-time, in-full deliveries build reputation; late and cancelled orders erode it, cut future demand and make customers pay later.</p>
+            <p className="mb-3 mt-1 text-[12px] text-muted">On-time, in-full deliveries build reputation; late and cancelled orders erode it, cut future demand and make customers pay later.</p>
             {PRODUCT_IDS.map((p) => {
               const rv = activeRival(state, rid, p, day);
               return rv ? (
-                <div key={p} className="mb-3 rounded-md border border-warn/40 bg-warn-soft px-3 py-2 text-[12px] text-[#7a3d00]">
+                <div key={p} className="mb-3 rounded-md border border-warn/40 bg-warn-soft px-3 py-2 text-[12px] text-warn-ink">
                   <b>{rv.rival}</b> sells {PRODUCTS[p].short}s at {pct(rv.priceIdx - 1)} vs our list until {dateLabel(rv.until)}. Customers compare our price with theirs – loyal ones (high reputation) switch less.
                 </div>
               ) : null;
@@ -112,7 +114,7 @@ function PricingView() {
                     </Button>
                     <div className="flex-1 text-center">
                       <div className="tabular text-lg font-semibold">{money(netFC, r.currency)}</div>
-                      <div className={cx('text-[11px] font-semibold', idx > 1 ? 'text-good' : idx < 1 ? 'text-warn' : 'text-muted')}>
+                      <div className={cx('text-[12px] font-semibold', idx > 1 ? 'text-good' : idx < 1 ? 'text-warn' : 'text-muted')}>
                         {idx === 1 ? 'at list price' : `${idx > 1 ? '+' : ''}${pct(idx - 1)} vs list`}
                       </div>
                     </div>
@@ -133,7 +135,7 @@ function PricingView() {
                 </div>
               );
             })}
-            <p className="text-[11px] text-muted">* Price − moving-average product cost − outbound logistics (₹{r.freightOut}/unit). New prices apply to new orders only.</p>
+            <p className="text-[12px] text-muted">* Price − moving-average product cost − outbound logistics (₹{r.freightOut}/unit). New prices apply to new orders only.</p>
           </Card>
         );
       })}
@@ -157,7 +159,7 @@ function TermsView() {
                   const active = state.settings.terms[rid] === t.id;
                   return (
                     <label key={t.id} className={cx('flex cursor-pointer gap-3 rounded-md border px-3 py-2.5', active ? 'border-brand bg-brand-soft/60' : 'border-line hover:border-brand/40')}>
-                      <input type="radio" name={`terms-${rid}`} className="mt-1 h-4 w-4 accent-[#0a6ed1]" checked={active} disabled={state.finished} onChange={() => dispatch({ type: 'SET_TERMS', region: rid, termId: t.id })} />
+                      <input type="radio" name={`terms-${rid}`} className="mt-1 h-4 w-4 accent-[#0e7c86]" checked={active} disabled={state.finished} onChange={() => dispatch({ type: 'SET_TERMS', region: rid, termId: t.id })} />
                       <span>
                         <span className="block text-sm font-semibold">{t.label}</span>
                         <span className="block text-xs text-muted">
@@ -169,7 +171,7 @@ function TermsView() {
                 })}
               </fieldset>
               {agreedExtraDays(state, rid) > 0 && (
-                <p className="mt-2 rounded-md bg-warn-soft px-3 py-2 text-[12px] text-[#7a3d00]">
+                <p className="mt-2 rounded-md bg-warn-soft px-3 py-2 text-[12px] text-warn-ink">
                   Agreed with {r.customer}: {agreedExtraDays(state, rid)} extra days on open-account invoices issued until {dateLabel(state.partners.customers[rid].extraUntil)}.
                 </p>
               )}
@@ -303,7 +305,7 @@ function OrdersView() {
                     </td>
                     <td className={td}>
                       <div>{r.customer}</div>
-                      <div className="text-[11px] text-muted">
+                      <div className="text-[12px] text-muted">
                         {r.short}
                         {o.shipTo ? ` · ${IN_DESTINATIONS.find((d) => d.state === o.shipTo)?.city} (${o.shipTo}) · ${HUBS[o.hub].state === o.shipTo ? 'CGST+SGST' : 'IGST'}` : ' · zero-rated (LUT)'} · {o.termId} · from {o.hub === 'KOCHI' ? 'Kochi' : 'Pune'}
                       </div>
@@ -366,7 +368,7 @@ function OrdersView() {
 function RequestsView() {
   const { state, dispatch } = useSim();
   const offers = [...state.offers].reverse();
-  if (!offers.length) return <Empty>No special customer requests yet. They arrive with market events – watch the news ticker.</Empty>;
+  if (!offers.length) return <Empty>No special customer requests yet. They arrive with market events – watch for notifications in the top-right corner.</Empty>;
   return (
     <div className="space-y-4">
       {offers.map((o) => {
@@ -424,7 +426,7 @@ function CreditView() {
   const rows = creditView(state);
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-line bg-white px-4 py-3 text-[13px] text-muted">
+      <div className="rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-muted">
         Every new sales order runs an <b className="text-ink">automatic credit check</b>: credit exposure = open receivables + open, unblocked orders (domestic incl. 18 % GST). If the order would push the customer above its limit, it is <b className="text-ink">blocked</b> and will not be delivered.
         Blocks lift automatically when the customer pays, or you can release an order yourself (VKM3) or change the limit (FD32). A higher limit wins sales but raises the loss if the customer pays late or defaults.
       </div>
@@ -499,7 +501,7 @@ function CreditView() {
                         </span>
                       </li>
                     ))}
-                    {c.blocked.length > 8 && <li className="px-3 py-1.5 text-[11px] text-muted">+{c.blocked.length - 8} more</li>}
+                    {c.blocked.length > 8 && <li className="px-3 py-1.5 text-[12px] text-muted">+{c.blocked.length - 8} more</li>}
                   </ul>
                 ) : (
                   <p className="text-[12px] text-muted">No blocked orders.</p>

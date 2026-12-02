@@ -8,8 +8,8 @@ import { ACCOUNTS } from '../engine/ledger';
 import type { JournalEntry, SimState } from '../engine/types';
 import { useSim } from '../hooks/useSimulation';
 import { inr, money, num } from '../lib/format';
-import { Icon } from './icons';
-import { Badge, Button, cx, Modal, type Tone } from './ui';
+import { Badge, cx, type Tone } from './ui';
+import { Sheet } from './Inspector';
 
 type Target = { kind: 'PO' | 'SO'; id: string } | null;
 const Ctx = createContext<(t: Target) => void>(() => {});
@@ -134,12 +134,12 @@ function soNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
 
 function JeLines({ je }: { je: JournalEntry }) {
   return (
-    <table className="mt-1.5 w-full text-[11px]">
+    <table className="mt-1.5 w-full text-[12px]">
       <tbody>
         {je.lines.map((l, i) => (
           <tr key={i} className="text-muted">
             <td className={cx('py-px', l.amt < 0 && 'pl-5')}>
-              <span className="tabular mr-1.5 text-[10px]">{ACCOUNTS[l.acc].gl}</span>
+              <span className="tabular mr-1.5 text-[12px]">{ACCOUNTS[l.acc].gl}</span>
               {ACCOUNTS[l.acc].name}
             </td>
             <td className="tabular py-px text-right">{l.amt > 0 ? `Dr ${inr(l.amt)}` : ''}</td>
@@ -159,13 +159,12 @@ function DocFlowModal({ target, onClose }: { target: NonNullable<Target>; onClos
   }, [target.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const data = target.kind === 'PO' ? poNodes(state, target.id) : soNodes(state, target.id);
   return (
-    <Modal open onClose={onClose} wide title={<span className="flex items-center gap-2"><Icon name="book" /> Document flow</span>} footer={<Button variant="primary" onClick={onClose}>Close</Button>}>
+    <Sheet wide title="Document flow" subtitle={data ? data.head : undefined} icon="book" color="#0b4f5c" onClose={onClose}>
       {!data ? (
         <p className="text-sm text-muted">This document has been archived (only recent documents are kept in the cockpit).</p>
       ) : (
         <>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="text-sm font-semibold">{data.head}</div>
+          <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
             <label className="flex items-center gap-1.5 text-xs text-muted">
               <input type="checkbox" checked={showJe} onChange={(e) => setShowJe(e.target.checked)} /> Show accounting entries
             </label>
@@ -175,15 +174,15 @@ function DocFlowModal({ target, onClose }: { target: NonNullable<Target>; onClos
               const je = n.je ? state.journal.find((j) => j.id === n.je) : undefined;
               return (
                 <li key={i} className="relative">
-                  <span className={cx('absolute -left-[27px] top-2.5 h-3 w-3 rounded-full border-2 border-white', n.pending ? 'bg-line' : n.status?.tone === 'bad' ? 'bg-bad' : n.status?.tone === 'warn' ? 'bg-warn' : 'bg-good')} />
-                  <div className={cx('rounded-md border px-3 py-2', n.pending ? 'border-dashed border-line bg-canvas/60' : 'border-line bg-white')}>
+                  <span className={cx('absolute -left-[27px] top-2.5 h-3 w-3 rounded-full border-2 border-surface', n.pending ? 'bg-line' : n.status?.tone === 'bad' ? 'bg-bad' : n.status?.tone === 'warn' ? 'bg-warn' : 'bg-good')} />
+                  <div className={cx('rounded-2xl border px-3.5 py-2.5', n.pending ? 'border-dashed border-line bg-canvas/60' : 'border-line-soft bg-surface')}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-shell px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">{n.tcode}</span>
+                      <span className="rounded bg-shell px-1.5 py-0.5 font-mono text-[12px] font-semibold text-white">{n.tcode}</span>
                       <span className="text-[13px] font-semibold">{n.title}</span>
                       {n.doc && <span className="tabular text-[12px] text-muted">{n.doc}</span>}
                       {n.day !== undefined && <span className="text-[12px] text-muted">· {dateLabel(n.day)}</span>}
                       {n.status && <Badge tone={n.status.tone}>{n.status.text}</Badge>}
-                      {n.je ? <span className="ml-auto text-[11px] text-muted">FI doc #{n.je}</span> : null}
+                      {n.je ? <span className="ml-auto text-[12px] text-muted">FI doc #{n.je}</span> : null}
                     </div>
                     {n.lines?.map((l, k) => (
                       <div key={k} className="mt-0.5 text-[12px] text-muted">
@@ -198,6 +197,6 @@ function DocFlowModal({ target, onClose }: { target: NonNullable<Target>; onClos
           </ol>
         </>
       )}
-    </Modal>
+    </Sheet>
   );
 }

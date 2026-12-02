@@ -55,7 +55,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: `offer-${offer.id}`, who: 'sd', priority: 1,
       ask: `${r.customer} wants ${num(offer.qty)} ${PRODUCTS[offer.productId].short}s within ${offer.dueInDays} days at a premium. Can we really make them in time – and would we be paid?`,
-      clue: 'Before you answer, check finished goods and components in PP › MRP, the plant’s free capacity, and the customer’s credit limit in SD › Credit management. A yes you cannot deliver costs more than a polite no.',
+      clue: 'Before you answer, check finished goods and components in Production › MRP, the plant’s free capacity, and the customer’s credit limit in Sales › Credit management. A yes you cannot deliver costs more than a polite no.',
       nav: { module: 'sd', tab: 'requests', target: 'sd-requests' },
     });
   }
@@ -66,7 +66,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: 'cash-limit', who: 'fico', priority: 1,
       ask: `We are using ${Math.round((-s.balances.CASH / limit) * 100)} % of what the bank will lend us today. Which payments are coming up – and what could bring cash in sooner?`,
-      clue: 'FI/CO › Cash flow: drawing power counts only paid-for stock and receivables younger than 90 days. Big purchase orders, advance payments and long customer terms all eat into it.',
+      clue: 'Finance › Cash flow: drawing power counts only paid-for stock and receivables younger than 90 days. Big purchase orders, advance payments and long customer terms all eat into it.',
       nav: { module: 'fico', tab: 'cash', target: 'fi-credit' },
     });
 
@@ -77,7 +77,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: `fg-${p.product}`, who: plantHead(hub), priority: 1,
       ask: `Customers want about ${num(p.perDay)} ${PRODUCTS[p.product].short}s a day, and what we have and are building covers ${p.cover < 1 ? 'less than a day' : `${p.cover.toFixed(1)} days`}. What should the plant build next – and does it have the parts?`,
-      clue: 'PP › MRP & demand forecast shows the net requirement. A production order can use only the components stored at its own plant – compare the two before you release it.',
+      clue: 'Production › MRP & demand forecast shows the net requirement. A production order can use only the components stored at its own plant – compare the two before you release it.',
       nav: { module: 'pp', tab: 'mrp', target: 'pp-mrp' },
     });
   }
@@ -88,7 +88,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: `parts-${x.material}`, who: 'mm', priority: 1,
       ask: `How many days will our ${MATERIALS[x.material].name}s last – and how many days does it take to get more?`,
-      clue: 'MM › Stock & reorder points shows what is on hand and already on order. Compare that cover with each supplier’s lead time: domestic 4–6 days, imports 20–34 days.',
+      clue: 'Materials › Stock & reorder points shows what is on hand and already on order. Compare that cover with each supplier’s lead time: domestic 4–6 days, imports 20–34 days.',
       nav: { module: 'mm', tab: 'stock', target: 'mm-stock' },
     });
   }
@@ -99,7 +99,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: 'late-orders', who: 'sd', priority: 1,
       ask: `${late.length} orders are already past the date we promised. What exactly are they waiting for?`,
-      clue: 'SD › Open orders shows each order’s status. Missing stock points to PP and MM; a credit block points to Credit management. Every late day costs penalties (LD) and reputation.',
+      clue: 'Sales › Open orders shows each order’s status. Missing stock points to PP and MM; a credit block points to Credit management. Every late day costs penalties (LD) and reputation.',
       nav: { module: 'sd', tab: 'orders', target: 'sd-orders' },
     });
 
@@ -110,7 +110,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: `credit-${c.region}`, who: 'sd', priority: 2,
       ask: `${r.customer} has orders we will not ship. How much do they owe us already – and how much more are we willing to risk?`,
-      clue: 'SD › Credit management compares exposure (unpaid invoices + open orders) with the limit. Releasing ships now but raises the risk; changing the limit changes the rule; waiting relies on the customer paying.',
+      clue: 'Sales › Credit management compares exposure (unpaid invoices + open orders) with the limit. Releasing ships now but raises the risk; changing the limit changes the rule; waiting relies on the customer paying.',
       nav: { module: 'sd', tab: 'credit', target: 'sd-credit' },
     });
   }
@@ -121,7 +121,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: `invoice-${blocked.id}`, who: 'mm', priority: 2,
       ask: `${VENDORS[blocked.vendorId].name}’s invoice ${blocked.invoice!.doc} does not match. Who made the mistake – and is it worth disputing?`,
-      clue: 'MM › Invoice verification shows the purchase order, goods receipt and invoice side by side. While an invoice is blocked it is not paid – and a small supplier’s 45-day clock keeps running.',
+      clue: 'Materials › Invoice verification shows the purchase order, goods receipt and invoice side by side. While an invoice is blocked it is not paid – and a small supplier’s 45-day clock keeps running.',
       nav: { module: 'mm', tab: 'miro', target: 'mm-miro' },
     });
 
@@ -131,7 +131,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: `msme-${msme.id}`, who: 'fico', priority: 2,
       ask: `${msme.partner} is a small supplier, and we are ${s.day - nextBankDay(msme.dueDay)} days late paying them ${inrShort(msme.bookedINR)}. What does the law say about that?`,
-      clue: 'FI/CO › AR / AP aging marks MSME suppliers. Late payment carries interest at three times the RBI Bank Rate, compounded monthly – and the cost is not tax-deductible until paid.',
+      clue: 'Finance › AR / AP aging marks MSME suppliers. Late payment carries interest at three times the RBI Bank Rate, compounded monthly – and the cost is not tax-deductible until paid.',
       nav: { module: 'fico', tab: 'aging', target: 'fi-ap' },
     });
 
@@ -143,7 +143,7 @@ export function coachHints(s: SimState): CoachHint[] {
       out.push({
         id: `idle-${hub}`, who: plantHead(hub), priority: 2,
         ask: `My team in ${cityOf(hub)} has less than half a day of work released. Is there nothing to build – or nothing we have parts for?`,
-        clue: 'Paid hours that are not used become idle-labour cost in the P&L. PP › Production orders & capacity shows each plant’s queue; MRP shows which components each plant holds.',
+        clue: 'Paid hours that are not used become idle-labour cost in the P&L. Production › Production orders & capacity shows each plant’s queue; MRP shows which components each plant holds.',
         nav: { module: 'pp', tab: 'prod', target: 'pp-create' },
       });
     }
@@ -155,7 +155,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: `ot-${hub}`, who: plantHead(hub), priority: 2,
       ask: `We have used most of this quarter’s overtime in ${cityOf(hub)}. What happens to our output when it runs out?`,
-      clue: 'The legal cap is 144 overtime hours per worker per quarter. PP › Production orders & capacity shows what is left – can work be spread out or moved to the other plant?',
+      clue: 'The legal cap is 144 overtime hours per worker per quarter. Production › Production orders & capacity shows what is left – can work be spread out or moved to the other plant?',
       nav: { module: 'pp', tab: 'prod' },
     });
   }
@@ -169,8 +169,8 @@ export function coachHints(s: SimState): CoachHint[] {
       out.push({
         id: `fx-${c}`, who: 'fico', priority: 2,
         ask: `About ${inrShort(gross)} of ${c} receivables and orders are unprotected. If the rupee strengthened by 2 % tomorrow, what would that cost us?`,
-        clue: 'FI/CO › FX hedging desk shows the exposure and today’s forward rates. A forward fixes the rate for part of it; whatever stays open moves with the market – both ways.',
-        nav: { module: 'fico', tab: 'fx', target: 'fi-forward' },
+        clue: 'Treasury & FX shows the exposure and today’s forward rates. A forward fixes the rate for part of it; whatever stays open moves with the market – both ways.',
+        nav: { module: 'fx', target: 'fi-forward' },
       });
     }
 
@@ -183,7 +183,7 @@ export function coachHints(s: SimState): CoachHint[] {
       out.push({
         id: 'discount', who: 'fico', priority: 3,
         ask: `Deccan and Kovai would knock about ${inrShort(potential)} off if we paid within 10 days. Is that cheap money or expensive money compared with our cash credit?`,
-        clue: 'Turn it into a yearly rate: what does paying 20 days early for 1.5–2 % work out to over a year? Compare it with the cash-credit rate in FI/CO › Cash flow, where the payment run is set.',
+        clue: 'Turn it into a yearly rate: what does paying 20 days early for 1.5–2 % work out to over a year? Compare it with the cash-credit rate in Finance › Cash flow, where the payment run is set.',
         nav: { module: 'fico', tab: 'cash', target: 'fi-f110' },
       });
   }
@@ -195,7 +195,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: `overflow-${hub}`, who: plantHead(hub), priority: 2,
       ask: `The ${cityOf(hub)} store is full and we are paying for outside space. Do we need all of this stock now?`,
-      clue: 'PP › Warehouses & transfers shows units against capacity. Large import lots and big batches fill it fastest; a transfer to the other plant or smaller lots may help.',
+      clue: 'Production › Warehouses & transfers shows units against capacity. Large import lots and big batches fill it fastest; a transfer to the other plant or smaller lots may help.',
       nav: { module: 'pp', tab: 'wh', target: 'pp-wh' },
     });
   }
@@ -217,7 +217,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: `gst-${Math.floor(s.day / 28)}`, who: 'fico', priority: 3,
       ask: 'GSTR-3B is due on the 20th for both registrations. Will we pay in cash or with credit – and in which state?',
-      clue: 'FI/CO › GST & export incentives shows output tax and input credit for each GSTIN. Credit in Kerala cannot pay tax in Maharashtra.',
+      clue: 'Finance › GST & export incentives shows output tax and input credit for each GSTIN. Credit in Kerala cannot pay tax in Maharashtra.',
       nav: { module: 'fico', tab: 'gst', target: 'fi-gst' },
     });
 
