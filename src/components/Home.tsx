@@ -4,9 +4,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { HUB_IDS, HUBS, PRODUCT_IDS, PRODUCTS, REGION_IDS, REGIONS } from '../data/masterData';
 import { BOARD_TARGETS, MD, TEAM } from '../data/story';
 import { dateLabel, dayInQuarter, quarterLength, quarterOf } from '../engine/calc';
-import { liveScore } from '../engine/debrief';
+import { gradeOf, liveScore } from '../engine/debrief';
 import { createInitialState } from '../engine/initialState';
-import { APP_VERSION } from '../engine/report';
+import { APP_VERSION, overallScore } from '../engine/report';
 import type { MarketMode, ModuleId } from '../engine/types';
 import { setPrefs, usePrefs, type Appearance } from '../hooks/usePrefs';
 import { useSim } from '../hooks/useSimulation';
@@ -48,11 +48,13 @@ const APPEARANCES: { id: Appearance; label: string }[] = [
   { id: 'auto', label: 'Auto' },
 ];
 
-export function Home({ onContinue, onStarted }: { onContinue: () => void; onStarted: () => void }) {
+export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId) => void; onStarted: (needsBriefing: boolean) => void }) {
   const { state, dispatch } = useSim();
   const prefs = usePrefs();
   const opening = useMemo(() => createInitialState(2027, 'SIM'), []);
   const inProgress = state.day > 0 && !state.finished;
+  const saved = state.day > 0; // a year in progress or a completed one
+  const final = overallScore(state);
   const q = quarterOf(state.day || 1);
   const sc = liveScore(state);
 
@@ -70,10 +72,12 @@ export function Home({ onContinue, onStarted }: { onContinue: () => void; onStar
       return;
     }
     const fresh = state.day === 0 && state.decisions.length === 0;
-    if (!fresh || seedNum !== state.seed || mode !== (state.marketMode ?? 'SIM')) dispatch({ type: 'RESET', seed: seedNum, marketMode: mode });
+    const reset = !fresh || seedNum !== state.seed || mode !== (state.marketMode ?? 'SIM');
+    if (reset) dispatch({ type: 'RESET', seed: seedNum, marketMode: mode });
     dispatch({ type: 'SET_STUDENT', student: { ...state.student, name: name.trim(), roll: roll.trim() } });
     dispatch({ type: 'TUTORIAL', enabled: guided });
-    onStarted();
+    // the managing director's briefing opens for a new game, not when it was already read
+    onStarted(reset || !state.briefed);
   };
 
   const quarters = [1, 2, 3, 4].map((n) => {
@@ -142,7 +146,7 @@ export function Home({ onContinue, onStarted }: { onContinue: () => void; onStar
             ))}
           </div>
           <a href="#start" onClick={(e) => { e.preventDefault(); document.getElementById('start')?.scrollIntoView({ behavior: 'smooth' }); }} className="mt-6 inline-flex h-11 items-center gap-1.5 rounded-full bg-white px-5 text-[15px] font-semibold text-brand-dark shadow-sm lg:hidden">
-            {inProgress ? 'Continue or start' : 'Start your year'} <Icon name="chevronDown" size={16} />
+            {saved ? 'Continue or start' : 'Start your year'} <Icon name="chevronDown" size={16} />
           </a>
         </section>
 
@@ -150,19 +154,34 @@ export function Home({ onContinue, onStarted }: { onContinue: () => void; onStar
         <section id="start" className={cx(card, 'col-span-12 flex scroll-mt-4 flex-col lg:col-span-5 lg:row-span-2')} aria-label="Start">
           {inProgress && (
             <div className="mb-5 rounded-2xl bg-brand-soft p-4">
-              <div className="text-[12.5px] font-semibold text-brand-ink">Your saved year</div>
+              <div className="text-[12.5px] font-semibold text-brand-ink">Your saved year{state.student.name ? ` · ${state.student.name}` : ''}</div>
               <div className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-ink">
                 Q{q} · day {dayInQuarter(state.day)} of {quarterLength(q)}
               </div>
               <div className="mt-1 text-[13px] text-ink-2">
                 Cash {inrShort(state.balances.CASH)} · board score {sc.started ? `${sc.score} (${sc.grade})` : '—'} · {num(state.decisions.length)} decisions
               </div>
-              <button onClick={onContinue} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-brand text-[15px] font-semibold text-white shadow-sm transition hover:bg-brand-dark active:scale-[0.99]">
+              <button onClick={() => onContinue()} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-brand text-[15px] font-semibold text-white shadow-sm transition hover:bg-brand-dark active:scale-[0.99]">
                 Continue where you left off <Icon name="arrowRight" size={16} />
               </button>
             </div>
           )}
-          <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-ink">{inProgress ? 'Or start a new year' : state.finished ? 'Start a new year' : 'Start your year'}</h2>
+          {state.finished && (
+            <div className="mb-5 rounded-2xl bg-good-soft p-4">
+              <div className="text-[12.5px] font-semibold text-good">Your completed year{state.student.name ? ` · ${state.student.name}` : ''}</div>
+              <div className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-ink">
+                FY 2027-28 closed · final score {final ?? '—'}
+                {final !== null && <span className="text-good"> · grade {gradeOf(final)}</span>}
+              </div>
+              <div className="mt-1 text-[13px] text-ink-2">
+                Closing cash {inrShort(state.balances.CASH)} · {num(state.decisions.length)} decisions · your report is in the Decision Log
+              </div>
+              <button onClick={() => onContinue('log')} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-good-strong text-[15px] font-semibold text-white shadow-sm transition hover:brightness-110 active:scale-[0.99]">
+                View your results and report <Icon name="arrowRight" size={16} />
+              </button>
+            </div>
+          )}
+          <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-ink">{saved ? 'Or start a new year' : 'Start your year'}</h2>
           <p className="mt-0.5 text-[12.5px] text-muted">Your name and roll number go on the report you submit.</p>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -236,7 +255,7 @@ export function Home({ onContinue, onStarted }: { onContinue: () => void; onStar
               </div>
             ) : (
               <button onClick={start} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-[16px] font-semibold text-white shadow-[0_6px_18px_rgba(14,124,134,0.35)] transition hover:bg-brand-dark active:scale-[0.99]">
-                {inProgress || state.finished ? 'Start a new year' : 'Start the year'} <Icon name="arrowRight" size={18} />
+                {saved ? 'Start a new year' : 'Start the year'} <Icon name="arrowRight" size={18} />
               </button>
             )}
             <p className="mt-2 text-center text-[12px] text-muted">Progress saves automatically in this browser.</p>

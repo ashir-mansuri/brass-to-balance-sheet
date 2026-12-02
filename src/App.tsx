@@ -23,15 +23,6 @@ import type { ModuleId } from './engine/types';
 import { SimProvider, useSim, useSimulationController } from './hooks/useSimulation';
 
 const IDS = MODULES.map((m) => m.id);
-/** A brand-new game (or a #home link) opens on the home page */
-function wantsHome(s: { briefed?: boolean; day: number; decisions: unknown[] }): boolean {
-  try {
-    if (window.location.hash === '#home') return true;
-  } catch {
-    /* sandboxed */
-  }
-  return !s.briefed && s.day === 0 && s.decisions.length === 0;
-}
 function hashModule(): ModuleId | null {
   try {
     const h = window.location.hash.replace('#', '') as ModuleId;
@@ -45,12 +36,12 @@ function Shell() {
   const ctrl = useSim();
   const { state, dispatch } = ctrl;
   const [module, setModule] = useState<ModuleId>(() => hashModule() ?? 'overview');
-  // the home page shows before a new game, at #home, and from the logo
-  const [showHome, setShowHome] = useState(() => wantsHome(state));
+  // the game always opens on the home page (Continue returns to the saved year); it can be reopened from the logo
+  const [showHome, setShowHome] = useState(true);
   const [showStudent, setShowStudent] = useState(false);
   const [viewDebrief, setViewDebrief] = useState<number | null>(null);
   const [showClosing, setShowClosing] = useState(true);
-  const [showBriefing, setShowBriefing] = useState(() => !state.briefed && state.day === 0 && !wantsHome(state));
+  const [showBriefing, setShowBriefing] = useState(false);
   const [showHints, setShowHints] = useState(false);
   const [showMessages, setShowMessages] = useState(false);
   const [showNews, setShowNews] = useState(false);
@@ -132,14 +123,14 @@ function Shell() {
   if (showHome)
     return (
       <Home
-        onContinue={() => {
+        onContinue={(m) => {
           setShowHome(false);
-          go(module);
+          go(m ?? module);
         }}
-        onStarted={() => {
+        onStarted={(needsBriefing) => {
           setShowHome(false);
           setViewDebrief(null);
-          setShowBriefing(true);
+          setShowBriefing(needsBriefing);
           go('overview');
         }}
       />
