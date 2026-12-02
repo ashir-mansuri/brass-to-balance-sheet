@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BriefingModal } from './components/Briefing';
+import { Home } from './components/Home';
 import { ClosingModal } from './components/ClosingModal';
 import { DebriefModal } from './components/DebriefModal';
 import { DocFlowProvider } from './components/DocFlow';
@@ -17,11 +18,20 @@ import { Overview } from './components/modules/Overview';
 import { ProductionWorkspace } from './components/modules/ProductionWorkspace';
 import { SalesWorkspace } from './components/modules/SalesWorkspace';
 import { TreasuryWorkspace } from './components/modules/TreasuryWorkspace';
-import { Button, cx, Field, Input, Modal } from './components/ui';
-import type { MarketMode, ModuleId } from './engine/types';
+import { Modal } from './components/ui';
+import type { ModuleId } from './engine/types';
 import { SimProvider, useSim, useSimulationController } from './hooks/useSimulation';
 
 const IDS = MODULES.map((m) => m.id);
+/** A brand-new game (or a #home link) opens on the home page */
+function wantsHome(s: { briefed?: boolean; day: number; decisions: unknown[] }): boolean {
+  try {
+    if (window.location.hash === '#home') return true;
+  } catch {
+    /* sandboxed */
+  }
+  return !s.briefed && s.day === 0 && s.decisions.length === 0;
+}
 function hashModule(): ModuleId | null {
   try {
     const h = window.location.hash.replace('#', '') as ModuleId;
@@ -31,73 +41,16 @@ function hashModule(): ModuleId | null {
   }
 }
 
-function ResetModal({ onClose }: { onClose: () => void }) {
-  const { state, dispatch } = useSim();
-  const [seed, setSeed] = useState(String(state.seed));
-  const [mode, setMode] = useState<MarketMode>(state.marketMode ?? 'SIM');
-  const reset = (s: number) => {
-    dispatch({ type: 'RESET', seed: s, marketMode: mode });
-    onClose();
-  };
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title="Reset simulation"
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="danger" onClick={() => reset(Math.floor(Math.random() * 90000) + 10000)}>
-            New random market
-          </Button>
-          <Button variant="primary" onClick={() => reset(parseInt(seed, 10) || 2027)}>
-            Restart with seed {parseInt(seed, 10) || 2027}
-          </Button>
-        </>
-      }
-    >
-      <p className="text-sm text-muted">Resetting wipes the current year (day {state.day}, {state.decisions.length} decisions). Download your report first if you need it.</p>
-      <p className="mt-3 text-sm text-muted">
-        Disruption events are the same for everyone. The <b>seed</b> controls market noise (demand, FX moves, vendor delays). Faculty can give a class one seed so results are comparable – or share a link ending in <code className="rounded bg-canvas px-1">?seed=1234</code>.
-      </p>
-      <fieldset className="mt-3 space-y-2">
-        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Market</legend>
-        {(
-          [
-            ['SIM', 'Simulated market', 'Exchange rates, container freight and metal prices move randomly from the seed, with the same volatility as real markets.'],
-            ['HISTORY', 'Replay the real market of FY 2025-26', 'The rupee, container freight, copper/aluminium/zinc and the RBI repo decisions follow what actually happened from April 2025 to March 2026, applied to today’s price levels.'],
-          ] as const
-        ).map(([id, label, note]) => (
-          <label key={id} className={cx('flex cursor-pointer gap-3 rounded-md border px-3 py-2.5', mode === id ? 'border-brand bg-brand-soft/60' : 'border-line hover:border-brand/40')}>
-            <input type="radio" name="market-mode" className="mt-1 h-4 w-4 accent-[#0e7c86]" checked={mode === id} onChange={() => setMode(id)} />
-            <span>
-              <span className="block text-sm font-semibold">{label}</span>
-              <span className="block text-xs text-muted">{note}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <Field label="Scenario seed (demand, vendor delays and – in the simulated market – prices)" className="mt-3">
-        <Input type="number" value={seed} onChange={(e) => setSeed(e.target.value)} />
-      </Field>
-      <p className="mt-2 text-xs text-muted">
-        Link for a class: <code className="rounded bg-canvas px-1">?seed={parseInt(seed, 10) || 2027}{mode === 'HISTORY' ? '&market=real' : ''}</code>
-      </p>
-    </Modal>
-  );
-}
-
 function Shell() {
   const ctrl = useSim();
   const { state, dispatch } = ctrl;
   const [module, setModule] = useState<ModuleId>(() => hashModule() ?? 'overview');
-  const [showReset, setShowReset] = useState(false);
+  // the home page shows before a new game, at #home, and from the logo
+  const [showHome, setShowHome] = useState(() => wantsHome(state));
   const [showStudent, setShowStudent] = useState(false);
   const [viewDebrief, setViewDebrief] = useState<number | null>(null);
   const [showClosing, setShowClosing] = useState(true);
-  const [showBriefing, setShowBriefing] = useState(() => !state.briefed && state.day === 0);
+  const [showBriefing, setShowBriefing] = useState(() => !state.briefed && state.day === 0 && !wantsHome(state));
   const [showHints, setShowHints] = useState(false);
   const [showMessages, setShowMessages] = useState(false);
   const [showNews, setShowNews] = useState(false);
@@ -105,6 +58,7 @@ function Shell() {
   // keyboard: Space plays / pauses, → one day, Shift+→ seven days (ignored while typing or in a dialog)
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
+      if (showHome) return;
       const el = e.target as HTMLElement | null;
       if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
       if (document.querySelector('[role="dialog"]') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -148,11 +102,26 @@ function Shell() {
   useEffect(() => {
     const h = () => {
       const m = hashModule();
-      if (m) setModule(m);
+      if (m) {
+        setModule(m);
+        setShowHome(false);
+      }
+      if (window.location.hash === '#home') setShowHome(true);
     };
     window.addEventListener('hashchange', h);
     return () => window.removeEventListener('hashchange', h);
   }, []);
+
+  const openHome = () => {
+    ctrl.setRunning(false);
+    setShowHome(true);
+    try {
+      window.history.replaceState(null, '', '#home');
+    } catch {
+      /* sandboxed */
+    }
+    window.scrollTo({ top: 0 });
+  };
 
   const debriefQ = state.pendingDebrief ?? viewDebrief;
   const closeDebrief = () => {
@@ -160,15 +129,32 @@ function Shell() {
     setViewDebrief(null);
   };
 
+  if (showHome)
+    return (
+      <Home
+        onContinue={() => {
+          setShowHome(false);
+          go(module);
+        }}
+        onStarted={() => {
+          setShowHome(false);
+          setViewDebrief(null);
+          setShowBriefing(true);
+          go('overview');
+        }}
+      />
+    );
+
   return (
     <div className="min-h-[calc(100dvh/var(--zoom,1))] lg:flex">
-      <Sidebar value={module} onChange={go} onStudent={() => setShowStudent(true)} />
+      <Sidebar value={module} onChange={go} onStudent={() => setShowStudent(true)} onHome={openHome} />
       <div className="min-w-0 flex-1">
         <ShellBar
           module={module}
           label={MODULES.find((m) => m.id === module)?.label ?? ''}
           icon={MODULES.find((m) => m.id === module)?.icon ?? 'home'}
-          onReset={() => setShowReset(true)}
+          onReset={openHome}
+          onHome={openHome}
           onReport={() => (module === 'log' ? setShowStudent(true) : go('log'))}
           onBriefing={() => setShowBriefing(true)}
           onHints={() => setShowHints(true)}
@@ -199,7 +185,6 @@ function Shell() {
       {showBriefing && <BriefingModal first={!state.briefed} onClose={() => setShowBriefing(false)} onGo={go} />}
       {state.closing && showClosing && <ClosingModal onClose={() => setShowClosing(false)} />}
       {debriefQ !== null && <DebriefModal quarter={debriefQ} onClose={closeDebrief} />}
-      {showReset && <ResetModal onClose={() => setShowReset(false)} />}
       {showStudent && (
         <Modal open onClose={() => setShowStudent(false)} title="Student details">
           <StudentForm />

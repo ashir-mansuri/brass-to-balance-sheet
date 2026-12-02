@@ -51,9 +51,9 @@ function IconBtn({ icon, label, onClick, count, urgent, guide, wide }: { icon: s
   );
 }
 
-export function ShellBar({ module, label, icon, onReset, onReport, onBriefing, onHints, onMessages, onNews }: {
+export function ShellBar({ module, label, icon, onReset, onHome, onReport, onBriefing, onHints, onMessages, onNews }: {
   module: ModuleId; label: string; icon: string;
-  onReset: () => void; onReport: () => void; onBriefing: () => void; onHints: () => void; onMessages: () => void; onNews: () => void;
+  onReset: () => void; onHome: () => void; onReport: () => void; onBriefing: () => void; onHints: () => void; onMessages: () => void; onNews: () => void;
 }) {
   const { state, dispatch } = useSim();
   const nHints = activeHints(state).length;
@@ -66,9 +66,9 @@ export function ShellBar({ module, label, icon, onReset, onReport, onBriefing, o
     <header className="sticky top-0 z-30 border-b border-line/60 bg-canvas/75 backdrop-blur-xl backdrop-saturate-150">
       <div className="flex h-[60px] items-center justify-between gap-3 px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="lg:hidden">
+          <button onClick={onHome} className="rounded-[10px] lg:hidden" aria-label="Home page" title="Home page">
             <BrandMark size={32} />
-          </span>
+          </button>
           <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-[9px] text-white lg:grid" style={{ background: MODULE_COLOR[module] }} aria-hidden="true">
             <Icon name={icon} size={17} />
           </span>
@@ -88,7 +88,7 @@ export function ShellBar({ module, label, icon, onReset, onReport, onBriefing, o
           <IconBtn wide={wide} icon="lightbulb" label="Hints" onClick={onHints} count={nHints} />
           <IconBtn wide={wide} icon="news" label="News" onClick={onNews} />
           <IconBtn wide={wide} icon="book" label="Briefing" onClick={onBriefing} />
-          <MoreMenu onReport={onReport} onReset={onReset} />
+          <MoreMenu onReport={onReport} onReset={onReset} onHome={onHome} />
         </div>
       </div>
     </header>
@@ -102,7 +102,7 @@ const APPEARANCES: { id: Appearance; label: string }[] = [
 ];
 
 /** Settings and less frequent actions; starting a new game sits apart, in red */
-function MoreMenu({ onReport, onReset }: { onReport: () => void; onReset: () => void }) {
+function MoreMenu({ onReport, onReset, onHome }: { onReport: () => void; onReset: () => void; onHome: () => void }) {
   const { state, dispatch } = useSim();
   const prefs = usePrefs();
   const [open, setOpen] = useState(false);
@@ -149,6 +149,9 @@ function MoreMenu({ onReport, onReset }: { onReport: () => void; onReset: () => 
             <Toggle checked={prefs.presenter} onChange={(v) => setPrefs({ presenter: v })} />
           </div>
           <div className="my-1 h-px bg-line" />
+          <button role="menuitem" onClick={() => { setOpen(false); onHome(); }} className={item}>
+            <Icon name="home" size={16} /> Home page
+          </button>
           <button role="menuitem" onClick={() => { setOpen(false); onReport(); }} className={item}>
             <Icon name="download" size={16} /> Download session report
           </button>

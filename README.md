@@ -41,6 +41,11 @@ npm run build    # production build in /dist
 
 ## 2. How to play
 
+**Home page.** A new game opens on a home page with everything students need before they start: their role, the company at a glance, how the board scores each quarter, the four quarters with their dates, what they will practise and how progress is saved. The start card takes the student's **name and roll number** (printed on the session report), the **market** (simulated, or the real FY 2025-26 market), a **scenario number** and **guided mode**. A class link such as `…/?seed=1234` or `…/?seed=1234&market=real` pre-fills these, so every student plays the same year. The home page can be reopened any time from the logo or **⋯ More → Home page**; it then shows the saved year with a **Continue** button, and starting a new year asks first (with a report download) before replacing it.
+
+![Home page](docs/home.png)
+
+
 | Screen | What students see |
 |---|---|
 | **Overview** | A calm bento dashboard: each card shows one number and one sparkline or status pill – cash balance (with a chart from day 0 showing ₹0, the cash-credit band and the dotted bank limit, hover for any day), board-score rings (profit · on time · cash), factory load capsules, working capital, inventory, on-time delivery, net GST, operating margin, open orders, parts running low and EUR/INR. **Tap any card** and a panel slides in from the right with the full breakdown (drawing-power calculation, cash-flow lines, GST per state registration, P&L, stock by plant, exposure table) and a button to the workspace. Below: demand vs shipments, situation inbox, disruptions & market, news |

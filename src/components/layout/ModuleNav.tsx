@@ -42,7 +42,7 @@ function ModIcon({ id, icon, size = 26, active }: { id: ModuleId; icon: string; 
   );
 }
 
-export function Sidebar({ value, onChange, onStudent }: { value: ModuleId; onChange: (m: ModuleId) => void; onStudent: () => void }) {
+export function Sidebar({ value, onChange, onStudent, onHome }: { value: ModuleId; onChange: (m: ModuleId) => void; onStudent: () => void; onHome: () => void }) {
   const { state } = useSim();
   const badge = useBadges();
   const k = kpis(state);
@@ -50,13 +50,13 @@ export function Sidebar({ value, onChange, onStudent }: { value: ModuleId; onCha
   const initials = state.student.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
   return (
     <aside className="sticky top-0 z-40 hidden h-[calc(100dvh/var(--zoom,1))] w-[250px] shrink-0 flex-col border-r border-surface/60 bg-surface/55 shadow-[1px_0_0_rgba(31,42,48,0.06)] backdrop-blur-2xl backdrop-saturate-150 lg:flex" aria-label="Workspaces">
-      <div className="flex items-center gap-2.5 px-4 pb-4 pt-5">
+      <button onClick={onHome} title="Home page" aria-label="Home page – Brass to Balance Sheet" className="mx-2 mb-2 mt-3 flex items-center gap-2.5 rounded-2xl px-2 py-2 text-left transition hover:bg-tint/[0.04]">
         <BrandMark size={34} />
         <div className="min-w-0 leading-tight">
           <div className="truncate text-[14px] font-semibold tracking-[-0.01em] text-ink">Brass to Balance Sheet</div>
           <div className="truncate text-[12px] text-muted">Malabar Precision & Exports</div>
         </div>
-      </div>
+      </button>
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5" role="tablist" aria-orientation="vertical">
         {MODULES.map((m) => {
           const active = value === m.id;
