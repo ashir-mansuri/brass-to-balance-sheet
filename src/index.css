@@ -4,6 +4,9 @@
    One brand blue for actions, neutral greys for structure; status colours (good / warn / bad)
    are reserved for state and always come with text or an icon. Not affiliated with SAP. */
 @theme {
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --color-shell: #354a5f;
   --color-shell-dark: #223548;
   --color-brand: #0070f2;
@@ -49,13 +52,6 @@
 html {
   color-scheme: light;
   --chart-grid: #e5e5e5;
-  --mod-overview: #0057d2; --mod-overview-soft: #d1efff;
-  --mod-fico: #046c7a; --mod-fico-soft: #c2fcee;
-  --mod-mm: #a45d00; --mod-mm-soft: #fff3b8;
-  --mod-pp: #ba066c; --mod-pp-soft: #ffdbe7;
-  --mod-sd: #552cff; --mod-sd-soft: #ded3ff;
-  --mod-fx: #0057d2; --mod-fx-soft: #d1efff;
-  --mod-log: #556b82; --mod-log-soft: #eaecee;
   --chart-zero: #8396a8;
 }
 
@@ -91,13 +87,6 @@ html.dark {
   --shadow-card: 0 0 0.125rem rgba(0, 0, 0, 0.5), 0 0.125rem 0.5rem rgba(0, 0, 0, 0.4);
   --shadow-lift: 0 0 0.125rem rgba(0, 0, 0, 0.55), 0 0.5rem 1.5rem rgba(0, 0, 0, 0.5);
   --chart-grid: #2f3c48;
-  --mod-overview: #4db1ff; --mod-overview-soft: #153a5c;
-  --mod-fico: #2ee0ca; --mod-fico-soft: #0f3b3b;
-  --mod-mm: #ffc847; --mod-mm-soft: #3d2e0f;
-  --mod-pp: #ff7bad; --mod-pp-soft: #4a1430;
-  --mod-sd: #a99cff; --mod-sd-soft: #2d2357;
-  --mod-fx: #4db1ff; --mod-fx-soft: #153a5c;
-  --mod-log: #a9b4be; --mod-log-soft: #2c3540;
   --chart-zero: #6a7f94;
 }
 
@@ -120,21 +109,6 @@ body {
 }
 .tabular {
   font-variant-numeric: tabular-nums;
-}
-
-/* News ticker marquee */
-@keyframes ticker {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.ticker-track {
-  animation: ticker 60s linear infinite;
-}
-.ticker:hover .ticker-track {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ticker-track { animation: none; }
 }
 
 /* thin scrollbars inside tables */
@@ -178,22 +152,22 @@ input[type="number"]::-webkit-inner-spin-button {
   from { opacity: 0; transform: translateY(6px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
-.pop-in { animation: pop-in 0.16s ease-out; }
+.pop-in { animation: pop-in 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes sheet-in {
   from { transform: translateX(100%); }
   to { transform: none; }
 }
-.sheet-in { animation: sheet-in 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
+.sheet-in { animation: sheet-in 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.fade-in { animation: fade-in 0.2s ease-out; }
+.fade-in { animation: fade-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes note-in {
-  from { opacity: 0; transform: translateX(28px); }
+  from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: none; }
 }
-.note-in { animation: note-in 0.38s cubic-bezier(0.32, 0.72, 0, 1); }
+.note-in { animation: note-in 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) {
   .pop-in, .sheet-in, .fade-in, .note-in { animation: none; }
 }

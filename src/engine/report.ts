@@ -6,7 +6,7 @@ import { gradeOf } from './debrief';
 import { buildBalanceSheet, kpis, plYTD } from './selectors';
 import type { SimState } from './types';
 
-export const APP_VERSION = '1.11.0';
+export const APP_VERSION = '1.11.1';
 
 export function overallScore(s: SimState): number | null {
   if (!s.quarters.length) return null;

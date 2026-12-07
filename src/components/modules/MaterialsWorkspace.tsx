@@ -285,9 +285,9 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
                 </td>
                 <td className={cx(tdR, 'font-semibold')}>{inr(e.landed)}</td>
                 <td className={cx(tdR, e.defectRate > 0.04 && 'text-bad')}>{pct(e.defectRate)}</td>
-                <td className={cx(tdR, 'font-bold', e.effective === best ? 'text-good' : '')}>
+                <td className={cx(tdR, 'font-semibold', e.effective === best ? 'text-good' : '')}>
                   {inr(e.effective)}
-                  {e.effective === best && <div className="text-[12px] font-semibold uppercase text-good">Best</div>}
+                  {e.effective === best && <div className="text-[12px] font-semibold text-good">Best</div>}
                 </td>
                 <td className={tdR}>
                   {e.leadMin}–{e.leadMax} d
@@ -446,7 +446,7 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
           </Field>
         </div>
         {warnings.length > 0 && (
-          <ul className="mt-3 space-y-1.5">
+          <ul className="mt-3 space-y-2">
             {warnings.map((w) => (
               <li key={w.text} className={cx('flex items-start gap-2 rounded-md px-3 py-2 text-[13px]', w.tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-warn-soft text-warn')}>
                 <Icon name="alert" size={16} className="mt-0.5 shrink-0" /> {w.text}
@@ -475,7 +475,7 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
             {dateLabel(state.day + e.leadMin)} – {dateLabel(state.day + e.leadMax)}
           </span>
         </div>
-        <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Cash-out timeline</div>
+        <div className="mt-4 text-xs font-semibold text-muted">Cash-out timeline</div>
         <ol className="mt-2 space-y-2">
           {[
             { when: 'Today (PO)', what: v.advancePct ? `${Math.round(v.advancePct * 100)} % advance by T/T` : 'No advance', amt: advance },

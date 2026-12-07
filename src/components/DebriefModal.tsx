@@ -12,16 +12,16 @@ import { Badge, Button, cx, Modal, Stat, Table, td, tdR, th, thR } from './ui';
 function ScoreRing({ score, grade }: { score: number; grade: string }) {
   const r = 46;
   const c = 2 * Math.PI * r;
-  const color = score >= 65 ? '#157548' : score >= 50 ? '#c2610c' : '#c8362b';
+  const color = score >= 65 ? 'var(--color-good)' : score >= 50 ? 'var(--color-warn)' : 'var(--color-bad)';
 
   return (
     <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label={`Score ${score} of 100, grade ${grade}`}>
-      <circle cx="60" cy="60" r={r} fill="none" stroke="#ece6da" strokeWidth="10" />
-      <circle cx="60" cy="60" r={r} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(score / 100) * c} ${c}`} transform="rotate(-90 60 60)" />
-      <text x="60" y="58" textAnchor="middle" fontSize="30" fontWeight="600" fill="#1f2a30">
+      <circle cx="60" cy="60" r={r} fill="none" strokeWidth="10" style={{ stroke: 'var(--color-line)' }} />
+      <circle cx="60" cy="60" r={r} fill="none" style={{ stroke: color }} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(score / 100) * c} ${c}`} transform="rotate(-90 60 60)" />
+      <text x="60" y="58" textAnchor="middle" fontSize="30" fontWeight="300" style={{ fill: 'var(--color-ink)' }}>
         {score}
       </text>
-      <text x="60" y="80" textAnchor="middle" fontSize="13" fill="#66707a">
+      <text x="60" y="80" textAnchor="middle" fontSize="13" style={{ fill: 'var(--color-muted)' }}>
         grade {grade}
       </text>
     </svg>
@@ -59,10 +59,10 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
     >
       {year && (
         <section className="mb-5 rounded-lg bg-brand-soft p-5 ring-1 ring-inset ring-brand/30" aria-label="Full-year result">
-          <div className="text-[14px] font-bold text-brand-ink">FY 2027-28 final result{state.student.name ? ` · ${state.student.name}` : ''}</div>
+          <div className="text-[14px] font-semibold text-brand-ink">FY 2027-28 final result{state.student.name ? ` · ${state.student.name}` : ''}</div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
             <span className="tabular text-[44px] font-light leading-none text-ink">{year.score}</span>
-            <span className="text-[20px] font-bold text-ink">/ 100 · grade {year.grade}</span>
+            <span className="text-[20px] font-semibold text-ink">/ 100 · grade {year.grade}</span>
             <span className="text-[13px] text-ink-2">average of {state.quarters.map((x) => `Q${x.quarter} ${x.score}`).join(' · ')}</span>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -76,7 +76,7 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
             ).map(([l, v]) => (
               <div key={l} className="rounded-lg bg-surface px-3 py-2.5 ring-1 ring-inset ring-line">
                 <div className="text-[12px] text-muted">{l}</div>
-                <div className="tabular mt-0.5 text-[17px] font-bold text-ink">{v}</div>
+                <div className="tabular mt-0.5 text-[17px] font-semibold text-ink">{v}</div>
               </div>
             ))}
           </div>

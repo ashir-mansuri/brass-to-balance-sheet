@@ -1,7 +1,7 @@
 {
   "name": "brass-to-balance-sheet",
   "private": true,
-  "version": "1.11.0",
+  "version": "1.11.1",
   "description": "ERP training simulation (FI/CO, MM, SD, PP/SCM) for business & supply chain students",
   "type": "module",
   "scripts": {

@@ -62,7 +62,7 @@ export function BriefingModal({ onClose, onGo, first }: { onClose: () => void; o
         <>
           <div className="mr-auto flex items-center gap-1.5" aria-hidden="true">
             {SECTIONS.slice(0, flowEnd + 1).map((s, i) => (
-              <span key={s.id} className={cx('h-1.5 rounded-full transition-all', i === idx ? 'w-5 bg-brand' : i < idx ? 'w-1.5 bg-brand/50' : 'w-1.5 bg-line')} />
+              <span key={s.id} className={cx('h-1.5 rounded-full transition-colors', i === idx ? 'w-5 bg-brand' : i < idx ? 'w-1.5 bg-muted' : 'w-1.5 bg-line')} />
             ))}
           </div>
           {idx > 0 && (
@@ -167,7 +167,7 @@ function Welcome() {
         </div>
       </article>
       <div>
-        <div className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-muted">How we got here</div>
+        <div className="mb-2 text-[12px] font-semibold text-muted">How we got here</div>
         <ol className="relative space-y-3 border-l-2 border-line pl-4">
           {TIMELINE.map((t) => (
             <li key={t.year} className="relative">
@@ -229,7 +229,7 @@ function Company() {
         <Label>Three customers, three currencies</Label>
         <div className="overflow-x-auto rounded-lg border border-line">
           <table className="w-full text-[13px]">
-            <thead className="bg-subtle text-[12px] uppercase tracking-wide text-muted">
+            <thead className="bg-subtle text-[12px] text-muted">
               <tr>
                 <th className="px-3 py-2 text-left font-semibold">Market</th>
                 <th className="px-3 py-2 text-left font-semibold">Customer</th>
@@ -282,7 +282,7 @@ function Company() {
         <Label>Six suppliers</Label>
         <div className="overflow-x-auto rounded-lg border border-line">
           <table className="w-full text-[13px]">
-            <thead className="bg-subtle text-[12px] uppercase tracking-wide text-muted">
+            <thead className="bg-subtle text-[12px] text-muted">
               <tr>
                 <th className="px-3 py-2 text-left font-semibold">Supplier</th>
                 <th className="px-3 py-2 text-left font-semibold">Supplies</th>
@@ -330,7 +330,7 @@ function Company() {
 }
 
 function Label({ children }: { children: ReactNode }) {
-  return <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">{children}</div>;
+  return <div className="mb-2 text-[12px] font-semibold text-muted">{children}</div>;
 }
 
 function Fact({ label, value, sub }: { label: string; value: string; sub?: string }) {
@@ -358,12 +358,12 @@ function Team({ onGo }: { onGo: (m: ModuleId) => void }) {
               <div className="min-w-0">
                 <div className="font-semibold leading-tight">{p.name}</div>
                 <div className="text-[12px] text-muted">{p.role}</div>
-                <p className="mt-1.5 text-[13px] italic leading-snug text-ink">“{p.says}”</p>
-                <p className="mt-1.5 text-[12px] text-muted">
+                <p className="mt-2 text-[13px] leading-snug text-ink">“{p.says}”</p>
+                <p className="mt-2 text-[12px] text-muted">
                   <b className="font-semibold text-ink">Watches:</b> {p.watch}
                 </p>
                 {mod && (
-                  <button onClick={() => onGo(mod.id)} className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline">
+                  <button onClick={() => onGo(mod.id)} className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline">
                     Open {mod.code} – {mod.label} <Icon name="arrowRight" size={13} />
                   </button>
                 )}

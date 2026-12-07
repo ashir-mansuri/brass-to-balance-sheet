@@ -15,18 +15,14 @@ import { Chip } from './bento';
 import { Icon } from './icons';
 import { BrandMark } from './layout/ShellBar';
 import { ReportButtons } from './modules/DecisionLog';
-import { MODULE_COLOR, MODULE_SOFT } from './theme';
 import { cx, Input, Toggle } from './ui';
 
 const card = 'rounded-card bg-surface p-5 shadow-card';
 
-function CardTitle({ icon, module, children, note }: { icon: string; module: ModuleId; children: ReactNode; note?: ReactNode }) {
+function CardTitle({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
-    <div className="mb-3.5">
-      <div className="flex items-center gap-2">
-        <Chip module={module} icon={icon} size={24} />
-        <h2 className="text-[15px] font-bold text-ink">{children}</h2>
-      </div>
+    <div className="mb-4">
+      <h2 className="text-[16px] font-semibold text-ink">{children}</h2>
       {note && <p className="mt-1 text-[13px] leading-snug text-muted">{note}</p>}
     </div>
   );
@@ -100,7 +96,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
         <div className="flex items-center gap-3">
           <BrandMark size={42} />
           <div className="leading-tight">
-            <div className="text-[19px] font-bold text-ink">Brass to Balance Sheet</div>
+            <div className="text-[19px] font-semibold text-ink">Brass to Balance Sheet</div>
             <div className="text-[13px] text-muted">An ERP simulation · Malabar Precision & Exports</div>
           </div>
         </div>
@@ -112,7 +108,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
                 role="radio"
                 aria-checked={prefs.appearance === a.id}
                 onClick={() => setPrefs({ appearance: a.id })}
-                className={cx('h-8 px-3 text-[13px] transition-colors first:rounded-l-lg last:rounded-r-lg', prefs.appearance === a.id ? 'bg-brand-soft font-bold text-brand-ink ring-1 ring-inset ring-brand' : 'text-ink-2 hover:bg-subtle')}
+                className={cx('h-8 px-3 text-[13px] transition-colors first:rounded-l-lg last:rounded-r-lg', prefs.appearance === a.id ? 'bg-brand-soft font-semibold text-brand-ink ring-1 ring-inset ring-brand' : 'text-ink-2 hover:bg-subtle')}
               >
                 {a.label}
               </button>
@@ -127,14 +123,10 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
       <main className="grid grid-cols-12 gap-4">
         {/* hero */}
         <section className="relative col-span-12 overflow-hidden rounded-card bg-surface p-6 text-ink shadow-card sm:p-8 lg:col-span-7">
-          <svg className="pointer-events-none absolute -bottom-10 -right-8 h-64 w-64 text-brand/[0.07]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 4v15M8 19h8M5 7.5h14" />
-            <path d="M5 7.5 2.5 13h5zM19 7.5 16.5 13h5z" />
-          </svg>
-          <span className="inline-flex items-center gap-1.5 rounded-[0.25rem] bg-brand-soft px-2 py-0.5 text-[13px] font-bold text-brand-ink">
+          <span className="inline-flex items-center gap-1.5 rounded-[0.25rem] bg-brand-soft px-2 py-0.5 text-[13px] font-semibold text-brand-ink">
             <Icon name="flag" size={13} /> Financial year 2027-28 · 1 April 2027 – 31 March 2028
           </span>
-          <h1 className="mt-4 max-w-[34rem] text-[28px] font-bold leading-[1.15] sm:text-[34px]">Run a precision-engineering exporter for one year.</h1>
+          <h1 className="mt-4 max-w-[34rem] text-[28px] font-semibold leading-[1.15] sm:text-[34px]">Run a precision-engineering exporter for one year.</h1>
           <p className="mt-3 max-w-[36rem] text-[15px] leading-relaxed text-ink-2">
             You join Malabar Precision & Exports as its new Planning & Finance Lead. Each day you decide what to buy, what to build, what to charge and how to protect the cash – and every decision posts straight into the accounts.
           </p>
@@ -151,7 +143,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
               </div>
             ))}
           </div>
-          <a href="#start" onClick={(e) => { e.preventDefault(); document.getElementById('start')?.scrollIntoView({ behavior: 'smooth' }); }} className="mt-6 inline-flex h-11 items-center gap-1.5 rounded-lg bg-brand px-5 text-[15px] font-bold text-white lg:hidden">
+          <a href="#start" onClick={(e) => { e.preventDefault(); document.getElementById('start')?.scrollIntoView({ behavior: 'smooth' }); }} className="mt-6 inline-flex h-11 items-center gap-1.5 rounded-lg bg-brand px-5 text-[15px] font-semibold text-white lg:hidden">
             {saved ? 'Continue or start' : 'Start your year'} <Icon name="chevronDown" size={16} />
           </a>
         </section>
@@ -160,34 +152,34 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
         <section id="start" className={cx(card, 'col-span-12 flex scroll-mt-4 flex-col lg:col-span-5 lg:row-span-2')} aria-label="Start">
           {inProgress && (
             <div className="mb-5 rounded-lg bg-brand-soft p-4 ring-1 ring-inset ring-brand/40">
-              <div className="text-[13px] font-bold text-brand-ink">Your saved year{state.student.name ? ` · ${state.student.name}` : ''}</div>
-              <div className="mt-1 text-[20px] font-bold text-ink">
+              <div className="text-[13px] font-semibold text-brand-ink">Your saved year{state.student.name ? ` · ${state.student.name}` : ''}</div>
+              <div className="mt-1 text-[20px] font-semibold text-ink">
                 Q{q} · day {dayInQuarter(state.day)} of {quarterLength(q)}
               </div>
               <div className="mt-1 text-[13px] text-ink-2">
                 Cash {inrShort(state.balances.CASH)} · board score {sc.started ? `${sc.score} (${sc.grade})` : '—'} · {num(state.decisions.length)} decisions
               </div>
-              <button onClick={() => onContinue()} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-brand text-[15px] font-bold text-white shadow-sm transition hover:bg-brand-dark">
+              <button onClick={() => onContinue()} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-brand text-[15px] font-semibold text-white shadow-sm transition hover:bg-brand-dark">
                 Continue where you left off <Icon name="arrowRight" size={16} />
               </button>
             </div>
           )}
           {state.finished && (
             <div className="mb-5 rounded-lg bg-good-soft p-4 ring-1 ring-inset ring-good/40">
-              <div className="text-[13px] font-bold text-good">Your completed year{state.student.name ? ` · ${state.student.name}` : ''}</div>
-              <div className="mt-1 text-[20px] font-bold text-ink">
+              <div className="text-[13px] font-semibold text-good">Your completed year{state.student.name ? ` · ${state.student.name}` : ''}</div>
+              <div className="mt-1 text-[20px] font-semibold text-ink">
                 FY 2027-28 closed · final score {final ?? '—'}
                 {final !== null && <span className="text-good"> · grade {gradeOf(final)}</span>}
               </div>
               <div className="mt-1 text-[13px] text-ink-2">
                 Closing cash {inrShort(state.balances.CASH)} · {num(state.decisions.length)} decisions · your report is in the Decision Log
               </div>
-              <button onClick={() => onContinue('log')} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-good-strong text-[15px] font-bold text-white shadow-sm transition hover:brightness-110">
+              <button onClick={() => onContinue('log')} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-good-strong text-[15px] font-semibold text-white shadow-sm transition hover:brightness-110">
                 View your results and report <Icon name="arrowRight" size={16} />
               </button>
             </div>
           )}
-          <h2 className="text-[17px] font-bold text-ink">{saved ? 'Or start a new year' : 'Start your year'}</h2>
+          <h2 className="text-[17px] font-semibold text-ink">{saved ? 'Or start a new year' : 'Start your year'}</h2>
           <p className="mt-0.5 text-[13px] text-muted">Your name and roll number go on the report you submit.</p>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -200,7 +192,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
               <Input value={roll} onChange={(e) => setRoll(e.target.value)} placeholder="e.g. 24" />
             </label>
           </div>
-          {!name.trim() && <p className="mt-1.5 text-[12px] text-warn">Optional, but without a name your report will be anonymous.</p>}
+          {!name.trim() && <p className="mt-2 text-[12px] text-warn">Optional, but without a name your report will be anonymous.</p>}
 
           <div className="mt-4 text-[13px] font-medium text-muted">Market</div>
           <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Market">
@@ -211,7 +203,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
               ] as const
             ).map(([id, label, note]) => (
               <button key={id} role="radio" aria-checked={mode === id} onClick={() => setMode(id)} className={cx('rounded-lg px-3 py-2 text-left ring-1 ring-inset transition-colors', mode === id ? 'bg-brand-soft ring-2 ring-brand' : 'ring-line-strong hover:bg-subtle' + ' ' + 'hover:bg-surface/50')}>
-                <span className={cx('block text-[14px] font-bold', mode === id ? 'text-ink' : 'text-ink-2')}>{label}</span>
+                <span className={cx('block text-[14px] font-semibold', mode === id ? 'text-ink' : 'text-ink-2')}>{label}</span>
                 <span className="mt-0.5 block text-[12px] leading-snug text-muted">{note}</span>
               </button>
             ))}
@@ -221,37 +213,37 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
             Scenario number
             <span className="flex gap-2">
               <Input type="number" value={seed} onChange={(e) => setSeed(e.target.value)} className="w-full" />
-              <button type="button" onClick={() => setSeed(String(Math.floor(Math.random() * 90000) + 10000))} className="h-10 shrink-0 rounded-lg px-3.5 text-[13px] font-medium text-brand-ink ring-1 ring-brand/30 transition hover:bg-brand-soft">
+              <button type="button" onClick={() => setSeed(String(Math.floor(Math.random() * 90000) + 10000))} className="h-10 shrink-0 rounded-lg px-4 text-[13px] font-medium text-brand-ink ring-1 ring-brand/30 transition hover:bg-brand-soft">
                 Random
               </button>
             </span>
             <span className="font-normal text-muted">If your class has a scenario number, enter it here – the same number gives everyone the same year.</span>
           </label>
 
-          <div className="mt-4 flex items-start justify-between gap-3 rounded-lg px-3.5 py-3 ring-1 ring-inset ring-line">
+          <div className="mt-4 flex items-start justify-between gap-3 rounded-lg px-4 py-3 ring-1 ring-inset ring-line">
             <span>
-              <span className="block text-[14px] font-bold text-ink">Guided mode</span>
+              <span className="block text-[14px] font-semibold text-ink">Guided mode</span>
               <span className="block text-[12px] leading-snug text-muted">A step-by-step guide for the first weeks, and hints that ask questions instead of giving answers.</span>
             </span>
             <Toggle checked={guided} onChange={setGuided} />
           </div>
 
           <ol className="mt-5 space-y-2 border-l-2 border-line pl-4 text-[13px] text-ink-2" aria-label="What happens next">
-            <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-lg bg-brand" />A short briefing from {MD.name}, the managing director</li>
-            <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-brass" />Your first week, with the step-by-step guide if it is on</li>
-            <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-coral" />Your first board review on {dateLabel(quarters[0].last)} 2027</li>
+            <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />A short briefing from {MD.name}, the managing director</li>
+            <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />Your first week, with the step-by-step guide if it is on</li>
+            <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />Your first board review on {dateLabel(quarters[0].last)} 2027</li>
           </ol>
 
           <div className="mt-auto pt-5">
             {confirm ? (
               <div className="rounded-lg bg-warn-soft p-4 ring-1 ring-inset ring-warn/40" role="alert">
-                <p className="text-[14px] font-bold text-warn-ink">This replaces your saved year{state.day ? ` (Q${q}, day ${dayInQuarter(state.day)}, ${num(state.decisions.length)} decisions)` : ''}.</p>
+                <p className="text-[14px] font-semibold text-warn-ink">This replaces your saved year{state.day ? ` (Q${q}, day ${dayInQuarter(state.day)}, ${num(state.decisions.length)} decisions)` : ''}.</p>
                 <p className="mt-1 text-[13px] text-ink-2">Download your report first if you need to submit it.</p>
                 <div className="mt-3">
                   <ReportButtons />
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button onClick={start} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-bad-strong px-4 text-[14px] font-bold text-white transition hover:brightness-110">
+                  <button onClick={start} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-bad-strong px-4 text-[14px] font-semibold text-white transition hover:brightness-110">
                     Replace and start
                   </button>
                   <button onClick={() => setConfirm(false)} className="inline-flex h-10 items-center rounded-lg px-4 text-[14px] font-medium text-ink-2 ring-1 ring-line-strong transition hover:bg-tint/[0.04]">
@@ -260,7 +252,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
                 </div>
               </div>
             ) : (
-              <button onClick={start} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand text-[16px] font-bold text-white transition hover:bg-brand-dark">
+              <button onClick={start} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand text-[16px] font-semibold text-white transition hover:bg-brand-dark">
                 {saved ? 'Start a new year' : 'Start the year'} <Icon name="arrowRight" size={18} />
               </button>
             )}
@@ -270,7 +262,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
 
         {/* the company */}
         <section className={cx(card, 'col-span-12 sm:col-span-6 lg:col-span-4')}>
-          <CardTitle icon="factory" module="pp">The company</CardTitle>
+          <CardTitle>The company</CardTitle>
           <ul className="space-y-3 text-[13px]">
             <li>
               <div className="text-[12px] font-medium text-muted">Plants</div>
@@ -298,27 +290,27 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
           <div className="mt-4 grid grid-cols-2 gap-2">
             <div className="rounded-lg bg-subtle px-3 py-2.5 ring-1 ring-inset ring-line">
               <div className="text-[12px] text-muted">Opening cash</div>
-              <div className="tabular text-[18px] font-bold text-ink">{inrShort(opening.balances.CASH)}</div>
+              <div className="tabular text-[18px] font-semibold text-ink">{inrShort(opening.balances.CASH)}</div>
             </div>
             <div className="rounded-lg bg-subtle px-3 py-2.5 ring-1 ring-inset ring-line">
               <div className="text-[12px] text-muted">Bank cash-credit limit</div>
-              <div className="tabular text-[18px] font-bold text-ink">{inrShort(opening.market.odLimit)}</div>
+              <div className="tabular text-[18px] font-semibold text-ink">{inrShort(opening.market.odLimit)}</div>
             </div>
           </div>
         </section>
 
         {/* your role */}
         <section className={cx(card, 'col-span-12 sm:col-span-6 lg:col-span-3')}>
-          <CardTitle icon="user" module="overview">Your role</CardTitle>
-          <div className="text-[15px] font-bold text-ink">Planning & Finance Lead</div>
+          <CardTitle>Your role</CardTitle>
+          <div className="text-[15px] font-semibold text-ink">Planning & Finance Lead</div>
           <p className="mt-0.5 text-[13px] text-muted">
             Reporting to {MD.name}, {MD.role}
           </p>
           <div className="mt-3.5 text-[12px] font-medium text-muted">Your team</div>
-          <ul className="mt-1.5 space-y-2">
+          <ul className="mt-2 space-y-2">
             {TEAM.map((p) => (
               <li key={p.id} className="flex items-center gap-2.5">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[12px] font-bold" style={{ background: MODULE_SOFT[p.module ?? 'overview'], color: MODULE_COLOR[p.module ?? 'overview'] }}>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-subtle text-[12px] font-semibold text-ink-2 ring-1 ring-inset ring-line">
                   {p.initials}
                 </span>
                 <span className="min-w-0 leading-tight">
@@ -332,18 +324,18 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
 
         {/* scoring */}
         <section className={cx(card, 'col-span-12 lg:col-span-5')}>
-          <CardTitle icon="flag" module="overview" note="At the end of every quarter the board scores you out of 100. Grades: A ≥ 80 · B ≥ 65 · C ≥ 50 · D ≥ 35.">
+          <CardTitle note="At the end of every quarter the board scores you out of 100. Grades: A ≥ 80 · B ≥ 65 · C ≥ 50 · D ≥ 35.">
             How the board scores you
           </CardTitle>
           <ul className="space-y-3">
             {BOARD_TARGETS.map((t) => (
               <li key={t.title}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[14px] font-bold text-ink">{t.title}</span>
-                  <span className="tabular text-[13px] font-bold text-ink-2">{t.weight} points</span>
+                  <span className="text-[14px] font-semibold text-ink">{t.title}</span>
+                  <span className="tabular text-[13px] font-semibold text-ink-2">{t.weight} points</span>
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-subtle ring-1 ring-inset ring-line">
-                  <div className="h-full rounded-lg bg-brand" style={{ width: `${(t.weight / 35) * 100}%` }} />
+                  <div className="h-full rounded-full bg-muted" style={{ width: `${(t.weight / 35) * 100}%` }} />
                 </div>
                 <p className="mt-1 text-[13px] leading-snug text-muted">{t.text}</p>
               </li>
@@ -353,7 +345,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
 
         {/* the year */}
         <section className={cx(card, 'col-span-12 lg:col-span-7')}>
-          <CardTitle icon="clock" module="log" note="A real calendar: weekends, bank holidays, GST returns on the 20th and advance-tax dates. The clock pauses for big disruptions, messages that need a reply and every quarter end.">
+          <CardTitle note="A real calendar: weekends, bank holidays, GST returns on the 20th and advance-tax dates. The clock pauses for big disruptions, messages that need a reply and every quarter end.">
             Your year, quarter by quarter
           </CardTitle>
           <ol className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -363,17 +355,17 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
               const share = done ? 1 : now ? (state.day - x.first + 1) / x.len : 0;
 
               return (
-                <li key={x.n} className={cx('rounded-lg p-3.5 ring-1 ring-inset', now ? 'bg-brand-soft ring-brand' : 'ring-line')}>
+                <li key={x.n} className={cx('rounded-lg p-4 ring-1 ring-inset', now ? 'bg-brand-soft ring-brand' : 'ring-line')}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[17px] font-bold text-ink">Q{x.n}</span>
-                    {done ? <Icon name="check" size={16} className="text-good" /> : now ? <span className="text-[12px] font-bold text-brand-ink">You are here</span> : null}
+                    <span className="text-[17px] font-semibold text-ink">Q{x.n}</span>
+                    {done ? <Icon name="check" size={16} className="text-good" /> : now ? <span className="text-[12px] font-semibold text-brand-ink">You are here</span> : null}
                   </div>
                   <div className="mt-1 text-[13px] text-ink-2">
                     {dateLabel(x.first)} – {dateLabel(x.last)} {QUARTER_YEAR[x.n]}
                   </div>
                   <div className="text-[12px] text-muted">{x.len} days · ends with a board review</div>
                   <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-subtle ring-1 ring-inset ring-line">
-                    <div className="h-full rounded-lg bg-brand transition-all" style={{ width: `${share * 100}%` }} />
+                    <div className="h-full origin-left rounded-full bg-muted" style={{ transform: `scaleX(${share})` }} />
                   </div>
                 </li>
               );
@@ -383,16 +375,16 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
           <ol className="mt-2 grid gap-2 sm:grid-cols-3">
             {(
               [
-                ['book', 'fico', 'Close the books', 'Clear open goods receipts, revalue foreign currency, provide for tax and close the period.'],
-                ['flag', 'overview', 'Board debrief', 'Your score out of 100 and a grade, with what went well and what did not.'],
-                ['mail', 'log', 'Memo from the MD', 'Leela Menon reacts to your grade and flags what lies ahead.'],
+                ['book', 'Close the books', 'Clear open goods receipts, revalue foreign currency, provide for tax and close the period.'],
+                ['flag', 'Board debrief', 'Your score out of 100 and a grade, with what went well and what did not.'],
+                ['mail', 'Memo from the MD', 'Leela Menon reacts to your grade and flags what lies ahead.'],
               ] as const
-            ).map(([icon, mod, title, text], i) => (
+            ).map(([icon, title, text], i) => (
               <li key={title} className="flex gap-2.5 rounded-lg p-3 ring-1 ring-inset ring-line">
-                <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full bg-subtle ring-1 ring-line text-[12px] font-bold text-ink-2">{i + 1}</span>
+                <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full bg-subtle ring-1 ring-line text-[12px] font-semibold text-ink-2">{i + 1}</span>
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
-                    <Icon name={icon} size={14} style={{ color: MODULE_COLOR[mod] }} /> {title}
+                  <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
+                    <Icon name={icon} size={14} className="text-muted" /> {title}
                   </span>
                   <span className="mt-0.5 block text-[12px] leading-snug text-muted">{text}</span>
                 </span>
@@ -403,13 +395,13 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
 
         {/* what you'll practise */}
         <section className={cx(card, 'col-span-12 lg:col-span-7')}>
-          <CardTitle icon="book" module="fico">What you will practise</CardTitle>
+          <CardTitle>What you will practise</CardTitle>
           <ul className="grid gap-2.5 sm:grid-cols-2">
             {PRACTISE.map((p) => (
               <li key={p.title} className="flex gap-3 rounded-lg p-3 ring-1 ring-inset ring-line">
-                <Chip module={p.module} icon={p.icon} size={30} />
+                <Chip icon={p.icon} size={32} />
                 <span className="min-w-0">
-                  <span className="block text-[14px] font-bold text-ink">{p.title}</span>
+                  <span className="block text-[14px] font-semibold text-ink">{p.title}</span>
                   <span className="block text-[13px] leading-snug text-muted">{p.text}</span>
                 </span>
               </li>
@@ -419,7 +411,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
 
         {/* before you start */}
         <section className={cx(card, 'col-span-12 lg:col-span-5')}>
-          <CardTitle icon="info" module="fx">Before you start</CardTitle>
+          <CardTitle>Before you start</CardTitle>
           <ul className="space-y-3">
             {(
               [

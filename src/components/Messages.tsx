@@ -12,7 +12,6 @@ import { Icon } from './icons';
 import { person } from './layout/GuidePanel';
 import { Badge, Button, cx, Empty, Modal } from './ui';
 
-const PARTY_COLOR = { customer: '#7a4eab', supplier: '#9c7221', internal: '#0e7c86' } as const;
 
 const initials = (name: string) =>
   name
@@ -53,7 +52,7 @@ function statusBadge(m: InboxMessage, day: number) {
 
 function Sender({ m, size = 36 }: { m: InboxMessage; size?: number }) {
   return (
-    <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-full font-semibold text-white" style={{ width: size, height: size, background: PARTY_COLOR[m.from.party], fontSize: size * 0.36 }}>
+    <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-full bg-subtle font-semibold text-ink-2 ring-1 ring-inset ring-line" style={{ width: size, height: size, fontSize: size * 0.36 }}>
       {initials(m.from.person)}
     </span>
   );
@@ -98,7 +97,7 @@ export function MessagesModal({ onClose, onGo }: { onClose: () => void; onGo: (m
                   <Sender m={m} size={30} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className={cx('truncate text-[13px]', !m.read ? 'font-bold' : 'font-medium')}>{m.from.org}</span>
+                      <span className={cx('truncate text-[13px]', !m.read ? 'font-semibold' : 'font-medium')}>{m.from.org}</span>
                       <span className="shrink-0 text-[12px] text-muted">{dateLabel(m.day)}</span>
                     </span>
                     <span className={cx('block truncate text-[12px]', !m.read ? 'text-ink' : 'text-muted')}>{m.subject}</span>
@@ -147,7 +146,7 @@ function MessageView({ m, onGo }: { m: InboxMessage; onGo: (nav: { module: Modul
       <h3 className="mt-3 text-[15px] font-semibold">{m.subject}</h3>
       <div className="mt-2 space-y-2 rounded-lg border border-line bg-subtle px-4 py-3 text-[14px] leading-relaxed text-ink">
         {m.body.map((p, i) => (
-          <p key={i} className={cx(i === m.body.length - 1 && p.startsWith('–') && 'text-[13px] italic text-muted')}>
+          <p key={i} className={cx(i === m.body.length - 1 && p.startsWith('–') && 'text-[13px] text-muted')}>
             {p}
           </p>
         ))}
@@ -167,14 +166,14 @@ function MessageView({ m, onGo }: { m: InboxMessage; onGo: (nav: { module: Modul
 
       {m.status === 'open' && (
         <section className="mt-4" aria-label="Your reply">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Your reply</div>
+          <div className="mb-2 text-xs font-semibold text-muted">Your reply</div>
           <div className="space-y-2">
             {m.choices.map((c) => (
               <button
                 key={c.id}
                 disabled={busy}
                 onClick={() => dispatch({ type: 'REPLY_MESSAGE', id: m.id, choice: c.id })}
-                className="block w-full rounded-lg border border-brand/40 bg-surface px-3.5 py-2.5 text-left transition hover:border-brand hover:bg-brand-soft/60 disabled:cursor-not-allowed disabled:opacity-50"
+                className="block w-full rounded-lg border border-brand/40 bg-surface px-4 py-2.5 text-left transition hover:border-brand hover:bg-brand-soft/60 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span className="block text-[14px] font-semibold text-brand-ink">{c.label}</span>
                 <span className="mt-0.5 block text-[12px] text-muted">{c.note}</span>
@@ -190,7 +189,7 @@ function MessageView({ m, onGo }: { m: InboxMessage; onGo: (nav: { module: Modul
 
       {(m.status === 'answered' || m.status === 'expired') && (
         <div className={cx('mt-4 rounded-lg border px-4 py-3 text-[13px]', m.outcomeTone === 'positive' ? 'border-good/40 bg-good-soft' : m.outcomeTone === 'negative' ? 'border-bad/30 bg-bad-soft' : 'border-line bg-canvas')}>
-          <div className="text-xs font-semibold uppercase tracking-wide text-muted">
+          <div className="text-xs font-semibold text-muted">
             {m.status === 'answered' ? `You replied on ${dateLabel(m.answeredDay ?? m.day)}` : `No reply – default applied on ${dateLabel(m.answeredDay ?? m.day)}`}
           </div>
           {answer && m.status === 'answered' && <div className="mt-1 font-semibold">{answer.label}</div>}

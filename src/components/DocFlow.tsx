@@ -152,7 +152,7 @@ function soNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
 
 function JeLines({ je }: { je: JournalEntry }) {
   return (
-    <table className="mt-1.5 w-full text-[12px]">
+    <table className="mt-2 w-full text-[12px]">
       <tbody>
         {je.lines.map((l, i) => (
           <tr key={i} className="text-muted">
@@ -178,7 +178,7 @@ function DocFlowModal({ target, onClose }: { target: NonNullable<Target>; onClos
   const data = target.kind === 'PO' ? poNodes(state, target.id) : soNodes(state, target.id);
 
   return (
-    <Sheet wide title="Document flow" subtitle={data ? data.head : undefined} icon="book" module="log" onClose={onClose}>
+    <Sheet wide title="Document flow" subtitle={data ? data.head : undefined} icon="book" onClose={onClose}>
       {!data ? (
         <p className="text-sm text-muted">This document has been archived (only recent documents are kept in the cockpit).</p>
       ) : (
@@ -195,7 +195,7 @@ function DocFlowModal({ target, onClose }: { target: NonNullable<Target>; onClos
               return (
                 <li key={i} className="relative">
                   <span className={cx('absolute -left-[27px] top-2.5 h-3 w-3 rounded-full border-2 border-surface', n.pending ? 'bg-line' : n.status?.tone === 'bad' ? 'bg-bad' : n.status?.tone === 'warn' ? 'bg-warn' : 'bg-good')} />
-                  <div className={cx('rounded-2xl border px-3.5 py-2.5', n.pending ? 'border-dashed border-line bg-canvas/60' : 'border-line-soft bg-surface')}>
+                  <div className={cx('rounded-2xl border px-4 py-2.5', n.pending ? 'border-dashed border-line bg-canvas/60' : 'border-line-soft bg-surface')}>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded bg-shell px-1.5 py-0.5 font-mono text-[12px] font-semibold text-white">{n.tcode}</span>
                       <span className="text-[13px] font-semibold">{n.title}</span>

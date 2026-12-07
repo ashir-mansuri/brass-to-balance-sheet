@@ -1,13 +1,11 @@
 // Side panel (Fiori style): slides in from the right with the full breakdown
 // behind a My Home card, so the cards themselves can stay calm.
 import { useEffect, type ReactNode } from 'react';
-import type { ModuleId } from '../engine/types';
 import { Icon } from './icons';
-import { MODULE_COLOR, MODULE_SOFT } from './theme';
 import { cx } from './ui';
 
-export function Sheet({ title, subtitle, icon, module, onClose, footer, children, wide }: {
-  title: string; subtitle?: ReactNode; icon: string; module: ModuleId; onClose: () => void; footer?: ReactNode; children: ReactNode; wide?: boolean;
+export function Sheet({ title, subtitle, icon, onClose, footer, children, wide }: {
+  title: string; subtitle?: ReactNode; icon: string; onClose: () => void; footer?: ReactNode; children: ReactNode; wide?: boolean;
 }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -26,11 +24,11 @@ export function Sheet({ title, subtitle, icon, module, onClose, footer, children
         className={cx('sheet-in absolute right-0 top-0 flex h-full w-full flex-col', wide ? 'max-w-[620px]' : 'max-w-[470px]', 'bg-surface shadow-lift sm:rounded-l-card')}
       >
         <header className="flex items-start gap-3 border-b border-line px-5 pb-4 pt-5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg" style={{ background: MODULE_SOFT[module], color: MODULE_COLOR[module] }} aria-hidden="true">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-subtle text-ink-2 ring-1 ring-inset ring-line" aria-hidden="true">
             <Icon name={icon} size={20} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[18px] font-bold text-ink">{title}</h2>
+            <h2 className="text-[18px] font-semibold text-ink">{title}</h2>
             {subtitle && <div className="mt-0.5 text-[13px] text-muted">{subtitle}</div>}
           </div>
           <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-lg text-ink-2 hover:bg-subtle hover:text-ink">
@@ -48,21 +46,21 @@ export function Sheet({ title, subtitle, icon, module, onClose, footer, children
 export function Section({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-1.5 text-[14px] font-bold text-ink">{title}</h3>
+      <h3 className="mb-2 text-[14px] font-semibold text-ink">{title}</h3>
       <div className="overflow-hidden rounded-lg ring-1 ring-line">{children}</div>
-      {note && <p className="mt-1.5 text-[12px] leading-snug text-muted">{note}</p>}
+      {note && <p className="mt-2 text-[12px] leading-snug text-muted">{note}</p>}
     </section>
   );
 }
 
 export function Row({ label, value, strong, tone, indent, sub }: { label: ReactNode; value: ReactNode; strong?: boolean; tone?: 'good' | 'warn' | 'bad'; indent?: boolean; sub?: ReactNode }) {
   return (
-    <div className={cx('flex items-baseline justify-between gap-3 border-b border-line px-3.5 py-2 text-[14px] last:border-b-0', strong && 'bg-subtle')}>
-      <span className={cx(indent && 'pl-3', strong ? 'font-bold text-ink' : 'text-ink-2')}>
+    <div className={cx('flex items-baseline justify-between gap-3 border-b border-line px-4 py-2 text-[14px] last:border-b-0', strong && 'bg-subtle')}>
+      <span className={cx(indent && 'pl-3', strong ? 'font-semibold text-ink' : 'text-ink-2')}>
         {label}
         {sub && <span className="block text-[12px] text-muted">{sub}</span>}
       </span>
-      <span className={cx('tabular whitespace-nowrap text-right', strong && 'font-bold', tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : tone === 'good' ? 'text-good' : 'text-ink')}>{value}</span>
+      <span className={cx('tabular whitespace-nowrap text-right', strong && 'font-semibold', tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : tone === 'good' ? 'text-good' : 'text-ink')}>{value}</span>
     </div>
   );
 }
@@ -71,11 +69,11 @@ export function Row({ label, value, strong, tone, indent, sub }: { label: ReactN
 export function MiniTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
     <div className="scroll-x">
-      <table className="w-full text-[12.5px]">
+      <table className="w-full text-[13px]">
         <thead>
           <tr>
             {head.map((h, i) => (
-              <th key={h} className={cx('whitespace-nowrap border-b border-line-strong px-3 py-1.5 text-[13px] font-bold text-ink', i ? 'text-right' : 'text-left')}>
+              <th key={h} className={cx('whitespace-nowrap border-b border-line-strong px-3 py-1.5 text-[13px] font-semibold text-ink', i ? 'text-right' : 'text-left')}>
                 {h}
               </th>
             ))}

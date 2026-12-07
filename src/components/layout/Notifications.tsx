@@ -35,7 +35,7 @@ const fromNews = (n: NewsItem): Note | null => {
 };
 
 const fromAlert = (a: Alert, day: number): Note => ({
-  id: `a-${a.key}-${day}`, kind: 'decision', severity: a.severity, title: a.text, action: a.action ?? 'Review', nav: { module: a.module, tab: a.tab, target: a.target }, day,
+  id: `a-${a.key}-${day}`, kind: 'decision', severity: a.severity, title: a.text.replace(/\.$/, ''), action: a.action ?? 'Review', nav: { module: a.module, tab: a.tab, target: a.target }, day,
 });
 
 // the bell's list lives outside React state so the shell bar and the banners share it
@@ -162,7 +162,7 @@ function NoteCard({ note, onClose, onAct }: { note: Note; onClose: () => void; o
       role="status"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      className={cx('note-in pointer-events-auto rounded-lg border-l-4 bg-surface px-3.5 py-3 shadow-lift ring-1 ring-line [body:has([role=dialog])_&]:hidden', EDGE[note.severity])}
+      className={cx('note-in pointer-events-auto rounded-lg border-l-4 bg-surface px-4 py-3 shadow-lift ring-1 ring-line [body:has([role=dialog])_&]:hidden', EDGE[note.severity])}
     >
       <div className="flex items-start gap-2.5">
         <Icon name={NOTE_ICON[note.severity]} size={16} className={cx('mt-0.5 shrink-0', NOTE_TONE[note.severity])} />
@@ -170,9 +170,9 @@ function NoteCard({ note, onClose, onAct }: { note: Note; onClose: () => void; o
           <div className="flex items-baseline gap-2">
             <span className="text-[12px] text-muted">{note.kind === 'event' ? 'Disruption' : 'Needs a decision'} · {dateLabel(note.day)}</span>
           </div>
-          <p className="mt-0.5 text-[14px] font-bold leading-snug text-ink">{note.title}</p>
+          <p className="mt-0.5 text-[14px] font-semibold leading-snug text-ink">{note.title}</p>
           {note.text && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-ink-2 max-sm:hidden">{note.text}</p>}
-          <button onClick={onAct} className="mt-1.5 inline-flex items-center gap-1 text-[14px] font-bold text-brand-ink hover:underline">
+          <button onClick={onAct} className="mt-2 inline-flex items-center gap-1 text-[14px] font-semibold text-brand-ink hover:underline">
             {note.action} <Icon name="arrowRight" size={13} />
           </button>
         </div>

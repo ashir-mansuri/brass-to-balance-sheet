@@ -172,7 +172,7 @@ function TermsView() {
 
                   return (
                     <label key={t.id} className={cx('flex cursor-pointer gap-3 rounded-md border px-3 py-2.5', active ? 'border-brand bg-brand-soft/60' : 'border-line hover:border-brand/40')}>
-                      <input type="radio" name={`terms-${rid}`} className="mt-1 h-4 w-4 accent-[#0e7c86]" checked={active} disabled={state.finished} onChange={() => dispatch({ type: 'SET_TERMS', region: rid, termId: t.id })} />
+                      <input type="radio" name={`terms-${rid}`} className="mt-1 h-4 w-4 accent-[var(--color-brand)]" checked={active} disabled={state.finished} onChange={() => dispatch({ type: 'SET_TERMS', region: rid, termId: t.id })} />
                       <span>
                         <span className="block text-sm font-semibold">{t.label}</span>
                         <span className="block text-xs text-muted">
@@ -498,8 +498,8 @@ function CreditView() {
                 </Button>
               </div>
               <div className="mt-4">
-                <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-[12px] font-semibold text-muted">
                     Blocked orders <TCode>VKM3</TCode>
                   </span>
                   {c.blockedCount > 1 && (

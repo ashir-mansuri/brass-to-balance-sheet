@@ -47,7 +47,7 @@ export function ClosingModal({ onClose }: { onClose: () => void }) {
         The quarter has ended and the clock is frozen. Close the books in the order a finance team would. You can minimise this window to clear blocked invoices or check reports, then reopen it from the <b>Close Q{c.quarter}</b> button.
       </p>
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <ol className="space-y-1.5">
+        <ol className="space-y-2">
           {CLOSE_STEPS.map((st, i) => {
             const done = c.done.includes(st.id);
             const isNext = st.id === next;
@@ -61,7 +61,7 @@ export function ClosingModal({ onClose }: { onClose: () => void }) {
                     shown === st.id ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:bg-canvas',
                   )}
                 >
-                  <span className={cx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-bold', done ? 'bg-good-strong text-white' : isNext ? 'bg-brand text-white' : 'bg-line text-muted')}>
+                  <span className={cx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-semibold', done ? 'bg-good-strong text-white' : isNext ? 'bg-brand text-white' : 'bg-line text-muted')}>
                     {done ? <Icon name="check" size={12} /> : i + 1}
                   </span>
                   <span className="min-w-0">

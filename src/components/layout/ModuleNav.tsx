@@ -2,12 +2,11 @@
 import { alerts } from '../../engine/selectors';
 import type { ModuleId } from '../../engine/types';
 import { useSim } from '../../hooks/useSimulation';
-import { MODULE_COLOR, MODULE_SOFT } from '../theme';
 import { Icon } from '../icons';
 import { cx } from '../ui';
 
 export const MODULES: { id: ModuleId; code: string; label: string; icon: string; desc: string }[] = [
-  { id: 'overview', code: 'Home', label: 'My Home', icon: 'home', desc: 'To-dos, insights and apps' },
+  { id: 'overview', code: 'Home', label: 'My Home', icon: 'home', desc: 'What needs you today, the key figures and every app' },
   { id: 'fico', code: 'FI/CO', label: 'Finance', icon: 'coins', desc: 'Profit and loss, balance sheet, cash, receivables and payables, GST, journal' },
   { id: 'mm', code: 'MM', label: 'Materials', icon: 'cart', desc: 'Stock, suppliers, purchase orders and supplier invoices' },
   { id: 'pp', code: 'PP/SCM', label: 'Production', icon: 'factory', desc: 'Planning, production orders, warehouses and shipments' },
@@ -45,10 +44,10 @@ export function SpaceNav({ value, onChange }: { value: ModuleId; onChange: (m: M
               role="tab"
               aria-selected={active}
               onClick={() => onChange(m.id)}
-              className={cx('relative flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[14px] transition-colors', active ? 'font-bold text-brand-ink' : 'text-ink-2 hover:text-brand-ink')}
+              className={cx('relative flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[14px] transition-colors', active ? 'font-semibold text-brand-ink' : 'text-ink-2 hover:text-brand-ink')}
             >
               {m.label}
-              {b.n > 0 && <span className={cx('tabular rounded-full px-1.5 text-[12px] font-bold leading-[18px]', b.crit ? 'bg-bad text-white' : 'bg-subtle text-ink-2 ring-1 ring-inset ring-line')}>{b.n}</span>}
+              {b.n > 0 && <span className={cx('tabular rounded-full px-1.5 text-[12px] font-semibold leading-[18px]', b.crit ? 'bg-bad text-white' : 'bg-subtle text-ink-2 ring-1 ring-inset ring-line')}>{b.n}</span>}
               {active && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-sm bg-brand-ink" aria-hidden="true" />}
             </button>
           );
@@ -62,25 +61,27 @@ export function SpaceNav({ value, onChange }: { value: ModuleId; onChange: (m: M
 export function PageHeader({ module, onMyHome }: { module: ModuleId; onMyHome: () => void }) {
   const m = MODULES.find((x) => x.id === module);
 
-  if (!m || module === 'overview') return null;
+  if (!m) return null;
 
   return (
     <div className="border-b border-line bg-surface">
-      <div className="mx-auto max-w-[1440px] px-3 pb-3 pt-2.5 sm:px-5">
-        <nav aria-label="Breadcrumb" className="text-[13px]">
-          <button onClick={onMyHome} className="text-brand-ink hover:underline">
-            My Home
-          </button>
-          <span className="px-1.5 text-muted">/</span>
-          <span className="text-ink-2">{m.label}</span>
-        </nav>
-        <div className="mt-1.5 flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg" style={{ background: MODULE_SOFT[m.id], color: MODULE_COLOR[m.id] }} aria-hidden="true">
+      <div className="mx-auto max-w-[1440px] px-3 py-3 sm:px-5">
+        {module !== 'overview' && (
+          <nav aria-label="Breadcrumb" className="mb-2 text-[13px]">
+            <button onClick={onMyHome} className="text-brand-ink hover:underline">
+              My Home
+            </button>
+            <span className="px-1.5 text-muted">/</span>
+            <span className="text-ink-2">{m.label}</span>
+          </nav>
+        )}
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-subtle text-ink-2 ring-1 ring-inset ring-line" aria-hidden="true">
             <Icon name={m.icon} size={20} />
           </span>
           <div className="min-w-0">
-            <h1 className="text-[20px] font-bold leading-tight text-ink">
-              {m.label} <span className="text-[14px] font-normal text-muted">{m.code}</span>
+            <h1 className="text-[20px] font-semibold leading-tight text-ink">
+              {m.label} {module !== 'overview' && <span className="font-mono text-[13px] font-normal text-muted">{m.code}</span>}
             </h1>
             <p className="truncate text-[13px] text-muted">{m.desc}</p>
           </div>

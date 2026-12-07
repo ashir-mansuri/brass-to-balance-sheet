@@ -10,6 +10,7 @@ import { takeTab, useTabRequest } from '../../hooks/guideNav';
 import { useSim } from '../../hooks/useSimulation';
 import { inr, inrShort, money, num, pct } from '../../lib/format';
 import { BarRow, LineChart, SERIES } from '../charts';
+import { Icon } from '../icons';
 import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, SectionTitle, Select, Stat, Table, Tabs, TCode, td, tdR, th, thR } from '../ui';
 import { FinanceHeadlines, MARGIN_FROM } from './headlines';
@@ -109,7 +110,7 @@ function PLView() {
           <Stat label="FX & finance" value={inrShort(q.finance)} tone={q.finance < 0 ? 'bad' : undefined} sub={`of which FX ${inrShort(q.fx)}`} />
         </div>
         <Card title="Controlling notes">
-          <ul className="list-disc space-y-1.5 pl-4 text-[13px] text-muted">
+          <ul className="list-disc space-y-2 pl-4 text-[13px] text-muted">
             <li>COGS uses moving-average cost (material + absorbed labour at ₹300/h; overtime ₹480/h).</li>
             <li>Unused regular hours are not inventoried – they appear as <b>idle labour</b>.</li>
             <li>LD penalties are deducted from revenue at delivery (credit note).</li>
@@ -155,7 +156,7 @@ function BSView() {
   return (
     <div>
       <div className={cx('mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm', Math.abs(bs.diff) < 1 ? 'border-good/30 bg-good-soft text-good' : 'border-bad/30 bg-bad-soft text-bad')}>
-        <b>{Math.abs(bs.diff) < 1 ? '✓ Balanced' : '✗ Out of balance'}</b>
+        <span className="inline-flex items-center gap-1.5 font-semibold"><Icon name={Math.abs(bs.diff) < 1 ? 'check' : 'alert'} size={16} />{Math.abs(bs.diff) < 1 ? 'Balanced' : 'Out of balance'}</span>
         <span className="text-ink">
           Assets {inr(bs.totalAssets)} = Liabilities {inr(bs.totalLiabilities)} + Equity {inr(bs.totalEquity)}
         </span>
@@ -300,7 +301,7 @@ function PaymentRunCard() {
             ] as const
           ).map(([id, label, note]) => (
             <label key={id} className={cx('flex cursor-pointer gap-3 rounded-md border px-3 py-2.5', state.settings.paymentStrategy === id ? 'border-brand bg-brand-soft/60' : 'border-line hover:border-brand/40')}>
-              <input type="radio" name="f110" className="mt-1 h-4 w-4 accent-[#0e7c86]" checked={state.settings.paymentStrategy === id} disabled={state.finished} onChange={() => dispatch({ type: 'SET_PAYMENT_STRATEGY', strategy: id })} />
+              <input type="radio" name="f110" className="mt-1 h-4 w-4 accent-[var(--color-brand)]" checked={state.settings.paymentStrategy === id} disabled={state.finished} onChange={() => dispatch({ type: 'SET_PAYMENT_STRATEGY', strategy: id })} />
               <span>
                 <span className="block text-sm font-semibold">{label}</span>
                 <span className="block text-xs text-muted">{note}</span>
@@ -619,7 +620,7 @@ function GstView() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card guide="fi-gst" title="Monthly return (GSTR-3B)" subtitle="Filed automatically on the 20th for the previous month, per GSTIN">
           {p ? (
-            <div className="space-y-1.5 text-[13px]">
+            <div className="space-y-2 text-[13px]">
               <div className="flex justify-between"><span className="text-muted">Return period</span><b>{p.label}</b></div>
               {REGS.map((reg) => {
                 const r = settle(p.reg[reg].out, p.reg[reg].itc);
@@ -641,7 +642,7 @@ function GstView() {
           <p className="mt-2 text-xs text-muted">GST paid in cash this quarter: {inr(st.gstPaid)} · ITC lost to a suspended supplier GSTIN: {inr(st.itcBlocked)}</p>
         </Card>
         <Card title="Export refund of unutilised ITC (RFD-01)" subtitle="One claim per quarter, per GSTIN · credited ~45 days after filing">
-          <div className="space-y-1.5 text-[13px]">
+          <div className="space-y-2 text-[13px]">
             {REGS.map((reg, i) => (
               <div key={reg} className="flex justify-between"><span className="text-muted">{reg === 'KL' ? 'Kerala' : 'Maharashtra'} refundable now</span><b className="tabular">{inr(refundable[i])}</b></div>
             ))}
@@ -655,7 +656,7 @@ function GstView() {
           <p className="mt-2 text-xs text-muted">Refundable = credit × export share of that GSTIN's turnover this quarter (Rule 89(4), simplified).</p>
         </Card>
         <Card title="Export incentives" subtitle="Earned on every export shipment (FOB value)">
-          <div className="space-y-1.5 text-[13px]">
+          <div className="space-y-2 text-[13px]">
             <div className="flex justify-between"><span className="text-muted">Earned this quarter</span><b className="tabular">{inr(st.incentivesEarned)}</b></div>
             <div className="flex justify-between"><span className="text-muted">Duty drawback – reaching bank</span><span className="tabular">{inr(pendDbk)}</span></div>
             <div className="flex justify-between"><span className="text-muted">RoDTEP – claims in process</span><span className="tabular">{inr(pendRod)}</span></div>

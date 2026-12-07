@@ -93,7 +93,7 @@ export function GuidePanel({ onGo }: { onGo: (m: ModuleId) => void }) {
           )}
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Your team asks</span>
+              <span className="text-[12px] font-semibold text-muted">Your team asks</span>
               {hints.length > 0 && <span className="text-[12px] text-muted">questions first – clues if you need them</span>}
             </div>
             {hints.length ? (
@@ -114,7 +114,7 @@ export function GuidePanel({ onGo }: { onGo: (m: ModuleId) => void }) {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
             {CHAPTERS.map((ch, ci) => (
               <div key={ch}>
-                <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">
+                <div className="mb-2 text-[12px] font-semibold text-muted">
                   {ci + 1}. {ch}
                 </div>
                 <ol className="space-y-1">
@@ -130,7 +130,7 @@ export function GuidePanel({ onGo }: { onGo: (m: ModuleId) => void }) {
                           }}
                           className={cx('flex w-full items-start gap-2 rounded px-1.5 py-1 text-left text-[12px] hover:bg-canvas', view?.id === g.id && 'bg-brand-soft')}
                         >
-                          <span className={cx('mt-px grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-bold', doneFlags[i] ? 'bg-good-strong text-white' : i === currentIdx ? 'bg-brand text-white' : 'bg-line-soft text-muted')}>
+                          <span className={cx('mt-px grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold', doneFlags[i] ? 'bg-good-strong text-white' : i === currentIdx ? 'bg-brand text-white' : 'bg-line-soft text-muted')}>
                             {doneFlags[i] ? <Icon name="check" size={10} /> : i + 1}
                           </span>
                           <span className={cx(doneFlags[i] && 'text-muted', skipped.includes(g.id) && 'line-through')}>{g.title}</span>
@@ -169,10 +169,10 @@ function StepCard({
             {step.title}
             {done && <Badge tone={skipped ? 'neutral' : 'good'}>{skipped ? 'Skipped' : 'Done'}</Badge>}
           </h3>
-          <p className="mt-1 text-[13px] italic text-ink">“{step.why}”</p>
+          <p className="mt-1 text-[13px] text-ink">“{step.why}”</p>
         </div>
       </div>
-      <ol className="mt-3 space-y-1.5">
+      <ol className="mt-3 space-y-2">
         {step.steps.map((t, i) => (
           <li key={i} className="flex gap-2 text-[13px] leading-snug">
             <span className="tabular mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full bg-surface text-[12px] font-semibold text-brand ring-1 ring-brand/30">{i + 1}</span>
@@ -231,11 +231,11 @@ export function HintCard({ hint, onGo, compact }: { hint: CoachHint; onGo: (m: M
           </div>
           <p className="mt-0.5 text-[13px] leading-snug text-ink">{hint.ask}</p>
           {level >= 1 && (
-            <p className="mt-1.5 rounded bg-canvas px-2 py-1.5 text-[12px] leading-snug text-ink">
+            <p className="mt-2 rounded bg-canvas px-2 py-1.5 text-[12px] leading-snug text-ink">
               <b className="font-semibold">Clue:</b> {hint.clue}
             </p>
           )}
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
             {level === 0 ? (
               <button
                 onClick={() => {

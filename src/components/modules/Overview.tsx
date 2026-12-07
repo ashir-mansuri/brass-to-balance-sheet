@@ -19,10 +19,19 @@ import { AppIcon } from '../layout/ShellBar';
 import { Badge, Card, cx, Empty, Table, td, tdR, th, thR } from '../ui';
 import { CF_LABEL } from './FinanceWorkspace';
 import { yearTotals } from '../../engine/report';
-import { Bento, Chip, Pill, Spark, type Tone } from '../bento';
-import { MARGIN_FROM } from './headlines';
+import { Bento, Pill, type Tone } from '../bento';
+import { MARGIN_FROM, since } from './headlines';
 import { Count } from '../Count';
 import { keysOf } from '../../lib/ids';
+
+/** A quiet horizontal meter; the fill slides with a transform, never by animating width */
+function Meter({ share }: { share: number }) {
+  return (
+    <div className="mt-1 h-2 overflow-hidden rounded-full bg-subtle ring-1 ring-inset ring-line">
+      <div className="h-full origin-left rounded-full bg-muted transition-transform duration-500 ease-out" style={{ transform: `scaleX(${Math.max(0, Math.min(1, share))})` }} />
+    </div>
+  );
+}
 
 /** Released work per plant as a plain bar: five days of work fills it */
 function LoadBar({ label, days, sub }: { label: string; days: number; sub: string }) {
@@ -31,12 +40,10 @@ function LoadBar({ label, days, sub }: { label: string; days: number; sub: strin
   return (
     <div>
       <div className="flex items-baseline justify-between text-[13px]">
-        <span className="font-bold text-ink">{label}</span>
+        <span className="font-semibold text-ink">{label}</span>
         <span className="tabular text-ink-2">{days.toFixed(1)} days of work</span>
       </div>
-      <div className="mt-1 h-2 overflow-hidden rounded-full bg-subtle ring-1 ring-inset ring-line">
-        <div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${share * 100}%` }} />
-      </div>
+      <Meter share={share} />
       <div className="mt-0.5 text-[12px] text-muted">{sub}</div>
     </div>
   );
@@ -63,7 +70,7 @@ function HomeSection({ title, count, guide, children, right }: { title: string; 
   return (
     <section data-guide={guide} className="mt-7 first:mt-2">
       <div className="mb-3 flex items-baseline gap-3 px-1">
-        <h2 className="text-[18px] font-bold text-ink">
+        <h2 className="text-[18px] font-semibold text-ink">
           {title}
           {count !== undefined && <span className="tabular font-normal text-muted"> ({count})</span>}
         </h2>
@@ -79,13 +86,13 @@ interface TileInfo { value: string; unit?: string; tone?: 'bad' | 'warn' }
 /** Launch tile: title, subtitle, icon, an optional live number and the transaction code */
 function AppTile({ app, info, onOpen }: { app: AppDef; info?: TileInfo; onOpen: () => void }) {
   return (
-    <button onClick={onOpen} className="flex min-h-[9.5rem] flex-col rounded-2xl bg-surface p-3.5 text-left shadow-card transition-shadow hover:shadow-lift sm:h-[11rem] sm:p-4">
-      <span className="line-clamp-2 shrink-0 text-[14px] font-bold leading-snug text-ink">{app.title}</span>
+    <button onClick={onOpen} className="flex min-h-[9.5rem] flex-col rounded-2xl bg-surface p-4 text-left shadow-card transition-shadow hover:shadow-lift sm:h-[11rem] sm:p-4">
+      <span className="line-clamp-2 shrink-0 text-[14px] font-semibold leading-snug text-ink">{app.title}</span>
       <span className="mt-0.5 line-clamp-2 shrink-0 text-[13px] leading-snug text-muted">{app.subtitle}</span>
       <span className="mt-auto flex items-end justify-between gap-2 pt-2">
         <AppIcon app={app} size={34} />
         {info && (
-          <span className={cx('tabular text-[28px] font-light leading-none', info.tone === 'bad' ? 'text-bad' : info.tone === 'warn' ? 'text-warn' : 'text-ink')}>
+          <span className={cx('tabular whitespace-nowrap text-[24px] font-light leading-none', info.tone === 'bad' ? 'text-bad' : info.tone === 'warn' ? 'text-warn' : 'text-ink')}>
             {info.value}
             {info.unit && <span className="ml-1 text-[12px] font-normal text-muted">{info.unit}</span>}
           </span>
@@ -130,8 +137,6 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
   const plq = plQTD(state);
   const earlyMargin = !yr && plq.netRevenue < MARGIN_FROM;
   const st = yr ?? state.stats;
-  const hour = new Date().getHours();
-  const first = state.student.name.trim().split(/\s+/)[0];
 
   const stages = [
     { v: state.balances.RM, l: 'raw materials' },
@@ -162,7 +167,7 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
     'sd-requests': count(state.offers.filter((o) => o.status === 'pending').length, 'new', 'warn'),
     'sd-credit': count(openSO.filter((o) => o.creditBlock).length, 'blocked', 'bad'),
     'fi-aging': count(Object.keys(state.vendorHold).length, 'on hold', 'bad'),
-    'fx-desk': { value: state.fx.EUR.toFixed(1), unit: '₹/€' },
+    'fx-desk': { value: String(Math.round(eur.hedgeRatio * 100)), unit: '% hedged', tone: eur.hedgeRatio < 0.2 ? 'warn' : undefined },
   };
 
   const apps = allApps ? APPS : FREQUENT.flatMap((id) => APPS.filter((a) => a.id === id));
@@ -171,20 +176,9 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
   return (
     <div>
       <ModuleHint module="overview" />
-
-      <div className="px-1 pt-1">
-        <h1 className="text-[24px] font-bold leading-tight text-ink">
-          {hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}
-          {first ? `, ${first}` : ''}
-        </h1>
-        <p className="mt-1 text-[14px] text-ink-2">
-          {state.finished ? 'The year is closed. Your final figures are below.' : al.length ? `${al.length} thing${al.length === 1 ? ' needs' : 's need'} your attention today.` : 'Nothing urgent today – a good moment to plan ahead.'}
-        </p>
-      </div>
-
-      <HomeSection title="To-Dos" count={al.length} guide="inbox">
+      <HomeSection title="To-dos" count={al.length} guide="inbox">
         {al.length === 0 ? (
-          <div className="rounded-2xl bg-surface px-4 py-6 text-center text-[14px] text-muted shadow-card">All clear – nothing urgent today.</div>
+          <div className="rounded-card bg-surface px-4 py-6 text-center text-[14px] text-muted shadow-card">All clear – nothing urgent today.</div>
         ) : (
           <>
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -196,17 +190,17 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
 
                       if (a.tab || a.target) requestNav({ module: a.module, tab: a.tab, target: a.target });
                     }}
-                    className="flex h-full min-h-[8.5rem] w-full flex-col rounded-2xl bg-surface p-4 text-left shadow-card transition-shadow hover:shadow-lift"
+                    className="flex h-full min-h-[8.5rem] w-full flex-col rounded-card bg-surface p-4 text-left shadow-card transition-shadow hover:shadow-lift"
                   >
                     <span className="flex w-full items-center gap-2">
-                      <Chip module={a.module} icon={MOD_ICON[a.module]} size={28} />
+                      <Icon name={MOD_ICON[a.module]} size={16} className="text-muted" />
                       <span className="text-[13px] text-ink-2">{MOD_NAME[a.module]}</span>
-                      <span className={cx('ml-auto inline-flex items-center gap-1 text-[13px] font-bold', SEV_TONE[a.severity])}>
+                      <span className={cx('ml-auto inline-flex items-center gap-1 text-[13px] font-semibold', SEV_TONE[a.severity])}>
                         <Icon name={SEV_ICON[a.severity]} size={14} /> {SEV_TEXT[a.severity]}
                       </span>
                     </span>
-                    <span className="mt-2.5 line-clamp-3 text-[14px] font-bold leading-snug text-ink">{a.text}</span>
-                    <span className="mt-auto inline-flex items-center gap-1 pt-3 text-[14px] font-bold text-brand-ink">
+                    <span className="mt-3 line-clamp-3 text-[14px] font-medium leading-snug text-ink">{a.text.replace(/\.$/, '')}</span>
+                    <span className="mt-auto inline-flex items-center gap-1 pt-3 text-[14px] font-semibold text-brand-ink">
                       {a.action ?? 'Review'} <Icon name="arrowRight" size={13} />
                     </span>
                   </button>
@@ -214,7 +208,7 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
               ))}
             </ul>
             {al.length > 8 && (
-              <button onClick={() => setAllTodos(!allTodos)} className="mt-2 px-1 text-[14px] font-bold text-brand-ink hover:underline">
+              <button onClick={() => setAllTodos(!allTodos)} className="mt-2 px-1 text-[14px] font-semibold text-brand-ink hover:underline">
                 {allTodos ? 'Show fewer' : `Show all ${al.length}`}
               </button>
             )}
@@ -228,11 +222,10 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
           <section data-guide="cash-chart" className="col-span-12 flex flex-col rounded-card bg-surface p-4 shadow-card sm:p-5 xl:col-span-8 xl:row-span-2">
             <button onClick={() => setIns('cash')} className="group w-full text-left">
               <div className="flex items-center gap-2">
-                <Chip module="fico" icon="coins" size={28} />
-                <span className="text-[15px] font-bold text-ink">Cash Balance</span>
-                <span className="ml-auto text-[14px] font-bold text-brand-ink group-hover:underline">Details</span>
+                <span className="text-[15px] font-semibold text-ink">Cash balance</span>
+                <span className="ml-auto text-[14px] font-semibold text-brand-ink group-hover:underline">Details</span>
               </div>
-              <div className="mt-0.5 pl-9 text-[13px] text-muted">Bank balance; below ₹0 you are borrowing on cash credit</div>
+              <div className="mt-0.5 text-[13px] text-muted">Bank balance; below ₹0 you are borrowing on cash credit</div>
               <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3">
                 <div className="flex items-end gap-3">
                   <div className={cx('tabular text-[40px] font-light leading-none', k.cash < 0 ? 'text-bad' : 'text-ink')}><Count value={k.cash} format={inrShort} /></div>
@@ -241,11 +234,11 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
                 <div className="ml-auto flex gap-6 text-right">
                   <div>
                     <div className="text-[12px] text-muted">Change {yr ? 'this year' : 'this quarter'}</div>
-                    <div className={cx('tabular text-[15px] font-bold', k.cashDelta < 0 ? 'text-bad' : 'text-good')}>{signedShort(k.cashDelta)}</div>
+                    <div className={cx('tabular text-[15px] font-semibold', k.cashDelta < 0 ? 'text-bad' : 'text-good')}>{signedShort(k.cashDelta)}</div>
                   </div>
                   <div>
                     <div className="text-[12px] text-muted">Bank limit</div>
-                    <div className="tabular text-[15px] font-bold text-ink">{inrShort(limit)}</div>
+                    <div className="tabular text-[15px] font-semibold text-ink">{inrShort(limit)}</div>
                   </div>
                 </div>
               </div>
@@ -274,15 +267,14 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
           {/* Board score: comparison bars instead of rings */}
           <button onClick={() => setIns('score')} className="group col-span-12 flex flex-col rounded-card bg-surface p-4 text-left shadow-card transition-shadow hover:shadow-lift sm:col-span-6 xl:col-span-4">
             <div className="flex w-full items-center gap-2">
-              <Chip module="overview" icon="flag" size={28} />
-              <span className="text-[15px] font-bold text-ink">{yr ? 'Final Board Score' : 'Board Score'}</span>
+              <span className="text-[15px] font-semibold text-ink">{yr ? 'Final board score' : 'Board score'}</span>
             </div>
             <div className="tabular mt-3 flex items-baseline gap-2">
               {sc.started ? (
                 <>
                   <span className="text-[40px] font-light leading-none text-ink"><Count value={sc.score} format={(n) => String(Math.round(n))} /></span>
                   <span className="text-[14px] text-muted">of 100</span>
-                  <span className={cx('ml-auto text-[15px] font-bold', sc.score >= 65 ? 'text-good' : sc.score >= 50 ? 'text-warn' : 'text-bad')}>Grade {sc.grade}</span>
+                  <span className={cx('ml-auto text-[15px] font-semibold', sc.score >= 65 ? 'text-good' : sc.score >= 50 ? 'text-warn' : 'text-bad')}>Grade {sc.grade}</span>
                 </>
               ) : (
                 <span className="text-[15px] text-muted">Starts on day 1</span>
@@ -293,13 +285,11 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
                 <div key={b.l}>
                   <div className="flex items-baseline justify-between text-[13px]">
                     <span className="text-ink-2">{b.l}</span>
-                    <span className="tabular font-bold text-ink">
+                    <span className="tabular font-semibold text-ink">
                       {sc.started ? b.v : '–'} <span className="font-normal text-muted">/ {b.max}</span>
                     </span>
                   </div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-subtle ring-1 ring-inset ring-line">
-                    <div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${sc.started ? (b.v / b.max) * 100 : 0}%` }} />
-                  </div>
+                  <Meter share={sc.started ? b.v / b.max : 0} />
                 </div>
               ))}
             </div>
@@ -308,8 +298,7 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
           {/* Factory load */}
           <button onClick={() => setIns('factory')} className="group col-span-12 flex flex-col rounded-card bg-surface p-4 text-left shadow-card transition-shadow hover:shadow-lift sm:col-span-6 xl:col-span-4">
             <div className="flex w-full items-center gap-2">
-              <Chip module="pp" icon="factory" size={28} />
-              <span className="text-[15px] font-bold text-ink">Factory Load</span>
+              <span className="text-[15px] font-semibold text-ink">Factory load</span>
               <span className="tabular ml-auto text-[24px] font-light text-ink">{Math.round(busy * 100)} %</span>
             </div>
             <div className="mt-3 w-full space-y-2.5">
@@ -321,27 +310,48 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
             </div>
             {idleFactory && <p className="mt-3 rounded-lg bg-coral-soft px-3 py-2 text-[13px] leading-snug text-coral-ink ring-1 ring-inset ring-coral/30">{state.prodOrders.length ? 'Both plants have run out of released work and are still paying wages. Release production orders in Production.' : 'No production orders released yet. Plants are idle but still paying wages.'}</p>}
           </button>
-        {/* One hero number per card */}
-          <Bento className="col-span-6 md:col-span-4 xl:col-span-3" module="fico" icon="scale" title="Working Capital" hero={<Count value={wc} format={inrShort} />} pill={<Pill>Current ratio {cl > 0 ? (ca / cl).toFixed(1) : '—'}×</Pill>} onClick={() => setIns('wc')} />
-          <Bento className="col-span-6 md:col-span-4 xl:col-span-3" module="mm" icon="box" title="Inventory" hero={<Count value={k.inventory} format={inrShort} />} visual={hist.length > 1 ? <Spark values={hist.map((h) => h.inv)} color="#b7862a" /> : undefined} pill={<Pill>{k.inventory > 0 ? `${pct(stages[0].v / k.inventory, 0)} ${stages[0].l}` : 'No stock'}</Pill>} onClick={() => setIns('inv')} />
-          <Bento className="col-span-6 md:col-span-4 xl:col-span-3" module="sd" icon="truck" title={yr ? 'On-time Delivery · year' : 'On-time Delivery'} hero={k.otif === null ? 'No deliveries yet' : <Count value={k.otif * 100} format={(n) => `${Math.round(n)} %`} />} heroQuiet={k.otif === null} caption={k.otif === null ? 'Shows the share of orders delivered on time and in full' : `${num(st.ordersOTIF)} of ${num(st.ordersClosed)} delivered orders arrived on time and in full`} pill={late ? <Pill tone="bad">{late} open order{late === 1 ? '' : 's'} already late</Pill> : <Pill tone={otifTone}>{k.otif === null ? 'Nothing late so far' : otifTone === 'good' ? 'Healthy' : otifTone === 'warn' ? 'Watch' : 'At risk'}</Pill>} onClick={() => setIns('otif')} />
-          <Bento className="col-span-6 md:col-span-4 xl:col-span-3" module="fico" icon="receipt" title={gst >= 0 ? 'Net GST Payable' : 'Net GST Credit'} hero={<Count value={Math.abs(gst)} format={inrShort} />} pill={<Pill>{gst >= 0 ? 'Filed on the 20th' : 'Input credit carried'}</Pill>} onClick={() => setIns('gst')} />
-          <Bento className="col-span-6 md:col-span-4 xl:col-span-3" module="fico" icon="chart" title={earlyMargin ? 'Operating Profit so far' : yr ? 'Operating Margin · year' : 'Operating Margin'} hero={earlyMargin ? <Count value={plq.ebit} format={signedShort} /> : pct(k.opMargin ?? 0)} heroTone={earlyMargin ? undefined : (k.opMargin ?? 0) < 0 ? 'bad' : undefined} caption={earlyMargin ? `Too early for a margin – it appears once sales pass ${inrShort(MARGIN_FROM)} (now ${inrShort(plq.netRevenue)})` : undefined} pill={earlyMargin ? <Pill>Board target: 18 % margin</Pill> : <Pill tone={marginTone}>Board target 18 %</Pill>} onClick={() => setIns('margin')} />
-          <Bento className="col-span-6 md:col-span-4 xl:col-span-3" module="sd" icon="globe" title="Open Orders" hero={<Count value={openSO.length} format={(n) => num(Math.round(n))} />} pill={openSO.length === 0 ? <Pill>No orders yet</Pill> : <Pill tone={late ? 'bad' : 'good'}>{late ? `${late} late` : 'All on time'}</Pill>} onClick={() => setIns('orders')} />
-          <Bento className="col-span-6 md:col-span-4 xl:col-span-3" module="mm" icon="cart" title="Parts Running Low" hero={num(low)} caption="parts with under 7 days of stock" pill={<Pill tone={low ? 'warn' : 'good'}>{openPOs} purchase order{openPOs === 1 ? '' : 's'} open</Pill>} onClick={() => setIns('materials')} />
-          <Bento className="col-span-6 md:col-span-4 xl:col-span-3" module="fx" icon="chart" title="EUR / INR" hero={state.fx.EUR.toFixed(2)} caption={`Open euro exposure ${inrShort(Math.abs(eur.netINR))}`} visual={state.history.length > 1 ? <Spark values={state.history.slice(-60).map((h) => h.eur)} color="#2f6fb0" /> : undefined} pill={<Pill tone={eur.hedgeRatio < 0.2 ? 'warn' : 'good'}>{pct(eur.hedgeRatio, 0)} hedged</Pill>} onClick={() => setIns('fx')} />
+          {/* the four figures the board reads first */}
+          <Bento className="col-span-6 lg:col-span-3" title="Working capital" hero={<Count value={wc} format={inrShort} />} pill={<Pill>Current ratio {cl > 0 ? (ca / cl).toFixed(1) : '—'}×</Pill>} onClick={() => setIns('wc')} />
+          <Bento className="col-span-6 lg:col-span-3" title="Inventory" hero={<Count value={k.inventory} format={inrShort} />} pill={<Pill>{k.inventory > 0 ? `${pct(stages[0].v / k.inventory, 0)} ${stages[0].l}` : 'No stock'}</Pill>} onClick={() => setIns('inv')} />
+          <Bento className="col-span-6 lg:col-span-3" title={yr ? 'On-time delivery · year' : 'On-time delivery'} hero={k.otif === null ? 'No deliveries yet' : <Count value={k.otif * 100} format={(n) => `${Math.round(n)} %`} />} heroQuiet={k.otif === null} caption={k.otif === null ? 'Shows the share of orders delivered on time and in full' : `${num(st.ordersOTIF)} of ${num(st.ordersClosed)} delivered orders on time and in full`} pill={late ? <Pill tone="bad">{late} open order{late === 1 ? '' : 's'} already late</Pill> : <Pill tone={otifTone}>{k.otif === null ? 'Nothing late so far' : otifTone === 'good' ? 'Healthy' : otifTone === 'warn' ? 'Watch' : 'At risk'}</Pill>} onClick={() => setIns('otif')} />
+          <Bento className="col-span-6 lg:col-span-3" title={earlyMargin ? 'Operating profit so far' : yr ? 'Operating margin · year' : 'Operating margin'} hero={earlyMargin ? <Count value={plq.ebit} format={signedShort} /> : pct(k.opMargin ?? 0)} heroTone={earlyMargin ? undefined : (k.opMargin ?? 0) < 0 ? 'bad' : undefined} caption={earlyMargin ? `Too early for a margin – it appears once sales pass ${inrShort(MARGIN_FROM)} (now ${inrShort(plq.netRevenue)})` : undefined} pill={earlyMargin ? <Pill>Board target 18 % margin</Pill> : <Pill tone={marginTone}>Board target 18 %</Pill>} onClick={() => setIns('margin')} />
 
-          <Card className="col-span-12" title="Customer demand vs shipments" subtitle="Units per day, 7-day average – a widening gap means a growing backlog">
+          <Card className="col-span-12 lg:col-span-8" title="Customer demand vs shipments" subtitle="Units per day, 7-day average – a widening gap means a growing backlog">
             <LineChart
               series={[
-                { name: 'Ordered', color: SERIES[0], values: rolling(state.history.map((h) => h.demand), 7).slice(-hist60.length) },
-                { name: 'Shipped', color: SERIES[1], values: rolling(state.history.map((h) => h.shipped), 7).slice(-hist60.length) },
+                { name: 'Ordered', color: '#8396a8', values: rolling(state.history.map((h) => h.demand), 7).slice(-hist60.length) },
+                { name: 'Shipped', color: SERIES[0], values: rolling(state.history.map((h) => h.shipped), 7).slice(-hist60.length) },
               ]}
               x={hist60.map((h) => h.day)}
               xFormat={dateLabel}
               format={(n) => num(n)}
+              height={180}
               domain={[0, 50]}
             />
+          </Card>
+
+          {/* the rest as a short list: different in kind from the cards and the chart */}
+          <Card className="col-span-12 lg:col-span-4" title="More key figures" bodyClass="p-0">
+            <ul>
+              {(
+                [
+                  ['gst', gst >= 0 ? 'Net GST payable' : 'Net GST credit', inrShort(Math.abs(gst)), <Pill>{gst >= 0 ? 'Filed on the 20th' : 'Input credit carried forward'}</Pill>],
+                  ['orders', 'Open sales orders', num(openSO.length), openSO.length === 0 ? <Pill>No orders yet</Pill> : <Pill tone={late ? 'bad' : 'good'}>{late ? `${late} late` : 'All on time'}</Pill>],
+                  ['materials', 'Parts under 7 days of stock', num(low), <Pill tone={low ? 'warn' : 'good'}>{openPOs} purchase order{openPOs === 1 ? '' : 's'} open</Pill>],
+                  ['fx', 'EUR / INR', state.fx.EUR.toFixed(2), <Pill tone={eur.hedgeRatio < 0.2 ? 'warn' : 'good'}>{since(state.fx.EUR, state.history[0]?.eur)} · {pct(eur.hedgeRatio, 0)} hedged</Pill>],
+                ] as const
+              ).map(([id, label, value, status]) => (
+                <li key={id} className="border-t border-line first:border-t-0">
+                  <button onClick={() => setIns(id)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-subtle">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] text-ink-2">{label}</span>
+                      <span className="mt-1 block">{status}</span>
+                    </span>
+                    <span className="tabular text-[22px] font-light text-ink">{value}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </Card>
         </div>
       </HomeSection>
@@ -350,7 +360,7 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
         title="Apps"
         count={allApps ? APPS.length : undefined}
         right={
-          <button onClick={() => setAllApps(!allApps)} className="text-[14px] font-bold text-brand-ink hover:underline">
+          <button onClick={() => setAllApps(!allApps)} className="text-[14px] font-semibold text-brand-ink hover:underline">
             {allApps ? 'Show frequently used' : `All apps (${APPS.length})`}
           </button>
         }
@@ -363,7 +373,7 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
         <p className="mt-2 px-1 text-[12px] text-muted">Tip: search any app by name or transaction code in the bar at the top.</p>
       </HomeSection>
 
-      <HomeSection title="News and Market">
+      <HomeSection title="News and market">
         <div className="grid grid-cols-12 gap-3 sm:gap-4">
           <Card guide="market" className="col-span-12 lg:col-span-6" title="Active disruptions & market" subtitle="Effects stay until their end day">
             {state.effects.length === 0 ? (
@@ -387,7 +397,7 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
       </HomeSection>
 
       {state.quarters.length > 0 && (
-        <HomeSection title="Quarter Results">
+        <HomeSection title="Quarter results">
           <Card bodyClass="p-0">
             <Table className="rounded-none border-0">
               <thead>
@@ -461,7 +471,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
       const cats = keysOf(CF_LABEL);
 
       return (
-        <Sheet title="Cash & bank limit" subtitle={`${inrShort(k.cash)} today · ${signedShort(k.cashDelta)} this quarter`} icon="coins" module="fico" onClose={onClose} footer={open('fico', 'cash', 'fi-credit', 'Open cash flow')}>
+        <Sheet title="Cash & bank limit" subtitle={`${inrShort(k.cash)} today · ${signedShort(k.cashDelta)} this quarter`} icon="coins" onClose={onClose} footer={open('fico', 'cash', 'fi-credit', 'Open cash flow')}>
           <Section title="Position today">
             <Row label="Cash & bank (INR)" value={inr(Math.max(0, b.CASH))} />
             <Row label="Cash credit in use" value={inr(Math.max(0, -b.CASH))} tone={b.CASH < 0 ? 'warn' : undefined} />
@@ -493,7 +503,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
       const st = state.stats;
 
       return (
-        <Sheet title="Board score this quarter" subtitle="The same rules the board uses at the quarter-end debrief" icon="flag" module="overview" onClose={onClose} footer={open('log', undefined, undefined, 'See past debriefs in the Decision log')}>
+        <Sheet title="Board score this quarter" subtitle="The same rules the board uses at the quarter-end debrief" icon="flag" onClose={onClose} footer={open('log', undefined, undefined, 'See past debriefs in the Decision log')}>
           <Section title={`Score so far: ${sc.started ? `${sc.score} / 100 · grade ${sc.grade}` : 'starts on day 1'}`} note="Grades: A ≥ 80 · B ≥ 65 · C ≥ 50 · D ≥ 35.">
             <Row label="Profit (35)" sub={`Operating margin ${pct(sc.opMargin)} – full marks at 18 %`} value={`${sc.parts.profit} / 35`} strong />
             <Row label="Service (30)" sub={`On time ${sc.otif === null ? '—' : pct(sc.otif, 0)} – scored from 70 % to 98 %`} value={`${sc.parts.service} / 30`} strong />
@@ -511,7 +521,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
       const clT = bs.liabilities.reduce((a, l) => a + l.value, 0);
 
       return (
-        <Sheet title="Working capital" subtitle={`${inrShort(caT - clT)} = current assets − current liabilities`} icon="scale" module="fico" onClose={onClose} footer={open('fico', 'bs', undefined, 'Open the balance sheet')}>
+        <Sheet title="Working capital" subtitle={`${inrShort(caT - clT)} = current assets − current liabilities`} icon="scale" onClose={onClose} footer={open('fico', 'bs', undefined, 'Open the balance sheet')}>
           <Section title="Current assets">
             {ca.filter((l) => Math.abs(l.value) >= 1).map((l) => <Row key={l.label} label={l.label} value={inr(l.value)} indent={l.indent} />)}
             <Row label="Total" value={inr(caT)} strong />
@@ -528,7 +538,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
       const plan = mrp(state);
 
       return (
-        <Sheet title="Inventory" subtitle={`${inrShort(k.inventory)} at moving-average cost`} icon="box" module="mm" onClose={onClose} footer={open('mm', 'stock', 'mm-stock', 'Open stock & reorder points')}>
+        <Sheet title="Inventory" subtitle={`${inrShort(k.inventory)} at moving-average cost`} icon="box" onClose={onClose} footer={open('mm', 'stock', 'mm-stock', 'Open stock & reorder points')}>
           <Section title="Value by stage">
             <Row label="Raw materials (RM)" value={inr(b.RM)} />
             <Row label="Work in process (WIP)" value={inr(b.WIP)} />
@@ -553,7 +563,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
       const cv = creditView(state);
 
       return (
-        <Sheet title="On-time delivery" subtitle="OTIF = orders delivered on time and in full" icon="truck" module="sd" onClose={onClose} footer={open('sd', 'orders', 'sd-orders', 'Open sales orders')}>
+        <Sheet title="On-time delivery" subtitle="OTIF = orders delivered on time and in full" icon="truck" onClose={onClose} footer={open('sd', 'orders', 'sd-orders', 'Open sales orders')}>
           <Section title="This quarter">
             <Row label="Orders closed" value={num(st.ordersClosed)} />
             <Row label="Delivered on time and in full" value={num(st.ordersOTIF)} />
@@ -577,7 +587,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
 
     case 'gst': {
       return (
-        <Sheet title="GST position" subtitle="Each state registration (GSTIN) has its own ledgers; GSTR-3B is filed on the 20th" icon="receipt" module="fico" onClose={onClose} footer={open('fico', 'gst', 'fi-gst', 'Open GST & export incentives')}>
+        <Sheet title="GST position" subtitle="Each state registration (GSTIN) has its own ledgers; GSTR-3B is filed on the 20th" icon="receipt" onClose={onClose} footer={open('fico', 'gst', 'fi-gst', 'Open GST & export incentives')}>
           {REGS.map((reg) => {
             const L = state.gst.reg[reg];
             const sim = settle(L.out, L.itc);
@@ -596,7 +606,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
       const pl = plQTD(state);
 
       return (
-        <Sheet title="Operating margin" subtitle={`EBIT ${inrShort(pl.ebit)} on net revenue ${inrShort(pl.netRevenue)} this quarter`} icon="chart" module="fico" onClose={onClose} footer={open('fico', 'pl', 'fi-pl', 'Open profit & loss')}>
+        <Sheet title="Operating margin" subtitle={`EBIT ${inrShort(pl.ebit)} on net revenue ${inrShort(pl.netRevenue)} this quarter`} icon="chart" onClose={onClose} footer={open('fico', 'pl', 'fi-pl', 'Open profit & loss')}>
           <Section title="Profit and loss, quarter to date">
             {pl.lines.filter((l) => Math.abs(l.value) >= 1 || l.level === 0).map((l) => (
               <Row key={l.key} label={l.label} value={inr(l.value)} strong={l.level === 0} indent={l.level === 2} tone={l.value < 0 && l.level === 0 ? 'bad' : undefined} />
@@ -608,7 +618,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
 
     case 'factory': {
       return (
-        <Sheet title="Factory load" subtitle="Released production work queued at each plant" icon="factory" module="pp" onClose={onClose} footer={open('pp', 'prod', 'pp-capacity', 'Open production orders')}>
+        <Sheet title="Factory load" subtitle="Released production work queued at each plant" icon="factory" onClose={onClose} footer={open('pp', 'prod', 'pp-capacity', 'Open production orders')}>
           {HUB_IDS.map((h) => {
             const c = capacityView(state, h);
             const orders = state.prodOrders.filter((o) => o.hub === h && o.status !== 'done');
@@ -630,7 +640,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
 
     case 'orders': {
       return (
-        <Sheet title="Open sales orders" subtitle="Orders ship automatically when stock is available" icon="globe" module="sd" onClose={onClose} footer={open('sd', 'orders', 'sd-orders', 'Open sales orders')}>
+        <Sheet title="Open sales orders" subtitle="Orders ship automatically when stock is available" icon="globe" onClose={onClose} footer={open('sd', 'orders', 'sd-orders', 'Open sales orders')}>
           <Section title="By customer">
             <MiniTable
               head={['Customer', 'Orders', 'Late', 'Units to ship', 'Value']}
@@ -656,7 +666,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
       const plan = mrp(state);
 
       return (
-        <Sheet title="Parts and purchase orders" subtitle="Stock on hand against daily use, with what is already on order" icon="cart" module="mm" onClose={onClose} footer={open('mm', 'stock', 'mm-stock', 'Open stock & reorder points')}>
+        <Sheet title="Parts and purchase orders" subtitle="Stock on hand against daily use, with what is already on order" icon="cart" onClose={onClose} footer={open('mm', 'stock', 'mm-stock', 'Open stock & reorder points')}>
           <Section title="Cover" note="Domestic suppliers deliver in 4–6 days; imports take 20–34 days.">
             <MiniTable head={['Part', 'On hand', 'On order', 'Use / day', 'Days on hand']} rows={plan.materials.map((x) => [MATERIALS[x.material].name, num(x.stock), num(x.ordered), num(x.usagePerDay), x.coverOnHand >= 99 ? '99+' : x.coverOnHand.toFixed(1)])} />
           </Section>
@@ -674,7 +684,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
       const ex = ((['EUR', 'USD'] satisfies FxCurrency[])).map((c) => fxExposure(state, c));
 
       return (
-        <Sheet title="Currency exposure" subtitle={`EUR/INR ${state.fx.EUR.toFixed(2)} · USD/INR ${state.fx.USD.toFixed(2)}`} icon="chart" module="fx" onClose={onClose} footer={open('fx', undefined, 'fi-forward', 'Open Treasury & FX')}>
+        <Sheet title="Currency exposure" subtitle={`EUR/INR ${state.fx.EUR.toFixed(2)} · USD/INR ${state.fx.USD.toFixed(2)}`} icon="chart" onClose={onClose} footer={open('fx', undefined, 'fi-forward', 'Open Treasury & FX')}>
           <Section title="Open exposure" note="Positive net = you will receive foreign currency; a stronger rupee would cost you money. Forwards fix the rate for part of it.">
             <MiniTable
               head={['', 'EUR', 'USD']}
@@ -714,7 +724,7 @@ function MarketPanel() {
 
   return (
     <div className="mt-3 overflow-hidden rounded-xl border border-line">
-      <div className="flex items-center justify-between border-b border-line bg-subtle px-3 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">
+      <div className="flex items-center justify-between border-b border-line bg-subtle px-3 py-1.5 text-[12px] font-semibold text-muted">
         <span>Market today</span>
         <span className={hist ? 'text-warn' : ''}>{marketLabel(state.marketMode)}</span>
       </div>

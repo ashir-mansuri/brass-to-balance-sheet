@@ -7,7 +7,6 @@ import { useSim } from '../../hooks/useSimulation';
 import { setPrefs, usePrefs, type Appearance } from '../../hooks/usePrefs';
 import { APPS, searchApps, type AppDef } from '../../data/apps';
 import { Icon } from '../icons';
-import { MODULE_COLOR, MODULE_SOFT } from '../theme';
 import { cx, Toggle } from '../ui';
 import { clearNotes, dismissNote, NOTE_ICON, NOTE_TONE, useNotes, type Note } from './Notifications';
 
@@ -54,7 +53,7 @@ function ShellBtn({ icon, label, onClick, count, urgent, guide, expanded, childr
     >
       {children ?? (icon && <Icon name={icon} size={19} />)}
       {!!count && (
-        <span className={cx('tabular absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold text-white ring-2 ring-surface', urgent ? 'bg-bad' : 'bg-brand')}>
+        <span className={cx('tabular absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-semibold text-white ring-2 ring-surface', urgent ? 'bg-bad' : 'bg-brand')}>
           {count}
         </span>
       )}
@@ -83,10 +82,10 @@ export function ShellBar({ onMyHome, onStartScreen, onReset, onReport, onStudent
             <BrandMark size={30} />
           </button>
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-[15px] font-bold text-ink">Malabar Precision</div>
+            <div className="truncate text-[15px] font-semibold text-ink">Malabar Precision</div>
             <div className="hidden truncate text-[12px] text-muted sm:block">
               {state.day ? longDate(state.day) : 'Wed 31 Mar 2027 · opening'} · Q{q}, day {dayInQuarter(state.day)} of {quarterLength(q)}
-              {state.marketMode === 'HISTORY' && <span className="ml-2 rounded-[0.25rem] bg-brass-soft px-1.5 py-px text-[11px] font-bold text-brass-ink">Real market FY 2025-26</span>}
+              {state.marketMode === 'HISTORY' && <span className="ml-2 rounded-[0.25rem] bg-brass-soft px-1.5 py-px text-[11px] font-semibold text-brass-ink">Real market FY 2025-26</span>}
             </div>
           </div>
         </div>
@@ -135,7 +134,7 @@ function AppSearch({ onOpen, mobileOpen, setMobileOpen }: { onOpen: (a: AppDef) 
 
   return (
     <div ref={ref} className={cx('relative mx-auto w-full max-w-[30rem] flex-1', mobileOpen ? 'flex' : 'hidden sm:flex')}>
-      <div className="flex h-9 w-full items-center gap-2 rounded-full bg-subtle px-3.5 ring-1 ring-inset ring-line focus-within:bg-surface focus-within:ring-2 focus-within:ring-brand">
+      <div className="flex h-9 w-full items-center gap-2 rounded-full bg-subtle px-4 ring-1 ring-inset ring-line focus-within:bg-surface focus-within:ring-2 focus-within:ring-brand">
         <Icon name="search" size={16} className="shrink-0 text-muted" />
         <input
           ref={input}
@@ -186,7 +185,7 @@ function AppSearch({ onOpen, mobileOpen, setMobileOpen }: { onOpen: (a: AppDef) 
             >
               <AppIcon app={a} size={32} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-bold text-ink">{a.title}</span>
+                <span className="block truncate text-[14px] font-semibold text-ink">{a.title}</span>
                 <span className="block truncate text-[12px] text-muted">{a.subtitle}</span>
               </span>
               {a.tcode && <span className="shrink-0 rounded-[0.25rem] px-1.5 py-px font-mono text-[12px] text-ink-2 ring-1 ring-inset ring-line-strong">{a.tcode}</span>}
@@ -201,7 +200,7 @@ function AppSearch({ onOpen, mobileOpen, setMobileOpen }: { onOpen: (a: AppDef) 
 
 export function AppIcon({ app, size = 40 }: { app: AppDef; size?: number }) {
   return (
-    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: Math.max(6, size * 0.25), background: MODULE_SOFT[app.module], color: MODULE_COLOR[app.module] }} aria-hidden="true">
+    <span className="grid shrink-0 place-items-center bg-subtle text-ink-2 ring-1 ring-inset ring-line" style={{ width: size, height: size, borderRadius: Math.max(6, size * 0.25) }} aria-hidden="true">
       <Icon name={app.icon} size={Math.round(size * 0.5)} />
     </span>
   );
@@ -220,9 +219,9 @@ function Bell({ onAct }: { onAct: (n: Note) => void }) {
       {open && (
         <div className={cx(MENU, 'w-[min(24rem,calc(100vw-1rem))] max-sm:-right-24')} role="dialog" aria-label="Notification list">
           <div className="flex items-center justify-between px-4 pb-2 pt-1">
-            <span className="text-[15px] font-bold text-ink">Notifications</span>
+            <span className="text-[15px] font-semibold text-ink">Notifications</span>
             {notes.length > 0 && (
-              <button onClick={clearNotes} className="text-[14px] font-bold text-brand-ink hover:underline">
+              <button onClick={clearNotes} className="text-[14px] font-semibold text-brand-ink hover:underline">
                 Clear all
               </button>
             )}
@@ -234,13 +233,13 @@ function Bell({ onAct }: { onAct: (n: Note) => void }) {
                 <Icon name={NOTE_ICON[n.severity]} size={16} className={cx('mt-0.5 shrink-0', NOTE_TONE[n.severity])} />
                 <div className="min-w-0 flex-1">
                   <div className="text-[12px] text-muted">{n.kind === 'event' ? 'Disruption' : 'Needs a decision'} · {dateLabel(n.day)}</div>
-                  <p className="mt-0.5 text-[14px] font-bold leading-snug text-ink">{n.title}</p>
+                  <p className="mt-0.5 text-[14px] font-semibold leading-snug text-ink">{n.title}</p>
                   <button
                     onClick={() => {
                       setOpen(false);
                       onAct(n);
                     }}
-                    className="mt-1 inline-flex items-center gap-1 text-[14px] font-bold text-brand-ink hover:underline"
+                    className="mt-1 inline-flex items-center gap-1 text-[14px] font-semibold text-brand-ink hover:underline"
                   >
                     {n.action} <Icon name="arrowRight" size={13} />
                   </button>
@@ -279,7 +278,7 @@ function HelpMenu({ onBriefing, onHints, onNews }: { onBriefing: () => void; onH
           </button>
           <button role="menuitem" onClick={pick(onHints)} className={ITEM}>
             <Icon name="lightbulb" size={16} className="text-ink-2" /> Hints
-            {nHints > 0 && <span className="tabular ml-auto rounded-full bg-brand px-1.5 text-[12px] font-bold leading-[18px] text-white">{nHints}</span>}
+            {nHints > 0 && <span className="tabular ml-auto rounded-full bg-brand px-1.5 text-[12px] font-semibold leading-[18px] text-white">{nHints}</span>}
           </button>
           <button role="menuitem" onClick={pick(onNews)} className={ITEM}>
             <Icon name="news" size={16} className="text-ink-2" /> News
@@ -326,19 +325,19 @@ function UserMenu({ onStudent, onStartScreen, onReport, onReset }: { onStudent: 
   return (
     <div ref={ref} className="relative ml-0.5">
       <ShellBtn label="Profile and settings" onClick={() => setOpen(!open)} expanded={open}>
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-[#ded3ff] text-[13px] font-bold text-[#552cff]">{initials || <Icon name="user" size={16} />}</span>
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-subtle text-[13px] font-semibold text-ink-2 ring-1 ring-inset ring-line">{initials || <Icon name="user" size={16} />}</span>
       </ShellBtn>
       {open && (
         <div role="menu" aria-label="Profile and settings" className={cx(MENU, 'w-72')}>
           <button role="menuitem" onClick={pick(onStudent)} className="flex w-full items-center gap-3 px-4 pb-3 pt-1.5 text-left hover:bg-subtle">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#ded3ff] text-[15px] font-bold text-[#552cff]">{initials || <Icon name="user" size={18} />}</span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-subtle text-[15px] font-semibold text-ink-2 ring-1 ring-inset ring-line">{initials || <Icon name="user" size={18} />}</span>
             <span className="min-w-0">
-              <span className="block truncate text-[15px] font-bold text-ink">{name || 'Add your name'}</span>
+              <span className="block truncate text-[15px] font-semibold text-ink">{name || 'Add your name'}</span>
               <span className="block truncate text-[12px] text-muted">{state.student.roll ? `Roll no. ${state.student.roll} · ` : ''}Student details</span>
             </span>
           </button>
           <div className="h-px bg-line" />
-          <div className="px-4 pb-1 pt-2.5 text-[13px] font-bold text-ink-2">Appearance</div>
+          <div className="px-4 pb-1 pt-2.5 text-[13px] font-semibold text-ink-2">Appearance</div>
           <div className="mx-4 mb-2 grid grid-cols-3 rounded-lg ring-1 ring-inset ring-line-strong" role="radiogroup" aria-label="Appearance">
             {APPEARANCES.map((a) => (
               <button
@@ -346,7 +345,7 @@ function UserMenu({ onStudent, onStartScreen, onReport, onReset }: { onStudent: 
                 role="radio"
                 aria-checked={prefs.appearance === a.id}
                 onClick={() => setPrefs({ appearance: a.id })}
-                className={cx('h-8 text-[14px] transition-colors first:rounded-l-lg last:rounded-r-lg', prefs.appearance === a.id ? 'bg-brand-soft font-bold text-brand-ink ring-1 ring-inset ring-brand' : 'text-ink-2 hover:bg-subtle')}
+                className={cx('h-8 text-[14px] transition-colors first:rounded-l-lg last:rounded-r-lg', prefs.appearance === a.id ? 'bg-brand-soft font-semibold text-brand-ink ring-1 ring-inset ring-brand' : 'text-ink-2 hover:bg-subtle')}
               >
                 {a.label}
               </button>

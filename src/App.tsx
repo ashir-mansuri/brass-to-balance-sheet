@@ -37,16 +37,16 @@ function YearClosedBanner({ onResults, onDebrief }: { onResults: () => void; onD
   return (
     <section className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border border-good/40 bg-good-soft px-4 py-3" aria-label="Year closed">
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-bold text-good">FY 2027-28 closed · final score {y.score} / 100 · grade {y.grade}</div>
+        <div className="text-[14px] font-semibold text-good">FY 2027-28 closed · final score {y.score} / 100 · grade {y.grade}</div>
         <div className="mt-0.5 text-[13px] text-ink-2">
           Revenue {inrShort(y.revenue)} · operating profit {inrShort(y.ebit)} ({pct(y.margin)}) · cash {inrShort(y.openingCash)} → {inrShort(y.closingCash)}. The play controls are locked; the cards below show the whole year where a quarter would have restarted at zero.
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button onClick={onDebrief} className="h-9 rounded-lg border border-line-strong bg-surface px-3.5 text-[14px] font-bold text-brand-ink transition hover:bg-subtle">
+        <button onClick={onDebrief} className="h-9 rounded-lg border border-line-strong bg-surface px-4 text-[14px] font-semibold text-brand-ink transition hover:bg-subtle">
           Final results
         </button>
-        <button onClick={onResults} className="h-9 rounded-lg bg-brand px-3.5 text-[14px] font-bold text-white transition hover:bg-brand-dark">
+        <button onClick={onResults} className="h-9 rounded-lg bg-brand px-4 text-[14px] font-semibold text-white transition hover:bg-brand-dark">
           Download your report
         </button>
       </div>

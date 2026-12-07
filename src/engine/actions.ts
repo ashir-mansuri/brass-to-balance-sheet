@@ -478,7 +478,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
         s.reputation[of.region] = Math.min(100, s.reputation[of.region] + 1);
         logDecision(s, 'sd', 'Accept urgent customer request', `${of.id}: ${num(of.qty)} × ${PRODUCTS[of.productId].short} for ${r.customer} @ ${money(of.priceFC, r.currency)}, due day ${so.dueDay} (SO ${so.id})`);
 
-        if (!so.creditBlock) toast(s, 'success', `Accepted – SO ${so.id} due day ${so.dueDay}. Plan production now!`);
+        if (!so.creditBlock) toast(s, 'success', `Accepted – SO ${so.id} due day ${so.dueDay}. Plan production for it.`);
       } else {
         of.status = 'declined';
         s.stats.offersDeclined++;
