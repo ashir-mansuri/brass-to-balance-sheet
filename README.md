@@ -18,7 +18,33 @@ Built with React + TypeScript + Tailwind CSS. No server and no database: it runs
 
 ---
 
-## 1. How to play
+## 1. Put it on GitHub Pages (no coding needed)
+
+1. On GitHub, create a new **public** repository named `brass-to-balance-sheet`.
+2. Click **Add file → Upload files** and drag in everything from this folder **except** the `.github` folder (your computer may hide it). Commit.
+3. Add the deploy workflow: **Add file → Create new file**, type the name `.github/workflows/deploy.yml` (the slashes create the folders), paste the contents of `.github/workflows/deploy.yml` from this folder, and commit.
+4. Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+5. Open the **Actions** tab and wait for the green tick (about 1–2 minutes). Your game is live at `https://<your-username>.github.io/brass-to-balance-sheet/`.
+
+Every later change you commit to `main` rebuilds and republishes the site automatically.
+
+### Run it on your own computer (optional)
+Install [Node.js 22](https://nodejs.org), then in this folder run:
+
+```bash
+npm install
+npm run dev      # local preview at http://localhost:5173
+npm run build    # production build in /dist
+```
+
+---
+
+## 2. How to play
+
+**Player guides (PDF).** Two guides can be downloaded inside the game, from the start screen and from **Help (?)**:
+
+* [Player's quick-start guide](public/Brass-to-Balance-Sheet-Quick-Start.pdf) – the goal and scoring, the first session, the daily routine, five common mistakes and a glossary (6 pages).
+* [Standard Operating Procedures](public/Brass-to-Balance-Sheet-SOPs.pdf) – 11 step-by-step procedures for the whole year, a glossary, a checklist and the list of transaction codes (21 pages).
 
 **End of the year.** On 31 March the last close opens the final results: the **year score and grade** (the average of the four quarters) lead, with revenue, operating profit, profit after tax and cash from start to end, then Q4 in detail and a full-year table with a total row. Afterwards every page shows a *year closed* banner with buttons for the final results and the report, and the dashboard cards that would restart at zero (board score, on-time delivery, operating margin, cash change) show the whole year instead.
 
@@ -60,7 +86,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
 
 ---
 
-## 2. Key simulation mechanics
+## 3. Key simulation mechanics
 
 **Time.** 1 tick = 1 calendar day on real dates (366 days – 2028 is a leap year). Plants work Monday–Saturday; banks close on Sundays, 2nd/4th Saturdays and national holidays; the FX market trades Monday–Friday. Holidays (Diwali, Republic Day, Holi in Pune, Maharashtra Day…) close the plants with wages still paid.
 
@@ -123,8 +149,9 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
 
 ---
 
-## 3. Notes for faculty
+## 4. Notes for faculty
 
+* **Student handouts:** the [quick-start guide](public/Brass-to-Balance-Sheet-Quick-Start.pdf) and the [Standard Operating Procedures](public/Brass-to-Balance-Sheet-SOPs.pdf) can be shared with students before the first session.
 * **Same scenario for the whole class.** Market noise (demand, FX, vendor delays) comes from a seed. Default seed is `2027`; share a link such as `…/brass-to-balance-sheet/?seed=4501` to give a class or section its own common market. Add `&market=real` (e.g. `?seed=4501&market=real`) to replay the real FY 2025-26 market instead – good for discussing what actually happened to the rupee, freight and copper. In the replay, scripted market shocks are switched off; operational disruptions still happen.
 * **Scoring (0–100 per quarter):** profitability 35 (operating margin, full marks at 18 %), service 30 (OTIF, full marks at 98 %), liquidity 20 (days in overdraft, limit breaches, MSME interest), working capital 15 (cash conversion cycle; invoices paid early for a cash discount count as open until their due date, so taking discounts is not penalised). Grades A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 35. The overall score is the average of completed quarters.
 * **Submission:** students fill in name/roll number in **Decision log** and download the **CSV** (opens in Excel) or **JSON**. The report contains quarter KPIs (including blocked invoices, credit memos, cash discounts, credit blocks and GR/IR write-offs), messages answered and left unanswered, supplier relationship scores, P&L, balance sheet, every decision (each message reply is logged) and the debrief notes. The *fingerprint* is a checksum of the decision log, which helps spot hand-edited files.
@@ -132,7 +159,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
 
 ---
 
-## 4. Project structure
+## 5. Project structure
 
 ```
 ├── .github/workflows/deploy.yml   # build + publish to GitHub Pages

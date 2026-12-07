@@ -2,6 +2,7 @@
 // judges, how progress is saved – and one card to start a new year or continue the saved one.
 import { useMemo, useState, type ReactNode } from 'react';
 import { HUB_IDS, HUBS, PRODUCT_IDS, PRODUCTS, REGION_IDS, REGIONS } from '../data/masterData';
+import { QUICK_START_PDF, SOP_PDF } from '../data/apps';
 import { BOARD_TARGETS, MD, TEAM } from '../data/story';
 import { dateLabel, dayInQuarter, quarterLength, quarterOf } from '../engine/calc';
 import { gradeOf, liveScore } from '../engine/debrief';
@@ -126,7 +127,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
           <span className="inline-flex items-center gap-1.5 rounded-[0.25rem] bg-brand-soft px-2 py-0.5 text-[13px] font-semibold text-brand-ink">
             <Icon name="flag" size={13} /> Financial year 2027-28 · 1 April 2027 – 31 March 2028
           </span>
-          <h1 className="mt-4 max-w-[34rem] text-[28px] font-semibold leading-[1.15] sm:text-[34px]">Run a precision-engineering exporter for one year.</h1>
+          <h1 className="mt-4 max-w-[34rem] text-[28px] font-semibold leading-[1.15] sm:text-[34px]">Run a precision-engineering exporter for one year</h1>
           <p className="mt-3 max-w-[36rem] text-[15px] leading-relaxed text-ink-2">
             You join Malabar Precision & Exports as its new Planning & Finance Lead. Each day you decide what to buy, what to build, what to charge and how to protect the cash – and every decision posts straight into the accounts.
           </p>
@@ -143,9 +144,17 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
               </div>
             ))}
           </div>
-          <a href="#start" onClick={(e) => { e.preventDefault(); document.getElementById('start')?.scrollIntoView({ behavior: 'smooth' }); }} className="mt-6 inline-flex h-11 items-center gap-1.5 rounded-lg bg-brand px-5 text-[15px] font-semibold text-white lg:hidden">
+          <div className="mt-6 flex flex-wrap gap-2">
+          <a href={QUICK_START_PDF} download className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-4 text-[15px] font-semibold text-brand-ink transition-colors hover:bg-subtle">
+            <Icon name="download" size={16} /> Quick-start guide (PDF)
+          </a>
+          <a href={SOP_PDF} download className="inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-[15px] font-semibold text-brand-ink transition-colors hover:bg-subtle">
+            Full SOPs (PDF)
+          </a>
+          <a href="#start" onClick={(e) => { e.preventDefault(); document.getElementById('start')?.scrollIntoView({ behavior: 'smooth' }); }} className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-brand px-5 text-[15px] font-semibold text-white lg:hidden">
             {saved ? 'Continue or start' : 'Start your year'} <Icon name="chevronDown" size={16} />
           </a>
+          </div>
         </section>
 
         {/* start / continue */}

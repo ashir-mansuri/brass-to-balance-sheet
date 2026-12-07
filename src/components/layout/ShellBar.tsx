@@ -5,7 +5,7 @@ import { activeHints } from '../../engine/coach';
 import { dateLabel, dayInQuarter, longDate, quarterLength, quarterOf } from '../../engine/calc';
 import { useSim } from '../../hooks/useSimulation';
 import { setPrefs, usePrefs, type Appearance } from '../../hooks/usePrefs';
-import { APPS, searchApps, type AppDef } from '../../data/apps';
+import { APPS, QUICK_START_PDF, searchApps, SOP_PDF, type AppDef } from '../../data/apps';
 import { Icon } from '../icons';
 import { cx, Toggle } from '../ui';
 import { clearNotes, dismissNote, NOTE_ICON, NOTE_TONE, useNotes, type Note } from './Notifications';
@@ -283,6 +283,12 @@ function HelpMenu({ onBriefing, onHints, onNews }: { onBriefing: () => void; onH
           <button role="menuitem" onClick={pick(onNews)} className={ITEM}>
             <Icon name="news" size={16} className="text-ink-2" /> News
           </button>
+          <a role="menuitem" href={QUICK_START_PDF} download onClick={() => setOpen(false)} className={ITEM}>
+            <Icon name="download" size={16} className="text-ink-2" /> Quick-start guide (PDF)
+          </a>
+          <a role="menuitem" href={SOP_PDF} download onClick={() => setOpen(false)} className={ITEM}>
+            <Icon name="download" size={16} className="text-ink-2" /> Full SOPs (PDF)
+          </a>
           <div className="my-1 h-px bg-line" />
           <div className="flex items-center justify-between gap-3 px-4 py-2">
             <span className="min-w-0">

@@ -2,6 +2,10 @@
 // Transaction codes are the SAP ones each screen is modelled on, so students can search by them.
 import type { ModuleId } from '../engine/types';
 
+/** Player guides in public/, so the build copies them next to index.html */
+export const QUICK_START_PDF = 'Brass-to-Balance-Sheet-Quick-Start.pdf';
+export const SOP_PDF = 'Brass-to-Balance-Sheet-SOPs.pdf';
+
 export interface AppDef {
   id: string;
   title: string;
