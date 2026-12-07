@@ -176,14 +176,6 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
 tools/oxlint/anti-slop/            # vendored anti-slop lint rules (see its UPSTREAM.md); config in .oxlintrc.json
 ```
 
-### Code quality
-The source follows the [anti-slop](tools/oxlint/anti-slop/UPSTREAM.md) Oxlint rules: no unexplained type assertions (each remaining one carries a `// SAFETY:` comment saying why it holds), values from dropdowns and storage are parsed rather than cast, and statements are spaced for reading. To run the rules, install `oxlint` and `@oxlint/plugins` at the same exact version as development dependencies, then run `npx oxlint`.
-
-### Customising
-* Change prices, demand, vendors or the opening balance sheet in `src/data/masterData.ts`.
-* Add, move or remove disruptions in `src/data/scenario.ts` (each event has a day, headline and a list of effects).
-* If you change the shape of the saved state, bump `STATE_VERSION` in `src/engine/initialState.ts` so old browser saves are discarded.
-
 ---
 
 *Educational simulation with a fictional company and data. ERP processes and transaction codes are modelled on SAP-style systems; this project is not affiliated with or endorsed by SAP SE.*
