@@ -25,27 +25,34 @@ import { Icon } from '../icons';
 import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, Progress, Select, Stat, Table, Tabs, TCode, Toggle, td, tdR, th, thR, type Tone } from '../ui';
 import { MaterialsHeadlines } from './headlines';
+import { oneOf } from '../../lib/ids';
 
-type Tab = 'stock' | 'vendors' | 'po' | 'orders' | 'miro';
+const TABS = ['stock', 'vendors', 'po', 'orders', 'miro'] as const;
+
+type Tab = (typeof TABS)[number];
 
 export function MaterialsWorkspace() {
   const { state, dispatch } = useSim();
-  const [tab, setTab] = useState<Tab>(() => takeTab<Tab>('mm', 'stock'));
-  useTabRequest('mm', (t) => setTab(t as Tab));
+  const [tab, setTab] = useState<Tab>(() => takeTab('mm', TABS, 'stock'));
+  useTabRequest('mm', TABS, setTab);
   useEffect(() => {
     dispatch({ type: 'VISIT', key: `mm:${tab}` });
   }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const [preset, setPreset] = useState<{ mat: MaterialId; n: number }>({ mat: 'BRASS', n: 0 });
+
   const setT = (t: Tab) => {
     setTab(t);
     dispatch({ type: 'VISIT', key: `mm:${t}` });
   };
+
   const open = state.pos.filter((p) => p.status === 'open').length;
   const blockedInv = state.pos.filter((p) => p.invoice?.status === 'blocked').length;
+
   const order = (mat: MaterialId) => {
     setPreset({ mat, n: preset.n + 1 });
     setT('po');
   };
+
   return (
     <div>
       <ModuleHint module="mm" />
@@ -74,6 +81,7 @@ export function MaterialsWorkspace() {
 function StockView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
   const { state } = useSim();
   const m = mrp(state);
+
   return (
     <div className="space-y-4">
       <Card guide="mm-stock" title={<span>Raw-material stock overview <TCode>MMBE</TCode></span>} subtitle="Usage per day is derived from the 21-day demand forecast × bill of materials" bodyClass="p-0">
@@ -97,6 +105,7 @@ function StockView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
             {m.materials.map((r) => {
               const mat = MATERIALS[r.material];
               const tone = r.coverOnHand < 5 ? 'bad' : r.coverOnHand < 9 ? 'warn' : 'good';
+
               return (
                 <tr key={r.material}>
                   <td className={cx(td, 'min-w-[13rem]')}>
@@ -144,6 +153,7 @@ function RuleEditor({ mat }: { mat: MaterialId }) {
   const [r, setR] = useState(rule);
   const vendors = VENDOR_IDS.filter((v) => VENDORS[v].prices[mat] !== undefined);
   const dirty = JSON.stringify(r) !== JSON.stringify(rule);
+
   return (
     <div className={cx('rounded-md border p-3', rule.enabled ? 'border-brand/40 bg-brand-soft/40' : 'border-line')}>
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -167,7 +177,7 @@ function RuleEditor({ mat }: { mat: MaterialId }) {
           </Select>
         </Field>
         <Field label="Deliver to">
-          <Select value={r.hub} onChange={(e) => setR({ ...r, hub: e.target.value as HubId })}>
+          <Select value={r.hub} onChange={(e) => setR({ ...r, hub: oneOf(HUB_IDS, e.target.value, r.hub) })}>
             {HUB_IDS.map((h) => (
               <option key={h} value={h}>
                 {h === 'KOCHI' ? 'Kochi' : 'Pune'}
@@ -192,10 +202,13 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
   const [mat, setMat] = useState<MaterialId>('BRASS');
   const [qty, setQty] = useState(2000);
   const [hub, setHub] = useState<HubId>('KOCHI');
+
   const rows = VENDOR_IDS.filter((v) => VENDORS[v].prices[mat] !== undefined)
     .map((v) => ({ v: VENDORS[v], e: landedEstimate(state, v, mat, qty, hub) }))
     .sort((a, b) => a.e.effective - b.e.effective);
+
   const best = rows[0]?.e.effective;
+
   return (
     <div className="space-y-4">
       <Card guide="mm-vendors"
@@ -204,7 +217,7 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
         actions={
           <div className="flex flex-wrap items-end gap-2">
             <Field label="Material">
-              <Select value={mat} onChange={(e) => setMat(e.target.value as MaterialId)}>
+              <Select value={mat} onChange={(e) => setMat(oneOf(MATERIAL_IDS, e.target.value, mat))}>
                 {MATERIAL_IDS.map((m) => (
                   <option key={m} value={m}>
                     {MATERIALS[m].name}
@@ -216,7 +229,7 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
               <Input type="number" className="w-28" min={100} step={100} value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value)))} />
             </Field>
             <Field label="Deliver to">
-              <Select value={hub} onChange={(e) => setHub(e.target.value as HubId)}>
+              <Select value={hub} onChange={(e) => setHub(oneOf(HUB_IDS, e.target.value, hub))}>
                 <option value="KOCHI">Kochi</option>
                 <option value="PUNE">Pune</option>
               </Select>
@@ -287,6 +300,7 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
                   {(() => {
                     const rel = state.partners.vendors[v.id]?.rel ?? 70;
                     const l = relLabel(rel);
+
                     return (
                       <span title="Paying on time builds the relationship; late payments, credit holds and hard refusals erode it. It affects on-time delivery and how negotiations go.">
                         <Badge tone={l.tone}>{l.label} · {Math.round(rel)}</Badge>
@@ -296,6 +310,7 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
                   {(() => {
                     const f = agreedPriceFactor(state, v.id, mat);
                     const next = state.partners.vendors[v.id]?.priceSteps.find((x) => x.m === mat && x.from > state.day);
+
                     return (
                       <>
                         {Math.abs(f - 1) > 0.0001 && <div className="mt-0.5 text-[12px] text-muted">agreed price change {f > 1 ? '+' : ''}{pct(f - 1)}</div>}
@@ -360,14 +375,23 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
   const storageAfter = hubUnits(state, hub) + qty;
   const usage = mrp(state).materials.find((x) => x.material === mat)!;
   const warnings: { tone: 'bad' | 'warn'; text: string }[] = [];
+
   if (qty < v.moq) warnings.push({ tone: 'bad', text: `Below the minimum order quantity of ${num(v.moq)}.` });
+
   if (state.vendorHold[v.id]) warnings.push({ tone: 'bad', text: 'Vendor has you on credit hold – pay overdue invoices first.' });
+
   if (!v.gstValid) warnings.push({ tone: 'bad', text: `GSTIN suspended: ${inr(e.gst * qty)} of GST becomes a cost (no ITC).` });
+
   if (!v.vetted) warnings.push({ tone: 'warn', text: `Unvetted vendor: expected ${pct(e.defectRate)} rejects, no credit for defective parts.` });
+
   if (storageAfter > HUBS[hub].storageUnits) warnings.push({ tone: 'warn', text: `${HUBS[hub].name} would hold ${num(storageAfter)} units (capacity ${num(HUBS[hub].storageUnits)}) – overflow goes to a 3PL at extra cost.` });
+
   if (usage.coverOnHand < e.leadMin) warnings.push({ tone: 'warn', text: `Only ${usage.coverOnHand.toFixed(1)} days of stock on hand but this vendor needs ${e.leadMin}+ days – risk of a stock-out.` });
+
   if (v.advancePct > 0 && state.balances.CASH - advance < -creditLimit(state)) warnings.push({ tone: 'bad', text: 'The advance would exceed your usable cash credit (drawing power).' });
+
   if (e.antiDumping > 0) warnings.push({ tone: 'warn', text: `Anti-dumping duty applies to this origin: ${inr(e.antiDumping * qty)} on this lot.` });
+
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <Card guide="mm-create-po" title={<span>New purchase order <TCode>ME21N</TCode></span>} subtitle="Prices are confirmed at order; FX for imports is fixed only when you pay">
@@ -376,7 +400,7 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
             <Select
               value={mat}
               onChange={(ev) => {
-                const m = ev.target.value as MaterialId;
+                const m = oneOf(MATERIAL_IDS, ev.target.value, mat);
                 setMat(m);
                 const vs = VENDOR_IDS.filter((x) => VENDORS[x].prices[m] !== undefined);
                 setVendorId(vs[0]);
@@ -397,6 +421,7 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
               onChange={(ev) => {
                 setVendorId(ev.target.value);
                 const nv = VENDORS[ev.target.value];
+
                 if (qty < nv.moq) setQtyStr(String(nv.moq));
               }}
             >
@@ -411,7 +436,7 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
             <Input type="number" min={v.moq} step={100} value={qtyStr} onChange={(ev) => setQtyStr(ev.target.value)} />
           </Field>
           <Field label="Deliver to plant / hub" hint={`Used at ${MATERIALS[mat].usedIn === 'VALVE' ? 'the valve line' : 'the controller line'}; production needs parts at the same plant`}>
-            <Select value={hub} onChange={(ev) => setHub(ev.target.value as HubId)}>
+            <Select value={hub} onChange={(ev) => setHub(oneOf(HUB_IDS, ev.target.value, hub))}>
               {HUB_IDS.map((h) => (
                 <option key={h} value={h}>
                   {HUBS[h].name} ({num(hubUnits(state, h))}/{num(HUBS[h].storageUnits)} units)
@@ -468,7 +493,7 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
         </ol>
         <p className="mt-3 text-xs text-muted">
           Cash today: {inrShort(state.balances.CASH)} · cash-credit headroom {inrShort(creditLimit(state) + Math.min(0, state.balances.CASH))}.{' '}
-          {v.currency !== 'INR' && `Foreign-currency payments use your ${v.currency} EEFC balance (${money(state.eefc[v.currency as 'USD' | 'EUR'].fc, v.currency)}) first, then the bank at spot + 0.25 %.`}
+          {v.currency !== 'INR' && `Foreign-currency payments use your ${v.currency} EEFC balance (${money(state.eefc[v.currency].fc, v.currency)}) first, then the bank at spot + 0.25 %.`}
         </p>
       </Card>
     </div>
@@ -480,7 +505,9 @@ function OrdersView() {
   const { state, dispatch } = useSim();
   const list = [...state.pos].sort((a, b) => (a.status === b.status ? b.day - a.day : a.status === 'open' ? -1 : 1)).slice(0, 80);
   const expediteCost = (p: PurchaseOrder) => (VENDORS[p.vendorId].type === 'import' ? p.qty * MATERIALS[p.materialId].airFreight + EXPEDITE_IMPORT_FIXED : p.qty * EXPEDITE_DOM_PER_UNIT + EXPEDITE_DOM_FIXED);
+
   if (!list.length) return <Empty>No purchase orders yet. Create one from Stock or Vendor comparison.</Empty>;
+
   return (
     <Card guide="mm-orders" title={<span>Purchase orders <TCode>ME2M</TCode></span>} subtitle="Open orders first · expediting switches imports to air freight (arrives in 4 days) or domestic to express trucks (−2 days)" bodyClass="p-0">
       <Table className="rounded-none border-0">
@@ -506,6 +533,7 @@ function OrdersView() {
             const total = Math.max(1, p.promisedEta - p.day);
             const prog = p.status === 'received' ? 1 : (state.day - p.day) / total;
             const canExpedite = p.status === 'open' && !p.expedited && (v.type === 'import' ? p.eta - state.day > 4 : p.eta - state.day > 1);
+
             return (
               <tr key={p.id}>
                 <td className={cx(td, 'tabular font-medium')}>
@@ -556,8 +584,10 @@ const INV_STATUS: Record<string, { tone: Tone; text: string }> = {
   posted: { tone: 'good', text: 'Posted' },
   credited: { tone: 'good', text: 'Credited' },
 };
+
 function InvoiceBadge({ status }: { status: string }) {
   const x = INV_STATUS[status];
+
   return <Badge tone={x.tone}>{x.text}</Badge>;
 }
 
@@ -570,11 +600,14 @@ function InvoiceView() {
   const apOf = (id?: string) => state.apItems.find((i) => i.id === id);
   let grni = 0;
   let irnr = 0;
+
   for (const p of state.pos) {
     if (p.grir > 0) grni += p.grir;
     else irnr -= p.grir;
   }
+
   const blockedValue = attention.reduce((a, p) => a + (apOf(p.invoice!.apId)?.bookedINR ?? 0), 0);
+
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -609,6 +642,7 @@ function InvoiceView() {
                 const cur = v.currency;
                 const priceBad = Math.abs(inv.price - p.unitPrice) / p.unitPrice > 0.01;
                 const qtyBad = inv.qty > (p.grQty ?? 0);
+
                 return (
                   <tr key={p.id}>
                     <td className={td}>
@@ -651,6 +685,7 @@ function InvoiceView() {
                       {ap ? money(ap.fcOpen, ap.currency) : '—'}
                       {(() => {
                         const over = Math.max(0, inv.varianceINR ?? 0) + Math.max(0, inv.qty - (p.grQty ?? 0)) * p.unitPrice * (cur === 'INR' ? 1 : state.fx[cur]);
+
                         return over > 0.5 ? <div className="text-[12px] text-bad">over-billed {inr(over)}{cur === 'INR' ? ' + GST' : ''}</div> : null;
                       })()}
                     </td>
@@ -733,6 +768,7 @@ function InvoiceView() {
                 {posted.map((p) => {
                   const inv = p.invoice!;
                   const ap = apOf(inv.apId);
+
                   return (
                     <tr key={p.id}>
                       <td className={td}>

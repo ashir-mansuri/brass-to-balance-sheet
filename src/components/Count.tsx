@@ -11,19 +11,27 @@ export function Count({ value, format, duration = 380 }: { value: number; format
   useEffect(() => {
     const start = from.current ?? value;
     from.current = value;
+
     if (start === value || reduced() || !Number.isFinite(start) || !Number.isFinite(value)) {
       setShown(value);
+
       return;
     }
+
     const t0 = performance.now();
+
     const step = (t: number) => {
       const k = Math.min(1, (t - t0) / duration);
       const e = 1 - Math.pow(1 - k, 3);
       setShown(k >= 1 ? value : start + (value - start) * e);
+
       if (k < 1) raf.current = requestAnimationFrame(step);
     };
+
     raf.current = requestAnimationFrame(step);
+
     return () => cancelAnimationFrame(raf.current ?? 0);
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return <>{format(shown)}</>;
 }

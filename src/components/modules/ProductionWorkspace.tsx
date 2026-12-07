@@ -11,23 +11,30 @@ import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, Progress, Select, Table, Tabs, TCode, td, tdR, th, thR, Toggle } from '../ui';
 import { REGION_IDS } from '../../data/masterData';
 import { ProductionHeadlines } from './headlines';
+import { oneOf } from '../../lib/ids';
 
-type Tab = 'mrp' | 'prod' | 'wh' | 'track';
+const TABS = ['mrp', 'prod', 'wh', 'track'] as const;
+
+type Tab = (typeof TABS)[number];
+
 const PLANT_FOR: Record<ProductId, HubId> = { VALVE: 'KOCHI', SGC: 'PUNE' };
 
 export function ProductionWorkspace() {
   const { state, dispatch } = useSim();
-  const [tab, setTab] = useState<Tab>(() => takeTab<Tab>('pp', 'mrp'));
-  useTabRequest('pp', (t) => setTab(t as Tab));
+  const [tab, setTab] = useState<Tab>(() => takeTab('pp', TABS, 'mrp'));
+  useTabRequest('pp', TABS, setTab);
   useEffect(() => {
     dispatch({ type: 'VISIT', key: `pp:${tab}` });
   }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const setT = (t: Tab) => {
     setTab(t);
     dispatch({ type: 'VISIT', key: `pp:${t}` });
   };
+
   const waiting = state.prodOrders.filter((o) => o.status === 'waiting').length;
   const inbound = state.pos.filter((p) => p.status === 'open').length + state.transfers.filter((t) => t.status === 'transit').length;
+
   return (
     <div>
       <ModuleHint module="pp" />
@@ -60,15 +67,20 @@ function MrpView() {
   const [vend, setVend] = useState<Record<string, string>>({});
   const hist = state.history.slice(-45);
   const all = state.history;
+
   const past = all
     .map((_, i) => {
       const w = all.slice(Math.max(0, i - 6), i + 1);
+
       return w.reduce((sum, y) => sum + y.demand, 0) / w.length;
     })
     .slice(-hist.length);
+
   const fut: number[] = [];
+
   for (let d = state.day + 1; d <= Math.min(TOTAL_DAYS, state.day + h); d++) fut.push(REGION_IDS.reduce((a, r) => a + PRODUCT_IDS.reduce((b, p) => b + expectedDemand(state, r, p, d), 0), 0));
   const xs = [...hist.map((x) => x.day), ...fut.map((_, i) => state.day + 1 + i)];
+
   return (
     <div className="space-y-4">
       <Card guide="pp-mrp"
@@ -105,6 +117,7 @@ function MrpView() {
               const pl = plant[r.product] ?? PLANT_FOR[r.product];
               const buildable = Math.floor(Math.min(...p.bom.map((b) => state.inventory[pl][b.material] / b.qty)) / 10) * 10;
               const q = qty[r.product] ?? String(Math.max(10, Math.min(r.suggested || 100, buildable || 100)));
+
               return (
                 <tr key={r.product}>
                   <td className={td}>
@@ -129,7 +142,7 @@ function MrpView() {
                   </td>
                   <td className={td}>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Select className="h-8 text-xs" value={pl} onChange={(e) => setPlant({ ...plant, [r.product]: e.target.value as HubId })}>
+                      <Select className="h-8 text-xs" value={pl} onChange={(e) => setPlant({ ...plant, [r.product]: oneOf(HUB_IDS, e.target.value, pl) })}>
                         <option value="KOCHI">Kochi</option>
                         <option value="PUNE">Pune</option>
                       </Select>
@@ -166,6 +179,7 @@ function MrpView() {
               const vid = vend[r.material] ?? BENCHMARK_VENDOR[r.material];
               const v = VENDORS[vid];
               const q = Math.max(v.moq, Math.ceil(Math.max(r.shortfall, r.usagePerDay * 10) / 100) * 100);
+
               return (
                 <tr key={r.material}>
                   <td className={cx(td, 'font-medium')}>{mat.name}</td>
@@ -223,11 +237,13 @@ function ProdView() {
   const cv = capacityView(state, hub);
   const etaDays = Math.ceil((cv.running + qty * p.hours) / Math.max(1, cv.daily));
   const orders = [...state.prodOrders].sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || b.day - a.day).slice(0, 40);
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         {HUB_IDS.map((h) => {
           const c = capacityView(state, h);
+
           return (
             <Card guide="pp-capacity"
               key={h}
@@ -275,7 +291,7 @@ function ProdView() {
             <Select
               value={product}
               onChange={(e) => {
-                const np = e.target.value as ProductId;
+                const np = oneOf(PRODUCT_IDS, e.target.value, product);
                 setProduct(np);
                 setHub(PLANT_FOR[np]);
               }}
@@ -288,7 +304,7 @@ function ProdView() {
             </Select>
           </Field>
           <Field label="Plant">
-            <Select value={hub} onChange={(e) => setHub(e.target.value as HubId)}>
+            <Select value={hub} onChange={(e) => setHub(oneOf(HUB_IDS, e.target.value, hub))}>
               {HUB_IDS.map((x) => (
                 <option key={x} value={x}>
                   {HUBS[x].name}
@@ -309,6 +325,7 @@ function ProdView() {
           {p.bom.map((b) => {
             const need = b.qty * qty;
             const have = state.inventory[hub][b.material];
+
             return (
               <Badge key={b.material} tone={have >= need ? 'good' : 'bad'}>
                 {MATERIALS[b.material].name}: need {num(need)}, have {num(have)} at {hub === 'KOCHI' ? 'Kochi' : 'Pune'}
@@ -341,6 +358,7 @@ function ProdView() {
             <tbody>
               {orders.map((o) => {
                 const eta = prodEta(state, o.id);
+
                 return (
                   <tr key={o.id}>
                     <td className={cx(td, 'tabular font-medium')}>{o.id}</td>
@@ -377,6 +395,7 @@ function ProdView() {
 
 // ── Warehouses & transfers ───────────────────────────────────
 const ITEMS: ItemId[] = [...MATERIAL_IDS, ...PRODUCT_IDS];
+
 function WarehouseView() {
   const { state, dispatch } = useSim();
   const [item, setItem] = useState<ItemId>('VALVE');
@@ -386,12 +405,14 @@ function WarehouseView() {
   const qty = Math.round(Number(qtyStr) || 0);
   const cost = STO_FIXED + qty * STO_PER_UNIT[isProduct(item) ? 'FG' : 'RM'];
   const transfers = [...state.transfers].reverse().slice(0, 20);
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         {HUB_IDS.map((h) => {
           const units = hubUnits(state, h);
           const cap = HUBS[h].storageUnits;
+
           return (
             <Card guide="pp-wh" key={h} title={HUBS[h].name} subtitle={`${HUBS[h].city} · ships via ${HUBS[h].port}`}>
               <div className="mb-1 flex justify-between text-xs">
@@ -431,7 +452,7 @@ function WarehouseView() {
       <Card guide="pp-sto" title={<span>Stock transport order (Kochi ⇄ Pune) <TCode>ME21N · UB</TCode></span>} subtitle={`~1,150 km by road · ${STO_DAYS + stoDelay(state)} days · ${inr(STO_FIXED)} per truck + ₹${STO_PER_UNIT.RM}/unit (parts) or ₹${STO_PER_UNIT.FG}/unit (finished goods)`}>
         <div className="grid gap-3 sm:grid-cols-4">
           <Field label="Item">
-            <Select value={item} onChange={(e) => setItem(e.target.value as ItemId)}>
+            <Select value={item} onChange={(e) => setItem(oneOf(ITEMS, e.target.value, item))}>
               {ITEMS.map((i) => (
                 <option key={i} value={i}>
                   {itemName(i)}
@@ -440,7 +461,7 @@ function WarehouseView() {
             </Select>
           </Field>
           <Field label="From → to">
-            <Select value={from} onChange={(e) => setFrom(e.target.value as HubId)}>
+            <Select value={from} onChange={(e) => setFrom(oneOf(HUB_IDS, e.target.value, from))}>
               <option value="KOCHI">Kochi → Pune</option>
               <option value="PUNE">Pune → Kochi</option>
             </Select>
@@ -497,14 +518,19 @@ function WarehouseView() {
 function TrackerView() {
   const { state } = useSim();
   const redSea = state.effects.some((e) => e.eventId === 'RED_SEA');
+
   const route = (lane: string, hub: HubId) =>
     lane === 'EU_IN' ? `Rotterdam → ${redSea ? 'Cape of Good Hope (Red Sea diversion)' : 'Suez Canal'} → ${HUBS[hub].port}` : lane === 'CN_IN' ? `South China → Strait of Malacca → ${HUBS[hub].port}` : `Road freight → ${HUBS[hub].name}`;
+
   const inbound = state.pos.filter((p) => p.status === 'open').sort((a, b) => a.eta - b.eta);
+
   const exportsShipped = state.salesOrders
     .filter((o) => o.region !== 'IN' && o.lastShipDay !== undefined)
     .sort((a, b) => (b.lastShipDay ?? 0) - (a.lastShipDay ?? 0))
     .slice(0, 14);
+
   const stages = (imp: boolean) => (imp ? ['Booked', 'On the water', 'Port & customs', 'Goods receipt'] : ['Dispatched', 'On the road', 'Goods receipt']);
+
   return (
     <div className="space-y-4">
       <Card title="Inbound shipments" subtitle={`${inbound.length} purchase orders on the way`}>
@@ -519,6 +545,7 @@ function TrackerView() {
               const el = state.day - p.day;
               const st = stages(imp);
               const idx = imp ? (el <= 2 ? 0 : p.promisedEta - state.day <= 2 ? 2 : 1) : el <= 1 ? 0 : 1;
+
               return (
                 <li key={p.id} className="rounded-md border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
@@ -570,6 +597,7 @@ function TrackerView() {
                 const r = REGIONS[o.region];
                 const transit = o.region === 'EU' ? (redSea ? 33 : 24) : 6;
                 const arr = (o.lastShipDay ?? 0) + transit;
+
                 return (
                   <tr key={o.id}>
                     <td className={cx(td, 'tabular font-medium')}>{o.id}</td>

@@ -35,6 +35,7 @@ import {
   VENDOR_IDS,
   VENDOR_REL_OPEN,
   VENDORS,
+  PRODUCT_IDS,
 } from '../data/masterData';
 import { dayOfDate } from '../data/calendar';
 import { CONTACTS } from '../data/story';
@@ -47,7 +48,6 @@ import { mrp } from './selectors';
 import { payFC, receiveFC } from './treasury';
 import type {
   EventOp,
-  FxCurrency,
   InboxMessage,
   MaterialId,
   MessageKind,
@@ -60,22 +60,25 @@ import type {
   Severity,
   SimState,
 } from './types';
+import { recordOf } from '../lib/ids';
 
 // ── Set-up ───────────────────────────────────────────────────
 export function initialPartners(): SimState['partners'] {
   return {
     vendors: Object.fromEntries(VENDOR_IDS.map((id) => [id, { rel: VENDOR_REL_OPEN[id] ?? 60, priceSteps: [], slowUntil: -1, graceUntil: -1 }])),
-    customers: Object.fromEntries(REGION_IDS.map((r) => [r, { extraDays: 0, extraUntil: -1, lastClaim: -99, lastExtension: -99 }])) as SimState['partners']['customers'],
+    customers: recordOf(REGION_IDS, () => ({ extraDays: 0, extraUntil: -1, lastClaim: -99, lastExtension: -99 })),
     rivals: [],
   };
 }
 
 // ── Small helpers ────────────────────────────────────────────
 const INBOX_CAP = 150;
+
 /** "6 %", "3.75 %" */
 const fp = (x: number) => `${Number((Math.abs(x) * 100).toFixed(2))} %`;
 const shortName = (name: string) => name.replace(/ (B\.V\.|LLC|GmbH|Ltd\.?|Pvt\.? Ltd\.?|Trading|Components|Castings|Works|Electronics)$/g, '');
 const pick = <T>(rng: Rng, list: T[]): T => list[Math.floor(rng.next() * list.length) % list.length];
+
 /** "CNC brass cores", "seal kits" … for running text */
 const MAT_PLURAL: Record<MaterialId, string> = { BRASS: 'CNC brass cores', SEAL: 'seal kits', MCU: 'microcontroller modules', ENCL: 'aluminium enclosures' };
 const sign = (key: string) => `– ${CONTACTS[key].person}, ${CONTACTS[key].title}`;
@@ -83,10 +86,13 @@ const sign = (key: string) => `– ${CONTACTS[key].person}, ${CONTACTS[key].titl
 function repAdd(s: SimState, region: RegionId, x: number) {
   s.reputation[region] = Math.max(20, Math.min(100, Math.round((s.reputation[region] + x) * 10) / 10));
 }
+
 function relAdd(s: SimState, vendorId: string, x: number) {
   const v = s.partners.vendors[vendorId];
+
   if (v) v.rel = Math.max(5, Math.min(98, Math.round((v.rel + x) * 10) / 10));
 }
+
 const fromCustomer = (region: RegionId) => ({ person: CONTACTS[region].person, org: REGIONS[region].customer, party: 'customer' as const, partnerId: region });
 const fromVendor = (vendorId: string) => ({ person: CONTACTS[vendorId].person, org: VENDORS[vendorId].name, party: 'supplier' as const, partnerId: vendorId });
 
@@ -99,13 +105,18 @@ export function openMessages(s: SimState): InboxMessage[] {
 function addMessage(s: SimState, m: NewMessage, news: { category: NewsCategory; severity: Severity } | null): InboxMessage {
   const msg: InboxMessage = { ...m, id: `MSG-${String(++s.counters.msg).padStart(3, '0')}`, day: s.day, status: m.choices.length ? 'open' : 'info' };
   s.inbox.push(msg);
+
   if (s.inbox.length > INBOX_CAP) {
     const drop = s.inbox.find((x) => x.status !== 'open');
+
     if (drop) s.inbox = s.inbox.filter((x) => x !== drop);
   }
+
   if (news)
     addNews(s, `Message from ${m.from.org}: ${m.subject}`, news.category, news.severity, m.choices.length && m.deadline ? `Reply in Messages (top bar) by ${dateLabel(m.deadline)}.` : undefined);
+
   if (m.choices.length) s.pauseToken++;
+
   return msg;
 }
 
@@ -113,25 +124,31 @@ function addMessage(s: SimState, m: NewMessage, news: { category: NewsCategory; 
 /** Post a customer receipt of `fc` (invoice currency) against an open receivable. */
 export function receiveAR(s: SimState, it: OpenItem, fc: number) {
   const part = Math.min(fc, it.fcOpen);
+
   if (part <= 0) return;
   const full = part >= it.fcOpen - 0.005;
   const booked = full ? it.bookedINR : r2((it.bookedINR * part) / it.fcOpen);
   const je = new JE(`Customer receipt – ${it.partner} (${it.ref})${full ? '' : ' – part payment'}`, it.ref);
   let valueAtSpot: number;
+
   if (it.currency === 'INR') {
     valueAtSpot = r2(part);
     je.dr('CASH', valueAtSpot, 'customers');
-  } else valueAtSpot = receiveFC(s, je, it.currency as FxCurrency, part, 'customers');
+  } else valueAtSpot = receiveFC(s, je, it.currency, part, 'customers');
   const diff = r2(valueAtSpot - booked);
   je.cr('AR', booked);
+
   if (diff) je.cr('FX_REAL', diff);
-  const term = it.termId ? termOf(it.partnerId as RegionId, it.termId) : null;
+  const term = it.termId ? termOf(customerOf(it), it.termId) : null;
+
   if (term && term.bankChargePct > 0) {
     const ch = r2(valueAtSpot * term.bankChargePct);
     je.dr('BANK_CHG', ch).cr('CASH', ch, 'finance');
   }
+
   const id = post(s, je);
   s.stats.fxRealised += diff;
+
   if (full) {
     it.clearingJe = id;
     it.status = 'cleared';
@@ -146,10 +163,12 @@ export function receiveAR(s: SimState, it: OpenItem, fc: number) {
 /** Financial credit note (no GST adjustment): reduces the receivable, booked as a customer claim. Returns ₹. */
 export function creditNoteAR(s: SimState, it: OpenItem, fc: number, memo: string): number {
   const part = Math.min(fc, it.fcOpen);
+
   if (part <= 0) return 0;
   const full = part >= it.fcOpen - 0.005;
   const booked = full ? it.bookedINR : r2((it.bookedINR * part) / it.fcOpen);
   const id = post(s, new JE(memo, it.ref).dr('SALES_CLAIMS', booked).cr('AR', booked));
+
   if (full) {
     it.clearingJe = id;
     it.status = 'cleared';
@@ -160,6 +179,7 @@ export function creditNoteAR(s: SimState, it: OpenItem, fc: number, memo: string
     it.fcOpen = r2(it.fcOpen - part);
     it.bookedINR = r2(it.bookedINR - booked);
   }
+
   return booked;
 }
 
@@ -171,8 +191,10 @@ export function creditNoteAR(s: SimState, it: OpenItem, fc: number, memo: string
 export function payVendorItem(s: SimState, it: OpenItem, limit: number): 'paid' | 'deferred' | 'skipped' {
   const early = it.dueDay > s.day;
   const discount = it.discountPct && (it.discountUntil ?? -1) >= s.day ? r2((it.fcOpen / (1 + GST_RATE)) * it.discountPct) : 0;
+
   if (early) {
     const bank = r2(it.fcOpen - discount);
+
     if (s.balances.CASH - bank < -limit * 0.85) return 'skipped';
     const je = new JE(`F110 payment run – ${it.partner} ${it.ref}, ${((it.discountPct ?? 0) * 100).toFixed(1)} % cash discount taken`, it.docNo ?? it.ref);
     je.dr('AP', it.bookedINR).cr('CASH', bank, 'suppliers').cr('DISC_REC', discount);
@@ -183,26 +205,34 @@ export function payVendorItem(s: SimState, it: OpenItem, limit: number): 'paid' 
     it.clearedDay = s.day;
     it.fcOpen = 0;
     relAdd(s, it.partnerId, 0.6);
+
     return 'paid';
   }
+
   let bankOut = it.fcOpen;
+
   if (it.currency !== 'INR') {
-    const cur = it.currency as FxCurrency;
+    const cur = it.currency;
     bankOut = Math.max(0, it.fcOpen - s.eefc[cur].fc) * s.fx[cur] * (1 + FX_MARGIN);
   }
+
   if (s.balances.CASH - bankOut < -limit) return 'deferred';
   const je = new JE(`F110 payment run – ${it.partner} (${it.ref})`, it.docNo ?? it.ref);
   je.dr('AP', it.bookedINR);
+
   if (it.discountPct) s.stats.discountsMissed += r2((it.fcOpen / (1 + GST_RATE)) * it.discountPct);
   let cost: number;
+
   if (it.currency === 'INR') {
     cost = r2(it.fcOpen);
     je.cr('CASH', cost, 'suppliers');
-  } else cost = payFC(s, je, it.currency as FxCurrency, it.fcOpen, 'suppliers');
+  } else cost = payFC(s, je, it.currency, it.fcOpen, 'suppliers');
   const diff = r2(cost - it.bookedINR);
+
   if (diff) je.dr('FX_REAL', diff);
   const overdue = s.day - nextBankDay(it.dueDay);
   let interest = 0;
+
   if (overdue > 0 && it.msme) {
     // MSMED Act s.16: compound interest with monthly rests at 3× Bank Rate from the agreed date
     const months = overdue / (365 / 12);
@@ -212,6 +242,7 @@ export function payVendorItem(s: SimState, it: OpenItem, limit: number): 'paid' 
     interest = r2((cost * OVERDUE_RATE * overdue) / 365);
     s.stats.odInterest += interest;
   }
+
   if (interest > 0) je.dr('INT_EXP', interest).cr('CASH', interest, 'finance');
   it.clearingJe = post(s, je);
   s.stats.fxRealised -= diff;
@@ -219,6 +250,7 @@ export function payVendorItem(s: SimState, it: OpenItem, limit: number): 'paid' 
   it.clearedDay = s.day;
   it.fcOpen = 0;
   relAdd(s, it.partnerId, overdue > 0 ? -Math.min(6, 1 + overdue / 5) : 0.4);
+
   return 'paid';
 }
 
@@ -320,6 +352,7 @@ function startRival(s: SimState, ev: ScenarioEvent, op: Extract<EventOp, { op: '
 function termsRequestMessage(s: SimState, op: Extract<EventOp, { op: 'termsRequest' }>) {
   const r = REGIONS[op.region];
   const term = termOf(op.region, s.settings.terms[op.region]);
+
   if (term.reliablePay) return; // already on LC / advance – nothing to stretch
   const openAR = s.arItems.filter((i) => i.status === 'open' && i.partnerId === op.region).reduce((a, i) => a + i.bookedINR, 0);
   const weeks = Math.round(op.duration / 7);
@@ -355,6 +388,7 @@ function termsRequestMessage(s: SimState, op: Extract<EventOp, { op: 'termsReque
 function earlyPayMessage(s: SimState, op: Extract<EventOp, { op: 'earlyPayOffer' }>) {
   const items = s.arItems.filter((i) => i.status === 'open' && i.partnerId === op.region && !i.claimMsg);
   const total = items.reduce((a, i) => a + i.bookedINR, 0);
+
   if (total < 1_00_000) return;
   const days = items.reduce((a, i) => a + i.bookedINR * Math.max(1, i.payDay - s.day), 0) / total;
   const annual = op.pct / (days / 365);
@@ -396,16 +430,19 @@ const CLAIM_REASONS: Record<RegionId, string[]> = {
   EU: ['Two cartons failed our incoming inspection in Stuttgart (surface finish)', 'The packing did not follow our specification and we had to repack the goods'],
   GCC: ['Several cartons were damaged at Jebel Ali', 'Our Dubai warehouse reports a quantity shortfall on this delivery'],
 };
+
 const EXTENSION_REASONS: Record<RegionId, string[]> = {
   IN: ['Our own customers in the automotive sector are paying us late this month.', 'We are waiting for a large GST refund that is delayed.'],
   EU: ['Our ERP migration has delayed this week’s payment run.'],
   GCC: ['A utility project payment to us is held up at the client.', 'Our bank is slow to release funds this month.'],
 };
+
 const CUT_REASONS: Record<RegionId, string[]> = {
   IN: ['One of our large contractors has postponed a project.'],
   EU: ['Our customer has delayed a substation project by a quarter.'],
   GCC: ['A contractor on the Abu Dhabi project has reduced its call-off.'],
 };
+
 const DELAY_REASONS = {
   domestic: ['A furnace breakdown at our foundry', 'An unplanned repair on our CNC line', 'A power cut at our plant this week'],
   import: ['The vessel has been rolled to a later sailing', 'Our forwarder lost the container booking at the origin port'],
@@ -414,13 +451,17 @@ const DELAY_REASONS = {
 /** Called when a customer pays: sometimes they deduct part of an open-account invoice. Returns true if they did. */
 export function maybeDeduction(s: SimState, rng: Rng, it: OpenItem): boolean {
   if (it.handled || it.claimMsg || it.day <= 0) return false;
-  const region = it.partnerId as RegionId;
+  const region = customerOf(it);
   const term = it.termId ? termOf(region, it.termId) : null;
+
   if (!term || term.reliablePay) return false; // LC and advance payments cannot be short-paid
   const c = s.partners.customers[region];
+
   if (s.day - c.lastClaim < CLAIM_COOLDOWN) return false;
+
   if (!rng.chance(CLAIM_RATE[region] + (it.late ? CLAIM_RATE_LATE : 0))) return false;
   const claimFC = r2(it.fcOpen * (0.02 + 0.03 * rng.next()));
+
   if (claimFC <= 0) return false;
   const reason = pick(rng, CLAIM_REASONS[region]);
   const gross = it.fcOpen;
@@ -429,6 +470,7 @@ export function maybeDeduction(s: SimState, rng: Rng, it: OpenItem): boolean {
   it.disputed = true;
   it.handled = true;
   c.lastClaim = s.day;
+
   const msg = addMessage(
     s,
     {
@@ -456,7 +498,9 @@ export function maybeDeduction(s: SimState, rng: Rng, it: OpenItem): boolean {
     },
     { category: 'credit', severity: 'warning' },
   );
+
   it.claimMsg = msg.id;
+
   return true;
 }
 
@@ -494,6 +538,7 @@ export function partnersDaily(s: SimState, rng: Rng) {
   for (const po of s.pos) {
     if (po.status !== 'open' || po.warnDay === undefined || po.warned || po.warnDay > s.day) continue;
     po.warned = true;
+
     if (po.expedited || po.eta <= po.promisedEta) continue;
     const v = VENDORS[po.vendorId];
     const mat = MATERIALS[po.materialId];
@@ -537,12 +582,16 @@ export function partnersDaily(s: SimState, rng: Rng) {
   // 4 ─ customers ask for more time two days before an invoice falls due
   for (const it of s.arItems) {
     if (it.status !== 'open' || it.handled || it.claimMsg || it.day <= 0 || it.dueDay - 2 !== s.day) continue;
-    const region = it.partnerId as RegionId;
+    const region = customerOf(it);
     const term = it.termId ? termOf(region, it.termId) : null;
+
     if (!term || term.reliablePay || it.bookedINR < EXTENSION_MIN_INR) continue;
     const c = s.partners.customers[region];
+
     if (s.day - c.lastExtension < EXTENSION_COOLDOWN) continue;
+
     if (s.inbox.some((m) => m.status === 'open' && m.kind === 'payExtension' && m.data.region === region)) continue;
+
     if (!rng.chance(EXTENSION_RATE[region])) continue;
     it.handled = true;
     c.lastExtension = s.day;
@@ -579,9 +628,11 @@ export function partnersDaily(s: SimState, rng: Rng) {
   for (const o of s.salesOrders) {
     if (o.cutDay !== s.day) continue;
     o.cutDay = undefined;
+
     if (o.status !== 'open' || o.shipped > 0 || o.urgent) continue;
     const r = REGIONS[o.region];
     const newQty = Math.max(r.lot, Math.round((o.qty * (0.5 + 0.2 * rng.next())) / r.lot) * r.lot);
+
     if (newQty >= o.qty) continue;
     const p = PRODUCTS[o.productId];
     addMessage(
@@ -617,12 +668,16 @@ export function partnersDaily(s: SimState, rng: Rng) {
 export function msmeReminders(s: SimState) {
   for (const vid of VENDOR_IDS) {
     const v = VENDORS[vid];
+
     if (!v.msme) continue;
     const vr = s.partners.vendors[vid];
+
     if (vr.graceUntil >= s.day) continue;
     const overdue = s.apItems.filter((i) => i.status === 'open' && i.partnerId === vid && !i.blocked && !i.disputed && i.dueDay < s.day);
+
     if (!overdue.length) continue;
     const last = [...s.inbox].reverse().find((m) => m.kind === 'msmeReminder' && m.data.vendorId === vid);
+
     if (last && (last.status === 'open' || s.day - last.day < 7)) continue;
     const amount = overdue.reduce((a, i) => a + i.fcOpen, 0);
     const due = Math.min(...overdue.map((i) => i.dueDay));
@@ -664,13 +719,17 @@ const MODULE_OF: Record<MessageKind, ModuleId> = {
 /** Player's reply. Returns an error message if the reply cannot be carried out. */
 export function replyMessage(s: SimState, rng: Rng, id: string, choice: string): string | null {
   const msg = s.inbox.find((m) => m.id === id);
+
   if (!msg || msg.status !== 'open') return 'This message has already been dealt with';
+
   if (!msg.choices.some((c) => c.id === choice)) return 'Unknown reply';
+
   return resolve(s, rng, msg, choice, false);
 }
 
 export function markRead(s: SimState, id: string) {
   const m = s.inbox.find((x) => x.id === id);
+
   if (m) m.read = true;
 }
 
@@ -678,113 +737,159 @@ type Outcome = { text: string; tone: 'positive' | 'negative' | 'neutral' } | { e
 
 function resolve(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed: boolean): string | null {
   const res = handle(s, rng, msg, choice, missed);
+
   if ('error' in res) return res.error;
   msg.status = missed ? 'expired' : 'answered';
   msg.answer = choice;
   msg.answeredDay = s.day;
   msg.outcome = (missed ? 'No reply by the deadline. ' : '') + res.text;
   msg.outcomeTone = res.tone;
+
   if (missed) {
     s.stats.msgMissed++;
-    if (msg.from.party === 'customer') repAdd(s, msg.from.partnerId as RegionId, -1);
+
+    if (msg.from.party === 'customer') {
+      // SAFETY: customer messages are always sent with the customer's region as partnerId.
+      repAdd(s, msg.from.partnerId as RegionId, -1);
+    }
+
     if (msg.from.party === 'supplier') relAdd(s, msg.from.partnerId!, -2);
   } else s.stats.msgAnswered++;
   const label = msg.choices.find((c) => c.id === choice)?.label ?? 'no reply';
   logDecision(s, MODULE_OF[msg.kind], missed ? 'Message not answered (default applied)' : 'Reply to message', `${msg.id} from ${msg.from.org} – “${msg.subject}”: ${label}. ${res.text}`);
+
   return null;
 }
 
+// SAFETY: messages store the RegionId they concern in data.region when they are built in this file.
+const regionIn = (d: InboxMessage['data']) => d.region as RegionId;
+
+// SAFETY: receivables are booked with the customer's region as partnerId (shipOrder in ops.ts); payables carry vendor ids.
+const customerOf = (it: OpenItem) => it.partnerId as RegionId;
+
 function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed: boolean): Outcome {
   const d = msg.data;
+
   switch (msg.kind) {
     // ── Supplier price rise ──
     case 'supplierPrice': {
       const vid = String(d.vendorId);
       const v = VENDORS[vid];
       const vr = s.partners.vendors[vid];
+      // SAFETY: supplierPrice messages store their materials as a comma-joined list of MaterialIds (built from the event).
       const mats = String(d.materials).split(',') as MaterialId[];
       const p = Number(d.pct);
       const from = Number(d.from);
+
       const add = (x: number) => {
         for (const m of mats) vr.priceSteps.push({ m, pct: x, from });
       };
+
       const who = CONTACTS[vid].person;
+
       if (choice === 'accept') {
         add(p);
+
         if (!missed) relAdd(s, vid, 4);
         s.stats.priceRises.accepted++;
+
         return { text: `${shortName(v.name)} will charge +${fp(p)} from ${dateLabel(from)}.${missed ? '' : ` ${who} thanked us for the quick answer.`}`, tone: 'neutral' };
       }
+
       if (choice === 'negotiate') {
         if (rng.chance(clamp(0.25 + (vr.rel - 50) * 0.012, 0.1, 0.85))) {
           add(p / 2);
           relAdd(s, vid, -1);
           s.stats.priceRises.negotiated++;
+
           return { text: `${who} agreed to +${fp(p / 2)} instead of +${fp(p)} from ${dateLabel(from)}.`, tone: 'positive' };
         }
+
         add(p);
         relAdd(s, vid, -4);
         s.stats.priceRises.failed++;
+
         return { text: `${who} would not move: +${fp(p)} applies from ${dateLabel(from)}, and they were not pleased that we haggled.`, tone: 'negative' };
       }
+
       relAdd(s, vid, -12);
       vr.slowUntil = s.day + 60;
       s.stats.priceRises.refused++;
+
       return { text: `${shortName(v.name)} keeps the old price for now – but expect their dispatches to slip more often until about ${dateLabel(vr.slowUntil)} while they serve other customers first.`, tone: 'negative' };
     }
+
     // ── Rival's price cut ──
     case 'competitor': {
-      const region = d.region as RegionId;
+      const region = regionIn(d);
+      // SAFETY: competitor messages store the ProductId of the event that raised them.
       const product = d.product as ProductId;
       const priceIdx = Number(d.priceIdx);
       const r = REGIONS[region];
       const cur = s.settings.price[region][product];
       let target = cur;
+
       if (choice === 'match') target = Math.min(cur, priceIdx);
+
       if (choice === 'half' && cur > priceIdx) target = Math.round(((cur + priceIdx) / 2) * 10000) / 10000;
+
       if (target !== cur) {
         s.settings.price[region][product] = target;
         logDecision(s, 'sd', 'Change price', `${r.short} · ${PRODUCTS[product].short}: ${fp(target - 1)} ${target < 1 ? 'below' : 'above'} list → ${money(r.listPrice[product] * target, r.currency)} (reply to ${d.rival})`, `price-${region}-${product}`);
       }
+
       repAdd(s, region, choice === 'match' ? 2 : choice === 'half' ? 1 : -1);
       s.stats.rivalReplies.push(`${region}:${choice}`);
       const until = dateLabel(Number(d.until));
+
       if (choice === 'hold')
         return { text: `We kept our price at ${money(r.listPrice[product] * cur, r.currency)}. ${CONTACTS[region].person} was disappointed; expect fewer orders until ${d.rival}'s offer ends around ${until}.`, tone: 'neutral' };
+
       return { text: `Our ${PRODUCTS[product].short} price for ${r.customer} is now ${money(r.listPrice[product] * target, r.currency)}. Review it when ${d.rival}'s offer ends around ${until} – it will not change back by itself.`, tone: 'neutral' };
     }
+
     // ── Customer asks for longer terms ──
     case 'customerTerms': {
-      const region = d.region as RegionId;
+      const region = regionIn(d);
       const r = REGIONS[region];
       const days = Number(d.extraDays);
       const duration = Number(d.duration);
+
       if (choice === 'agree') {
         const c = s.partners.customers[region];
         c.extraDays = days;
         c.extraUntil = s.day + duration;
         repAdd(s, region, 2);
         s.effects.push({ id: `${msg.id}-terms`, eventId: msg.id, label: `${r.customer}: orders +5 % (longer terms agreed)`, start: s.day, end: s.day + duration - 1, effect: { kind: 'demand', region, product: 'ALL', factor: 1.05 } });
+
         return { text: `Invoices to ${r.customer} until ${dateLabel(c.extraUntil)} are due ${days} days later than our standard terms.`, tone: 'neutral' };
       }
+
       if (choice === 'lc') {
         s.settings.terms[region] = 'LC';
-        for (const p of ['VALVE', 'SGC'] as ProductId[]) s.settings.price[region][p] = Math.round(s.settings.price[region][p] * 0.99 * 1000) / 1000;
+
+        for (const p of PRODUCT_IDS) s.settings.price[region][p] = Math.round(s.settings.price[region][p] * 0.99 * 1000) / 1000;
         logDecision(s, 'sd', 'Change credit terms', `${r.short}: Letter of Credit at sight, prices −1 % (reply to ${r.customer})`, `terms-${region}`);
+
         return { text: `${r.customer} agreed: new orders are on a letter of credit at sight with prices 1 % lower. Cash arrives about 10 days after shipment.`, tone: 'positive' };
       }
+
       repAdd(s, region, -2);
       s.effects.push({ id: `${msg.id}-terms`, eventId: msg.id, label: `${r.customer}: orders −5 % (terms request declined)`, start: s.day, end: s.day + 29, effect: { kind: 'demand', region, product: 'ALL', factor: 0.95 } });
+
       return { text: `${r.customer} accepted our answer, but will spread some orders to other suppliers for a few weeks.`, tone: 'neutral' };
     }
+
     // ── Customer offers early payment against a discount ──
     case 'earlyPay': {
-      const region = d.region as RegionId;
+      const region = regionIn(d);
       const r = REGIONS[region];
+
       if (choice !== 'accept') return { text: `${r.customer} will pay on the normal due dates.`, tone: 'neutral' };
       const p = Number(d.pct);
       let disc = 0;
       let net = 0;
+
       for (const it of s.arItems) {
         if (it.status !== 'open' || it.partnerId !== region || it.claimMsg) continue;
         disc += creditNoteAR(s, it, r2(it.fcOpen * p), `Credit note to ${it.partner}: ${fp(p)} early-payment discount on ${it.ref}`);
@@ -792,73 +897,103 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
         it.payDay = s.day + 1;
         it.handled = true;
       }
+
       s.stats.claimsINR += disc;
       repAdd(s, region, 1);
+
       return { text: `${r.customer} will pay ${inrShort(net)} on the next bank day. The ${fp(p)} discount (${inrShort(disc)}) is booked as a credit note.`, tone: 'neutral' };
     }
+
     // ── Customer short-paid an invoice ──
     case 'deduction': {
-      const region = d.region as RegionId;
+      const region = regionIn(d);
       const it = s.arItems.find((i) => i.id === d.arId);
+
       if (!it || it.status !== 'open') return { text: 'The invoice is already settled.', tone: 'neutral' };
       const who = CONTACTS[region].person;
       const memo = (what: string) => `Credit note to ${it.partner}: ${what} on ${it.ref}`;
+
       if (choice === 'accept') {
         s.stats.claimsINR += creditNoteAR(s, it, it.fcOpen, memo('claim accepted'));
+
         if (!missed) repAdd(s, region, 0.5);
+
         return { text: `Credit note issued for the deduction. ${missed ? 'Accounts booked it as a customer claim.' : `${who} appreciated the quick settlement.`}`, tone: 'neutral' };
       }
+
       if (choice === 'insist') {
         const chance = clamp(0.6 + (s.reputation[region] - 80) * 0.01 - (Number(d.late) ? 0.3 : 0), 0.15, 0.85);
+
         if (rng.chance(chance)) {
           it.disputed = false;
           it.payDay = nextBankDay(s.day + rng.int(7, 14));
           s.stats.claimsRecoveredINR += it.bookedINR;
+
           return { text: `${who} accepted our proof of delivery and will pay the remaining ${money(it.fcOpen, it.currency)} by about ${dateLabel(it.payDay)}.`, tone: 'positive' };
         }
+
         s.stats.claimsINR += creditNoteAR(s, it, it.fcOpen, memo('claim upheld by customer'));
         repAdd(s, region, -2);
+
         return { text: `${who} refused to pay the deduction. We had to issue the credit note anyway – and the argument cost some goodwill.`, tone: 'negative' };
       }
+
       const half = r2(it.fcOpen / 2);
       s.stats.claimsINR += creditNoteAR(s, it, half, memo('half of the claim accepted'));
       it.disputed = false;
       it.payDay = nextBankDay(s.day + rng.int(7, 12));
       s.stats.claimsRecoveredINR += it.bookedINR;
+
       return { text: `${who} accepted the split: credit note for half, the other ${money(it.fcOpen, it.currency)} by about ${dateLabel(it.payDay)}.`, tone: 'positive' };
     }
+
     // ── Customer asks for more time on an invoice ──
     case 'payExtension': {
-      const region = d.region as RegionId;
+      const region = regionIn(d);
       const it = s.arItems.find((i) => i.id === d.arId);
+
       if (!it || it.status !== 'open') return { text: 'They have already paid the invoice.', tone: 'neutral' };
       const who = CONTACTS[region].person;
       const later = (days: number) => paymentRunDay(region, Math.max(it.payDay, it.dueDay + days));
+
       if (choice === 'agree') {
         it.payDay = later(20);
+
         if (!missed) repAdd(s, region, 1);
+
         return { text: `${missed ? `${who} took our silence as a yes: ` : ''}invoice ${it.ref} will be paid around ${dateLabel(it.payDay)}.`, tone: 'neutral' };
       }
+
       if (choice === 'ten') {
         if (rng.chance(0.65)) {
           it.payDay = later(10);
+
           return { text: `${who} accepted 10 days: payment expected around ${dateLabel(it.payDay)}.`, tone: 'positive' };
         }
+
         it.payDay = later(20);
+
         return { text: `${who} said they cannot manage before ${dateLabel(it.payDay)} after all.`, tone: 'negative' };
       }
+
       if (rng.chance(clamp(0.45 + (s.reputation[region] - 80) * 0.01, 0.2, 0.7))) {
         it.payDay = Math.min(it.payDay, paymentRunDay(region, it.dueDay));
+
         return { text: `${who} found the money: payment expected around ${dateLabel(it.payDay)}.`, tone: 'positive' };
       }
+
       it.payDay = later(15);
       repAdd(s, region, -2);
+
       return { text: `${who} could not pay on time anyway – expect it around ${dateLabel(it.payDay)} – and was unhappy with our tone.`, tone: 'negative' };
     }
+
     // ── Vetted supplier warns of a delay ──
     case 'supplierDelay': {
       const po = s.pos.find((p) => p.id === d.poId);
+
       if (!po || po.status !== 'open') return { text: 'The goods have already arrived.', tone: 'neutral' };
+
       if (choice === 'expedite' && !po.expedited) {
         const v = VENDORS[po.vendorId];
         const cost = Number(d.cost);
@@ -870,59 +1005,84 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
         po.delayNotified = true;
         s.stats.expediteCost += cost;
         s.stats.expeditedPOs++;
+
         return { text: `PO ${po.id} will arrive on ${dateLabel(po.eta)}; ${inrShort(cost)} booked to expediting.`, tone: 'neutral' };
       }
+
       po.promisedEta = po.eta;
       po.delayNotified = true;
+
       return { text: `PO ${po.id} will arrive on ${dateLabel(po.eta)}.`, tone: 'neutral' };
     }
+
     // ── MSME supplier chases an overdue invoice ──
     case 'msmeReminder': {
       const vid = String(d.vendorId);
       const v = VENDORS[vid];
       const vr = s.partners.vendors[vid];
+
       if (choice === 'pay') {
         const items = s.apItems.filter((i) => i.status === 'open' && i.partnerId === vid && !i.blocked && !i.disputed && i.dueDay <= s.day).sort((a, b) => a.dueDay - b.dueDay);
+
         if (!items.length) return { text: 'Nothing is overdue to them any more.', tone: 'neutral' };
         let paid = 0;
+
         for (const it of items) {
           const amt = it.fcOpen;
+
           if (payVendorItem(s, it, creditLimit(s)) !== 'paid') break;
           paid += amt;
         }
+
         if (!paid) return { error: 'Not enough room in the cash-credit limit to pay them now – bring cash in first, or ask them for more time.' };
         relAdd(s, vid, 2);
+
         return { text: `Paid ${inrShort(paid)} to ${shortName(v.name)}${paid < items.reduce((a, i) => a + i.fcOpen, paid) ? ' – the bank limit did not stretch to everything' : ''}.`, tone: 'positive' };
       }
+
       if (choice === 'time') {
         if (vr.rel >= 45) {
           vr.graceUntil = s.day + 7;
           relAdd(s, vid, -3);
+
           return { text: `${CONTACTS[vid].person} will wait until ${dateLabel(vr.graceUntil)} – interest keeps running.`, tone: 'positive' };
         }
+
         relAdd(s, vid, -2);
+
         return { text: `${CONTACTS[vid].person} refused: pay soon or they will stop dispatches.`, tone: 'negative' };
       }
+
       relAdd(s, vid, -1);
+
       return { text: `${shortName(v.name)} will put us on credit hold if the invoices stay unpaid.`, tone: 'negative' };
     }
+
     // ── Customer cuts an order ──
     case 'orderCut': {
-      const region = d.region as RegionId;
+      const region = regionIn(d);
       const o = s.salesOrders.find((x) => x.id === d.soId);
       const newQty = Number(d.newQty);
+
       if (!o || o.status !== 'open' || o.shipped >= newQty) return { text: 'The order had already been delivered or closed.', tone: 'neutral' };
+
       if (choice === 'hold') {
         o.slowPay = 15;
         repAdd(s, region, -3);
+
         return { text: `${REGIONS[region].customer} will take the full ${num(o.qty)} – but will pay about two weeks later and was not happy.`, tone: 'neutral' };
       }
+
       const before = o.qty;
       o.qty = Math.max(o.shipped, newQty);
+
       if (!missed) repAdd(s, region, 1);
+
       if (o.shipped >= o.qty) closeOrder(s, o, false);
+
       return { text: `Order ${o.id} reduced from ${num(before)} to ${num(o.qty)}.`, tone: 'neutral' };
     }
+
     case 'info':
       return { text: 'Read.', tone: 'neutral' };
   }

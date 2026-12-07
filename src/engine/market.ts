@@ -9,7 +9,8 @@ import { FX_DAILY, FX_MONTHLY, fxOnDay, historyDate, historyDay, HISTORY_YEAR, M
 import { FREIGHT_DAILY_VOL, FREIGHT_REVERSION, FX_DRIFT, FX_OPEN, FX_VOL, MATERIAL_IDS, MATERIALS, METAL_LINK, METALS_MONTHLY_VOL, METALS_OPEN } from '../data/masterData';
 import { addNews } from './ops';
 import type { Rng } from './rng';
-import type { Currency, FxCurrency, LaneId, MarketMode, MaterialId, MetalId, SimState } from './types';
+import type { Currency, FxCurrency, LaneId, MarketMode, MetalId, SimState } from './types';
+import { keysOf, recordOf } from '../lib/ids';
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -21,9 +22,10 @@ export const EU_LANE_ELASTICITY = 0.4;
 const metalsBase = (mode: MarketMode) => (mode === 'HISTORY' ? { ...METALS_MONTHLY['2025-03'] } : { ...METALS_OPEN });
 
 export function initialMarketFields(mode: MarketMode) {
-  const metalFactor = Object.fromEntries(MATERIAL_IDS.map((m) => [m, { INR: 1, USD: 1, EUR: 1 }])) as Record<MaterialId, Record<Currency, number>>;
+  const metalFactor = recordOf(MATERIAL_IDS, () => ({ INR: 1, USD: 1, EUR: 1 }));
+
   return {
-    freightIndex: { EU_IN: 1, CN_IN: 1, DOM: 1 } as Record<LaneId, number>,
+    freightIndex: { EU_IN: 1, CN_IN: 1, DOM: 1 } satisfies Record<LaneId, number>,
     freightRef: 1,
     metals: metalsBase(mode),
     metalsMonth: mode === 'HISTORY' ? '2025-03' : 'start',
@@ -38,9 +40,11 @@ export function stepFx(s: SimState, rng: Rng) {
     s.fx.USD = r4(FX_OPEN.USD * (o.usdinr / FX_DAILY[0].usdinr));
     s.fx.EUR = r4(FX_OPEN.EUR * (o.eurinr / FX_DAILY[0].eurinr));
     s.fxAnchor = { ...s.fx };
+
     return;
   }
-  for (const c of ['USD', 'EUR'] as FxCurrency[]) {
+
+  for (const c of (['USD', 'EUR'] satisfies FxCurrency[])) {
     s.fxAnchor[c] *= Math.exp(FX_DRIFT[c]);
     const rev = -0.015 * Math.log(s.fx[c] / s.fxAnchor[c]);
     s.fx[c] = r4(s.fx[c] * Math.exp(rev + FX_VOL[c] * rng.normal()));
@@ -50,6 +54,7 @@ export function stepFx(s: SimState, rng: Rng) {
 // ── Container freight ───────────────────────────────────────
 export function stepFreight(s: SimState, rng: Rng) {
   const f = s.market.freightIndex;
+
   if (s.marketMode === 'HISTORY') {
     const cn = wciOnDay(s.day);
     f.CN_IN = r4(cn);
@@ -61,8 +66,10 @@ export function stepFreight(s: SimState, rng: Rng) {
     f.CN_IN = r4(Math.exp(Math.log(f.CN_IN) * (1 - FREIGHT_REVERSION) + FREIGHT_DAILY_VOL.CN_IN * z));
     f.EU_IN = r4(Math.exp(Math.log(f.EU_IN) * (1 - FREIGHT_REVERSION) + FREIGHT_DAILY_VOL.EU_IN * zEu));
   }
+
   if (s.day % 7 === 0) {
     const chg = f.CN_IN / s.market.freightRef - 1;
+
     if (Math.abs(chg) >= 0.08)
       addNews(
         s,
@@ -79,10 +86,13 @@ export function stepFreight(s: SimState, rng: Rng) {
 function metalIndex(metals: Record<MetalId, number>, base: Record<MetalId, number>, mix: Partial<Record<MetalId, number>>) {
   let num = 0;
   let den = 0;
-  for (const [m, w] of Object.entries(mix) as [MetalId, number][]) {
+
+  for (const m of keysOf(mix)) {
+    const w = mix[m] ?? 0;
     num += w * metals[m];
     den += w * base[m];
   }
+
   return num / den;
 }
 
@@ -94,10 +104,12 @@ export function reviseMetalPrices(s: SimState, rng: Rng) {
   let usdinr0: number;
   let eurusd0: number;
   let label: string;
+
   if (s.marketMode === 'HISTORY') {
     const key = prevMonthKey(s.day);
     const m = METALS_MONTHLY[key];
     const fx = FX_MONTHLY[key];
+
     if (!m || !fx) return;
     s.market.metals = { ...m };
     s.market.metalsMonth = key;
@@ -107,7 +119,7 @@ export function reviseMetalPrices(s: SimState, rng: Rng) {
     eurusd0 = FX_MONTHLY['2025-03'].eurusd;
     label = `${monthLabel(key)} average`;
   } else {
-    for (const k of ['cu', 'al', 'zn'] as MetalId[]) s.market.metals[k] = Math.round(s.market.metals[k] * Math.exp(METALS_MONTHLY_VOL[k] * rng.normal()));
+    for (const k of (['cu', 'al', 'zn'] satisfies MetalId[])) s.market.metals[k] = Math.round(s.market.metals[k] * Math.exp(METALS_MONTHLY_VOL[k] * rng.normal()));
     s.market.metalsMonth = 'prev';
     usdinr = s.fx.USD;
     eurusd = s.fx.EUR / s.fx.USD;
@@ -115,18 +127,24 @@ export function reviseMetalPrices(s: SimState, rng: Rng) {
     eurusd0 = FX_OPEN.EUR / FX_OPEN.USD;
     label = 'last month';
   }
+
   const base = metalsBase(s.marketMode);
   const moves: string[] = [];
-  for (const mat of Object.keys(METAL_LINK) as MaterialId[]) {
+
+  for (const mat of keysOf(METAL_LINK)) {
     const link = METAL_LINK[mat]!;
     const idxUSD = metalIndex(s.market.metals, base, link.mix);
     const inCur: Record<Currency, number> = { USD: idxUSD, INR: idxUSD * (usdinr / usdinr0), EUR: idxUSD * (eurusd0 / eurusd) };
     const before = s.market.metalFactor[mat].INR;
-    for (const c of ['INR', 'USD', 'EUR'] as Currency[]) s.market.metalFactor[mat][c] = r4(1 + link.share * (inCur[c] - 1));
+
+    for (const c of (['INR', 'USD', 'EUR'] satisfies Currency[])) s.market.metalFactor[mat][c] = r4(1 + link.share * (inCur[c] - 1));
     const chg = s.market.metalFactor[mat].INR / before - 1;
+
     if (Math.abs(chg) >= 0.005) moves.push(`${MATERIALS[mat].name} ${chg > 0 ? '+' : ''}${(chg * 100).toFixed(1)} %`);
   }
+
   const mt = s.market.metals;
+
   if (moves.length)
     addNews(
       s,
@@ -140,6 +158,7 @@ export function reviseMetalPrices(s: SimState, rng: Rng) {
 // ── RBI decisions (history mode) ────────────────────────────
 export function historyRateDecisions(s: SimState) {
   if (s.marketMode !== 'HISTORY') return;
+
   for (const d of REPO_DECISIONS) {
     if (historyDay(d.date) !== s.day) continue;
     s.market.repoRate = r4(s.market.repoRate + d.delta);

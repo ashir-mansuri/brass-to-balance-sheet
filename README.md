@@ -2,7 +2,7 @@
 
 *An ERP simulation – Malabar Precision & Exports*
 
-A browser-based ERP simulation game with a macOS-style cockpit (translucent sidebar, floating control bar, bento cards with tap-to-inspect panels, light and dark appearance, a presenter mode for projectors) in the Malabar Coast palette (sea teal, brass, coral and plum on warm sand) and SAP-style ERP processes. Students run one fiscal year – **FY 2027-28, 1 April 2027 to 31 March 2028, day by day on the real calendar** – of **Malabar Precision & Exports Ltd.**, a fictional precision-engineering and electronics-assembly company with plants in **Kochi** and **Pune**, selling in India, Germany and the UAE.
+A browser-based ERP simulation game with an interface in the style of SAP Fiori (a shell bar with app search, notifications, help and user menu; space navigation across the top; a My Home launchpad with to-dos, insight cards and app tiles; side panels with the full breakdown; a floating footer toolbar for the clock; light and dark appearance and a presenter mode for projectors) and SAP-style ERP processes. Students run one fiscal year – **FY 2027-28, 1 April 2027 to 31 March 2028, day by day on the real calendar** – of **Malabar Precision & Exports Ltd.**, a fictional precision-engineering and electronics-assembly company with plants in **Kochi** and **Pune**, selling in India, Germany and the UAE.
 
 Every decision – a purchase order, a production batch, a price change, an FX forward – is posted to a **double-entry general ledger**, so the P&L, balance sheet and cash flow always reconcile. Purchases and sales run through the SAP **document flow** (PO → goods receipt → invoice verification → payment; sales order → delivery → goods issue → billing → payment), students **close the books** themselves at each quarter end, and a **quarter debrief** explains *why* profit, cash and OTIF moved.
 
@@ -41,14 +41,16 @@ npm run build    # production build in /dist
 
 ## 2. How to play
 
-**Home page.** The game always opens on a home page – on every visit and every reload – with everything students need before they start: their role, the company at a glance, how the board scores each quarter, the four quarters with their dates, what they will practise and how progress is saved. The start card takes the student's **name and roll number** (printed on the session report), the **market** (simulated, or the real FY 2025-26 market), a **scenario number** and **guided mode**. A class link such as `…/?seed=1234` or `…/?seed=1234&market=real` pre-fills these, so every student plays the same year. When a year is saved, the home page shows it with a **Continue** button that returns to the same screen; after the year is closed it shows the final score and grade with **View your results and report**. It can also be reopened any time from the logo or **⋯ More → Home page**. Starting a new year over a saved one asks first (with a report download) before replacing it.
+**End of the year.** On 31 March the last close opens the final results: the **year score and grade** (the average of the four quarters) lead, with revenue, operating profit, profit after tax and cash from start to end, then Q4 in detail and a full-year table with a total row. Afterwards every page shows a *year closed* banner with buttons for the final results and the report, and the dashboard cards that would restart at zero (board score, on-time delivery, operating margin, cash change) show the whole year instead.
+
+**Home page.** The game always opens on a home page – on every visit and every reload – with everything students need before they start: their role, the company at a glance, how the board scores each quarter, the four quarters with their dates, what they will practise and how progress is saved. The start card takes the student's **name and roll number** (printed on the session report), the **market** (simulated, or the real FY 2025-26 market), a **scenario number** and **guided mode**. A class link such as `…/?seed=1234` or `…/?seed=1234&market=real` pre-fills these, so every student plays the same year. When a year is saved, the home page shows it with a **Continue** button that returns to the same screen; after the year is closed it shows the final score and grade with **View your results and report**. It can also be reopened any time from the user menu (the initials at the top right) → **Start screen**. Starting a new year over a saved one asks first (with a report download) before replacing it.
 
 ![Home page](docs/home.png)
 
 
 | Screen | What students see |
 |---|---|
-| **Overview** | A calm bento dashboard: each card shows one number and one sparkline or status pill – cash balance (with a chart from day 0 showing ₹0, the cash-credit band and the dotted bank limit, hover for any day), board-score rings (profit · on time · cash), factory load capsules, working capital, inventory, on-time delivery, net GST, operating margin, open orders, parts running low and EUR/INR. **Tap any card** and a panel slides in from the right with the full breakdown (drawing-power calculation, cash-flow lines, GST per state registration, P&L, stock by plant, exposure table) and a button to the workspace. Below: demand vs shipments, situation inbox, disruptions & market, news |
+| **My Home** | A launchpad in four sections. **To-Dos**: one card per situation that needs attention, with where to act. **Insights**: cash balance (with a chart from day 0 showing ₹0, the cash-credit band and the dotted bank limit, hover for any day), board score with a bar per part (profit · on time · cash), factory load, working capital, inventory, on-time delivery, net GST, operating margin, open orders, parts running low, EUR/INR and demand vs shipments. **Apps**: launch tiles for the screens used most (all 22 on request), with live numbers such as orders running late. **News and market**: disruptions, market prices and news. **Tap any insight card** and a panel slides in from the right with the full breakdown (drawing-power calculation, cash-flow lines, GST per state registration, P&L, stock by plant, exposure table) and a button to the right screen |
 
 Every workspace opens with four **headline cards** – one number each, tap to jump to the tab that explains it – followed by its tabs:
 
@@ -70,12 +72,12 @@ Every workspace opens with four **headline cards** – one number each, tap to j
 
 **Reading the dashboard.** Early in a quarter a margin on a few invoices means little, so the dashboard shows *operating profit in ₹* until sales pass ₹50 lakh, then switches to the margin. On-time delivery counts delivered orders and flags open orders that are already late next to it. Cards that have nothing to show yet say what will appear and what to do.
 
-**Display.** The **⋯ More** menu in the top bar holds **Appearance** (Light, Dark or Auto, following the computer), **Presenter mode** (everything 25 % larger for a classroom projector), the session report download and – kept apart, in red – *Start a new game*. These settings are stored on the device and never change a saved game.
+**Display.** The user menu (the initials at the top right) holds the student's details, **Appearance** (Light, Dark or Auto, following the computer), **Presenter mode** (everything 25 % larger for a classroom projector), the start screen, the session report download and – kept apart, in red – *Start a new game*. These settings are stored on the device and never change a saved game.
 
-Controls sit in a floating bar at the bottom of the screen: **Play / Pause**, the quarter and day with a progress line, **Step +1d**, and a speed menu (**1×–8×**, or **Skip 7 days**). Keyboard: **Space** plays or pauses, **→** moves one day, **Shift + →** seven days. The left sidebar shows each workspace with a small badge counting what needs attention there, plus cash and on-time delivery at the bottom. The top bar stays quiet; confirmations ("Purchase order created") appear briefly at the top right, and when a disruption hits or a decision is due (for example unhedged euro exposure), a notification card slides in at the top right with a direct button such as *Review FX exposure →*. The clock pauses itself for major disruptions and at every quarter end, where the **Close Qn** button opens the closing cockpit. Click any purchase-order or sales-order number to see its **document flow** with the journal entry behind each step. **Guided mode** (switch in the top bar, on by default) adds two kinds of help:
+Controls sit in a floating footer toolbar at the bottom of the screen: the quarter and day with a progress line on the left; the speed menu (**1×–8×**, or **Skip 7 days**), **Step +1d** and **Play / Pause** on the right. Keyboard: **Space** plays or pauses, **→** moves one day, **Shift + →** seven days. The navigation bar under the shell bar shows each area (My Home, Finance, Materials, Production, Sales, Treasury & FX, Decision Log) with a badge counting what needs attention there; each area opens with a header (breadcrumb, title, what it holds) and its key figures. The **search field** in the shell bar finds any screen by name or by the SAP transaction code it is modelled on (for example *ME21N*, *MIRO* or *VA05*) and opens it on the right tab. Confirmations ("Purchase order created") appear briefly as a message at the bottom, and when a disruption hits or a decision is due (for example unhedged euro exposure), a notification banner shows at the top right with a direct link such as *Review FX exposure →*; it stays under the **bell** until dismissed. The clock pauses itself for major disruptions and at every quarter end, where the **Close Qn** button opens the closing cockpit. Click any purchase-order or sales-order number to see its **document flow** with the journal entry behind each step. **Guided mode** (switch in the **Help** menu, the **?** at the top right, on by default) adds two kinds of help:
 
 * **Step-by-step guide** – 16 steps in five chapters (get your bearings → plan the first week → run the business → protect the money → close the quarter). Each step is asked by a member of the team and says why it matters, exactly what to click, and when it counts as done; steps tick themselves off as students work. **Show me** opens the right screen and tab and highlights the control. Steps can be skipped or browsed in any order.
-* **Indirect hints** – when the situation needs attention (parts or finished goods running out, idle plants, late or credit-blocked orders, a blocked supplier invoice, cash near the bank limit, unhedged currency, an overdue MSME supplier, unused cash discounts, a full warehouse, an urgent customer request, a customer or supplier waiting for a reply, the GST return, quarter-end closing), a colleague asks a guiding *question*. Students can then open a **clue** (where to look and what to compare) and only then **show me where**. Hints never tell students what to decide. They are also available with guided mode off, from **Hints** in the top bar; the session report records how many clues a student opened.
+* **Indirect hints** – when the situation needs attention (parts or finished goods running out, idle plants, late or credit-blocked orders, a blocked supplier invoice, cash near the bank limit, unhedged currency, an overdue MSME supplier, unused cash discounts, a full warehouse, an urgent customer request, a customer or supplier waiting for a reply, the GST return, quarter-end closing), a colleague asks a guiding *question*. Students can then open a **clue** (where to look and what to compare) and only then **show me where**. Hints never tell students what to decide. They are also available with guided mode off, from **Help → Hints** at the top right; the session report records how many clues a student opened.
 
 ---
 
@@ -159,6 +161,7 @@ Controls sit in a floating bar at the bottom of the screen: **Play / Pause**, th
 ├── public/favicon.svg
 └── src/
     ├── data/                      # ← edit these to rebalance the game
+    │   ├── apps.ts                # the app tiles and search: each screen with its title and transaction code
     │   ├── masterData.ts          # company, plants, materials, BOMs, vendors, regions, opening balances, rates
     │   ├── calendar.ts            # FY 2027-28 dates, holidays, bank & FX days, advance-tax dates
     │   ├── history.ts             # real FY 2025-26 FX, freight, metal prices and RBI decisions (replay mode)
@@ -187,11 +190,15 @@ Controls sit in a floating bar at the bottom of the screen: **Play / Pause**, th
     │   └── rng.ts                 # seeded random numbers (deterministic)
     ├── hooks/useSimulation.tsx    # clock, autosave, React context
     ├── components/
-    │   ├── layout/                # top bar, sidebar, control pill, notifications, news, tutorial
-    │   ├── modules/               # Overview, Finance, Materials, Production, Sales, Treasury & FX, Decision log
+    │   ├── layout/                # shell bar, space navigation, footer toolbar, notifications, news, tutorial
+    │   ├── modules/               # My Home, Finance, Materials, Production, Sales, Treasury & FX, Decision log
     │   ├── Briefing.tsx, Messages.tsx, DebriefModal.tsx, ClosingModal.tsx, DocFlow.tsx, charts.tsx, ui.tsx, icons.tsx
-    └── lib/                       # ₹ formatting, downloads
+    └── lib/                       # ₹ formatting, downloads, typed id helpers (ids.ts)
+tools/oxlint/anti-slop/            # vendored anti-slop lint rules (see its UPSTREAM.md); config in .oxlintrc.json
 ```
+
+### Code quality
+The source follows the [anti-slop](tools/oxlint/anti-slop/UPSTREAM.md) Oxlint rules: no unexplained type assertions (each remaining one carries a `// SAFETY:` comment saying why it holds), values from dropdowns and storage are parsed rather than cast, and statements are spaced for reading. To run the rules, install `oxlint` and `@oxlint/plugins` at the same exact version as development dependencies, then run `npx oxlint`.
 
 ### Customising
 * Change prices, demand, vendors or the opening balance sheet in `src/data/masterData.ts`.

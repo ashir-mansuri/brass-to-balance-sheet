@@ -4,7 +4,7 @@ import { PRIORITY_LABEL } from '../../engine/actions';
 import { activeRival, agreedExtraDays, dateLabel, expectedDemand, fxOf, termOf } from '../../engine/calc';
 import { bookQty, orderValueINR } from '../../engine/ops';
 import { capacityView, creditView, openBacklog, wipUnits } from '../../engine/selectors';
-import type { PriorityRule, RegionId } from '../../engine/types';
+import type { RegionId } from '../../engine/types';
 import { takeTab, useTabRequest } from '../../hooks/guideNav';
 import { useSim } from '../../hooks/useSimulation';
 import { inr, inrShort, money, num, pct } from '../../lib/format';
@@ -13,23 +13,29 @@ import { Icon } from '../icons';
 import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, Progress, Select, Stat, Table, Tabs, TCode, Toggle, td, tdR, th, thR } from '../ui';
 import { SalesHeadlines } from './headlines';
+import { keysOf, oneOf } from '../../lib/ids';
 
-type Tab = 'pricing' | 'terms' | 'credit' | 'orders' | 'requests';
+const TABS = ['pricing', 'terms', 'credit', 'orders', 'requests'] as const;
+
+type Tab = (typeof TABS)[number];
 
 export function SalesWorkspace() {
   const { state, dispatch } = useSim();
-  const [tab, setTab] = useState<Tab>(() => takeTab<Tab>('sd', 'pricing'));
-  useTabRequest('sd', (t) => setTab(t as Tab));
+  const [tab, setTab] = useState<Tab>(() => takeTab('sd', TABS, 'pricing'));
+  useTabRequest('sd', TABS, setTab);
   useEffect(() => {
     dispatch({ type: 'VISIT', key: `sd:${tab}` });
   }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const setT = (t: Tab) => {
     setTab(t);
     dispatch({ type: 'VISIT', key: `sd:${t}` });
   };
+
   const late = state.salesOrders.filter((o) => o.status === 'open' && o.dueDay < state.day).length;
   const pending = state.offers.filter((o) => o.status === 'pending').length;
   const blocked = state.salesOrders.filter((o) => o.status === 'open' && o.creditBlock).length;
+
   return (
     <div>
       <ModuleHint module="sd" />
@@ -62,12 +68,14 @@ export function SalesWorkspace() {
 function PricingView() {
   const { state, dispatch } = useSim();
   const day = Math.max(1, state.day);
+
   return (
     <div className="grid gap-4 xl:grid-cols-3">
       {REGION_IDS.map((rid) => {
         const r = REGIONS[rid];
         const term = termOf(rid, state.settings.terms[rid]);
         const rep = state.reputation[rid];
+
         return (
           <Card guide="sd-pricing" key={rid} title={r.name} subtitle={`${r.customer} · ${r.city}`} actions={<Badge tone="neutral">{r.currency}</Badge>}>
             <div className="mb-3 grid grid-cols-3 gap-2 text-center text-xs">
@@ -88,6 +96,7 @@ function PricingView() {
             <p className="mb-3 mt-1 text-[12px] text-muted">On-time, in-full deliveries build reputation; late and cancelled orders erode it, cut future demand and make customers pay later.</p>
             {PRODUCT_IDS.map((p) => {
               const rv = activeRival(state, rid, p, day);
+
               return rv ? (
                 <div key={p} className="mb-3 rounded-md border border-warn/40 bg-warn-soft px-3 py-2 text-[12px] text-warn-ink">
                   <b>{rv.rival}</b> sells {PRODUCTS[p].short}s at {pct(rv.priceIdx - 1)} vs our list until {dateLabel(rv.until)}. Customers compare our price with theirs – loyal ones (high reputation) switch less.
@@ -102,6 +111,7 @@ function PricingView() {
               const dNow = expectedDemand(state, rid, p, day);
               const unitMargin = netINR - state.map[p] - r.freightOut;
               const set = (v: number) => dispatch({ type: 'SET_PRICE', region: rid, productId: p, index: Math.round(v * 1000) / 1000 });
+
               return (
                 <div key={p} className="mb-3 rounded-md border border-line p-3 last:mb-0">
                   <div className="flex items-center justify-between gap-2">
@@ -145,18 +155,21 @@ function PricingView() {
 
 function TermsView() {
   const { state, dispatch } = useSim();
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 xl:grid-cols-3">
         {REGION_IDS.map((rid) => {
           const r = REGIONS[rid];
           const openAR = state.arItems.filter((i) => i.status === 'open' && i.partnerId === rid).reduce((a, i) => a + i.bookedINR, 0);
+
           return (
             <Card guide="sd-terms" key={rid} title={r.name} subtitle={`Open receivables ${inrShort(openAR)}`}>
               <fieldset className="space-y-2">
                 <legend className="sr-only">Credit terms for {r.name}</legend>
                 {r.terms.map((t) => {
                   const active = state.settings.terms[rid] === t.id;
+
                   return (
                     <label key={t.id} className={cx('flex cursor-pointer gap-3 rounded-md border px-3 py-2.5', active ? 'border-brand bg-brand-soft/60' : 'border-line hover:border-brand/40')}>
                       <input type="radio" name={`terms-${rid}`} className="mt-1 h-4 w-4 accent-[#0e7c86]" checked={active} disabled={state.finished} onChange={() => dispatch({ type: 'SET_TERMS', region: rid, termId: t.id })} />
@@ -182,8 +195,8 @@ function TermsView() {
       <Card title="Delivery & allocation rules (ATP)" subtitle="Each morning the system ships open orders whose ship window has opened, in priority order, from the primary hub first">
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="When stock is short, serve first…">
-            <Select value={state.settings.priority} disabled={state.finished} onChange={(e) => dispatch({ type: 'SET_PRIORITY', rule: e.target.value as PriorityRule })}>
-              {(Object.keys(PRIORITY_LABEL) as PriorityRule[]).map((k) => (
+            <Select value={state.settings.priority} disabled={state.finished} onChange={(e) => dispatch({ type: 'SET_PRIORITY', rule: oneOf(keysOf(PRIORITY_LABEL), e.target.value, state.settings.priority) })}>
+              {keysOf(PRIORITY_LABEL).map((k) => (
                 <option key={k} value={k}>
                   {PRIORITY_LABEL[k]}
                 </option>
@@ -209,6 +222,7 @@ function TermsView() {
           <tbody>
             {REGION_IDS.map((rid) => {
               const r = REGIONS[rid];
+
               return (
                 <tr key={rid}>
                   <td className={td}>{r.name}</td>
@@ -237,11 +251,14 @@ function OrdersView() {
   const { state, dispatch } = useSim();
   const [region, setRegion] = useState<RegionId | 'ALL'>('ALL');
   const [status, setStatus] = useState<'open' | 'late' | 'blocked' | 'closed'>('open');
+
   const list = state.salesOrders
     .filter((o) => (region === 'ALL' || o.region === region) && (status === 'open' ? o.status === 'open' : status === 'late' ? o.status === 'open' && o.dueDay < state.day : status === 'blocked' ? o.status === 'open' && !!o.creditBlock : o.status !== 'open'))
     .sort((a, b) => (status === 'closed' ? b.day - a.day : a.dueDay - b.dueDay))
     .slice(0, 120);
+
   const open = state.salesOrders.filter((o) => o.status === 'open');
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -256,7 +273,7 @@ function OrdersView() {
         subtitle="Click an order number for its document flow: order → delivery → goods issue → billing → payment"
         actions={
           <div className="flex flex-wrap gap-2">
-            <Select className="h-9" value={region} onChange={(e) => setRegion(e.target.value as RegionId | 'ALL')}>
+            <Select className="h-9" value={region} onChange={(e) => setRegion(oneOf(['ALL', ...REGION_IDS], e.target.value, region))}>
               <option value="ALL">All regions</option>
               {REGION_IDS.map((r) => (
                 <option key={r} value={r}>
@@ -264,7 +281,7 @@ function OrdersView() {
                 </option>
               ))}
             </Select>
-            <Select className="h-9" value={status} onChange={(e) => setStatus(e.target.value as 'open' | 'late' | 'blocked' | 'closed')}>
+            <Select className="h-9" value={status} onChange={(e) => setStatus(oneOf(['open', 'late', 'blocked', 'closed'], e.target.value, status))}>
               <option value="open">Open</option>
               <option value="late">Past due</option>
               <option value="blocked">Credit-blocked</option>
@@ -297,6 +314,7 @@ function OrdersView() {
               {list.map((o) => {
                 const r = REGIONS[o.region];
                 const lateBy = state.day - o.dueDay;
+
                 return (
                   <tr key={o.id} className={cx(o.urgent && 'bg-warn-soft/40')}>
                     <td className={cx(td, 'tabular font-medium')}>
@@ -368,7 +386,9 @@ function OrdersView() {
 function RequestsView() {
   const { state, dispatch } = useSim();
   const offers = [...state.offers].reverse();
+
   if (!offers.length) return <Empty>No special customer requests yet. They arrive with market events – watch for notifications in the top-right corner.</Empty>;
+
   return (
     <div className="space-y-4">
       {offers.map((o) => {
@@ -381,6 +401,7 @@ function RequestsView() {
         const daily = HUB_IDS.reduce((a, h) => a + capacityView(state, h).daily, 0);
         const value = o.qty * o.priceFC * fxOf(state, r.currency);
         const so = o.soId ? state.salesOrders.find((x) => x.id === o.soId) : undefined;
+
         return (
           <Card guide="sd-requests"
             key={o.id}
@@ -424,6 +445,7 @@ function CreditView() {
   const { state, dispatch } = useSim();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const rows = creditView(state);
+
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-muted">
@@ -436,6 +458,7 @@ function CreditView() {
           const util = c.utilisation;
           const v = draft[c.region] ?? String(Math.round(c.limit / 1e5));
           const lakh = parseFloat(v);
+
           return (
             <Card guide="sd-credit" key={c.region} title={<span>{r.customer} <TCode>FD32</TCode></span>} subtitle={`${r.name} · ${r.currency} · terms ${state.settings.terms[c.region]}`}>
               <div className="mb-1 flex items-baseline justify-between text-[13px]">

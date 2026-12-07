@@ -16,6 +16,7 @@ export function scoreQuarter(opMargin: number | null, otif: number | null, daysI
   const liquidity = Math.round(clamp(20 - daysInOD * 0.4 - daysOverLimit * 2 - (msmeInterest > 1000 ? 4 : 0), 0, 20));
   const efficiency = Math.round(clamp((120 - ccc) / 75, 0, 1) * 15);
   const score = profit + service + liquidity + efficiency;
+
   return { score, parts: { profit, service, liquidity, efficiency }, grade: gradeOf(score) };
 }
 
@@ -31,6 +32,7 @@ export function liveScore(s: SimState) {
   const earlyOpen = st.earlyPaid.filter((x) => x.due > s.day).reduce((a, x) => a + x.amount, 0);
   const dpo = st.purchasesValue > 0 ? (-s.balances.AP + earlyOpen) / (st.purchasesValue / days) : 0;
   const ccc = dio + dso - dpo;
+
   return { ...scoreQuarter(pl.opMargin, otif, st.daysInOD, st.daysOverLimit, st.msmeInterest, ccc), opMargin: pl.opMargin, otif, ccc, started: st.daysElapsed > 0 };
 }
 
@@ -65,6 +67,7 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
 
   // 2 ─ Service level
   const so = st.stockoutDays;
+
   if (st.lostUnits > 0) {
     insights.push({
       tone: 'negative',
@@ -73,6 +76,7 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
     });
     rec.push('Run MRP at least weekly and keep ~5 days of finished-goods safety stock per product; switch on overtime when the queue runs short.');
   }
+
   if (st.ldPaid > 0) {
     insights.push({
       tone: 'negative',
@@ -80,6 +84,7 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
       text: `${num(st.ordersLate)} orders shipped after the requested date. Export contracts carry up to 1 % per day (EU, max 10 %). OTIF this quarter: ${pct(otif)}; unit fill rate ${pct(fillRate)}.`,
     });
   }
+
   if ((otif ?? 0) >= 0.95 && st.lostUnits === 0)
     insights.push({ tone: 'positive', title: `Service level excellent – OTIF ${pct(otif)}`, text: 'Customers received complete orders on time. Reputation rises, supporting demand next quarter.' });
 
@@ -94,7 +99,9 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
   } else if (dio < 12 && st.lostUnits > 0) {
     insights.push({ tone: 'neutral', title: `Very lean inventory (${num(dio)} days) – but too lean`, text: 'Low stock kept holding cost down, yet the stock-outs above cost far more in lost margin and reputation.' });
   }
+
   const idleShare = st.payrollCost ? st.idleCost / st.payrollCost : 0;
+
   if (idleShare > 0.12) {
     insights.push({
       tone: 'negative',
@@ -103,11 +110,13 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
     });
     rec.push('Keep at least two days of released production at each plant, and make sure components are at the right hub before releasing.');
   }
+
   if (st.overtimeHours > 0)
     insights.push({ tone: 'neutral', title: `Overtime: ${num(st.overtimeHours)} hours`, text: `Overtime premium of ${inrShort(st.overtimePremium)} over regular rates bought extra output. Worth it when the margin on saved orders exceeds the premium.` });
 
   // 4 ─ Sourcing
   const recv = st.importReceiptsValue + st.domesticReceiptsValue;
+
   if (recv > 0 && (st.importReceiptsValue > 0 || Math.abs(st.importSavings) > 1)) {
     insights.push({
       tone: st.importSavings >= 0 ? 'positive' : 'negative',
@@ -115,11 +124,14 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
       text: `Imports were ${pct(st.importReceiptsValue / recv, 0)} of material receipts. Benchmark = Deccan (Pune) / Kovai (Coimbatore) prices. Savings are net of duty, freight and rejected parts${st.qualityLoss ? `; ${num(st.defectUnits)} rejected units cost ${inrShort(st.qualityLoss)}` : ''}.`,
     });
   }
+
   if (st.itcBlocked > 0) {
     insights.push({ tone: 'negative', title: `${inrShort(st.itcBlocked)} of GST input credit was blocked`, text: "Shree Ganesh Engineering's GSTIN is suspended, so the 18 % GST you paid could not be claimed and became part of material cost – the 'cheapest' vendor was the dearest." });
     rec.push('Check GSTIN status before choosing a vendor: blocked ITC adds 18 % to the effective price.');
   }
+
   if (st.qualityLoss > 0.01 * pl.cogs) rec.push('Compare vendors on effective cost per GOOD unit, not list price – unvetted vendors give no credit for rejects.');
+
   if (st.expediteCost > 0) insights.push({ tone: 'neutral', title: `Expediting cost ${inrShort(st.expediteCost)}`, text: `${num(st.expeditedPOs)} purchase orders were air-freighted or rushed. Expediting fixes a shortage, but planning earlier is usually cheaper.` });
 
   // 5 ─ FX
@@ -130,6 +142,7 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
     title: `FX result ${inrShort(pl.fx)}`,
     text: `Realised on settlements ${inrShort(st.fxRealised)}, quarter-end revaluation of open EUR/USD items ${inrShort(st.fxUnrealised)}, forward contracts ${inrShort(st.fxHedge)}. Carrying ≈${inrShort(unhedged)} of net unhedged exposure into next quarter (EUR ${num(ex[0].net)} · USD ${num(ex[1].net)}).`,
   });
+
   if (st.forwardsBooked === 0 && unhedged > 40_00_000) rec.push('Hedge 50–80 % of confirmed EUR/USD receivables with 60–90-day forwards (Finance › FX Hedging) to lock in margins.');
 
   // 6 ─ Liquidity & credit
@@ -145,7 +158,9 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
   } else if (s.balances.CASH > 2_00_00_000) {
     insights.push({ tone: 'neutral', title: `Comfortable liquidity – ${inrShort(s.balances.CASH)} in the bank`, text: 'Idle cash only earns 3.5 %. It could fund larger, cheaper import batches or a growth push.' });
   }
+
   if (dso > 55) rec.push(`DSO is ${num(dso)} days – consider LC or Net 30/45 for slower payers, or accept slightly lower demand for faster cash.`);
+
   if (st.badDebts > 0) insights.push({ tone: 'negative', title: `Bad debts ${inrShort(st.badDebts)}`, text: 'A distributor insolvency wiped out part of open domestic receivables. The larger the credit exposure, the larger the loss.' });
 
   // 6b ─ Treasury details: conversion margin, EEFC, drawing power, MSME / 43B(h), incentives, overtime cap
@@ -155,12 +170,14 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
       title: `Bank FX conversion margin cost ${inrShort(st.fxMargin)}`,
       text: `Every conversion at the bank's card rate costs about 0.25 %.${st.eefcRetainedINR > 0 ? ` You kept ${inrShort(st.eefcRetainedINR)} of export receipts in EEFC accounts, avoiding the margin on imports paid in the same currency.` : ' Keeping USD receipts in an EEFC account to pay USD import bills avoids converting twice.'}`,
     });
+
   if (st.minDrawingPower < 0.7 * s.market.odLimit)
     insights.push({
       tone: 'neutral',
       title: `Drawing power fell to ${inrShort(st.minDrawingPower)} (sanctioned ${inrShort(s.market.odLimit)})`,
       text: 'The bank lends only 75 % of paid stock (stock not owed to suppliers) and 60 % of receivables under 90 days. Old receivables and stock bought on credit do not count.',
     });
+
   if (st.msmeDisallowance > 0) {
     insights.push({
       tone: 'negative',
@@ -169,12 +186,14 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
     });
     rec.push('Pay MSME suppliers within the agreed credit period (max 45 days) – late payment costs interest AND a higher tax bill.');
   }
+
   if (st.incentivesEarned > 0)
     insights.push({
       tone: 'positive',
       title: `Export incentives earned ${inrShort(st.incentivesEarned)}`,
       text: `RoDTEP e-scrips and duty drawback on export shipments (counted in revenue from operations). Scrips used to pay customs duty: ${inrShort(st.scripsUsed)}; unused scrips at quarter end: ${inrShort(s.incentives.scrips)}.`,
     });
+
   if (st.otCapHit.length)
     insights.push({
       tone: 'negative',
@@ -191,14 +210,17 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
       text: `The three-way match (PO ↔ goods receipt ↔ invoice) caught over-billing. Credit memos recovered ${inrShort(st.creditMemos)}${st.varianceAccepted ? `; ${inrShort(st.varianceAccepted)} of differences were accepted and paid` : ''}.${open ? ` ${open} invoice${open > 1 ? 's are' : ' is'} still blocked – blocked invoices are not paid, and an MSME supplier's clock keeps running.` : ''}`,
     });
   }
+
   if (st.discountsTaken > 0 || st.discountsMissed > 0) {
     insights.push({
       tone: st.discountsMissed > st.discountsTaken ? 'neutral' : 'positive',
       title: st.discountsTaken > 0 ? `Cash discounts earned: ${inrShort(st.discountsTaken)}` : `Cash discounts missed: ${inrShort(st.discountsMissed)}`,
       text: `Deccan (1.5 % within 10 days) and Kovai (2 % within 10 days) reward early payment. Paying 20 days early for 1.5–2 % is an annual return of about 28–37 %, far above the ${pct(s.market.odRate, 1)} cash-credit rate.${st.discountsMissed > 0 ? ` Discounts not taken this quarter: ${inrShort(st.discountsMissed)}.` : ''} Early discounted payments are counted as open until their due date in DPO.`,
     });
+
     if (st.discountsMissed > 50_000 && s.settings.paymentStrategy === 'DUE') rec.push('Switch the F110 payment run to "take cash discounts" (Finance › Cash flow) – the discount is worth more than the interest on the cash credit.');
   }
+
   if (st.creditBlocks > 0) {
     insights.push({
       tone: 'neutral',
@@ -206,8 +228,11 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
       text: `Orders that push a customer's exposure (open receivables + open orders) above the FD32 limit are blocked and not delivered.${st.creditReleasesManual ? ` You released ${st.creditReleasesManual} manually (VKM3), taking on extra credit risk.` : ''} Late releases cost on-time delivery; a higher limit raises exposure to a slow payer or a default.`,
     });
   }
+
   let grni = 0;
+
   for (const p of s.pos) if (p.grir > 0) grni += p.grir;
+
   if (grni > 0 || st.grirCleared > 0)
     insights.push({
       tone: 'neutral',
@@ -219,24 +244,32 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
   if (st.msgAnswered + st.msgMissed > 0) {
     const bits: string[] = [];
     const pr = st.priceRises;
+
     if (pr.accepted + pr.negotiated + pr.failed + pr.refused > 0)
       bits.push(`Supplier price rises: ${[pr.accepted && `${pr.accepted} accepted`, pr.negotiated && `${pr.negotiated} negotiated down`, pr.failed && `${pr.failed} negotiation${pr.failed > 1 ? 's' : ''} failed`, pr.refused && `${pr.refused} refused (that supplier now delivers less reliably for a while)`].filter(Boolean).join(', ')}.`);
+
     if (st.rivalReplies.length) {
       const word: Record<string, string> = { match: 'matched', half: 'met halfway', hold: 'held our price' };
       const cut = st.rivalReplies.some((x) => !x.endsWith(':hold'));
+      // SAFETY: partners.ts writes each reply as `${RegionId}:${choice}`, so the part before ':' is a region id.
       bits.push(`Rivals' price cuts: ${st.rivalReplies.map((x) => `${REGIONS[x.split(':')[0] as keyof typeof REGIONS].short} – ${word[x.split(':')[1]] ?? x}`).join('; ')}.${cut ? ' A cut price stays in force until you raise it again.' : ' Holding the price keeps the margin; some orders go to the rival while the offer lasts.'}`);
     }
+
     if (st.claimsINR > 0 || st.claimsRecoveredINR > 0)
       bits.push(`Customer deductions and early-payment discounts: ${[st.claimsINR > 0 && `${inrShort(st.claimsINR)} given as credit notes`, st.claimsRecoveredINR > 0 && `${inrShort(st.claimsRecoveredINR)} recovered by insisting or splitting`].filter(Boolean).join(', ')}.`);
+
     if (st.msgMissed) bits.push(`${st.msgMissed} message${st.msgMissed > 1 ? 's' : ''} went unanswered – the default applied each time, and silence cost goodwill.`);
     insights.push({
       tone: st.msgMissed > st.msgAnswered ? 'negative' : 'neutral',
       title: `Customers & suppliers: ${st.msgAnswered} message${st.msgAnswered === 1 ? '' : 's'} answered${st.msgMissed ? `, ${st.msgMissed} missed` : ''}`,
       text: bits.join(' ') || 'Every reply changes cost, cash or goodwill – the decision log keeps each one.',
     });
+
     if (st.msgMissed) rec.push('Answer Messages before their deadline – when you stay silent, the customer or supplier decides for you.');
   }
+
   const strained = Object.entries(s.partners?.vendors ?? {}).filter(([, v]) => v.rel < 45);
+
   if (strained.length)
     insights.push({
       tone: 'negative',
@@ -251,15 +284,19 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
     title: `GST: ${inrShort(st.gstPaid)} paid in cash, ITC balance ${inrShort(itc)}`,
     text: `Kerala and Maharashtra are separate GST registrations: credit piling up in Kochi (imports, exports, branch transfers) cannot pay tax owed in Pune. Exports under LUT are zero-rated.${st.gstRefundClaimed ? ` Refund claimed this quarter: ${inrShort(st.gstRefundClaimed)}.` : ''}`,
   });
+
   if (itc > 15_00_000 && st.exportTurnover > 0 && !st.gstRefundClaimed) rec.push(`₹${num(itc / 1e5, 1)} L of ITC is idle in the credit ledger – file an export refund claim in Finance › GST.`);
 
   // 8 ─ Disruptions
   const evs = SCENARIO.filter((e) => st.eventsSeen.includes(e.id) && e.ops.length);
+
   if (evs.length) {
     const bits = evs.map((e) => `• ${e.headline}`);
     const offers = s.offers.filter((o) => o.day >= quarterStart(q) && o.day <= s.day);
+
     for (const o of offers) {
       const so2 = o.soId ? s.salesOrders.find((x) => x.id === o.soId) : undefined;
+
       const outcome =
         o.status === 'accepted'
           ? so2
@@ -274,8 +311,10 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
             : o.status === 'expired'
               ? 'left to expire (customer annoyed)'
               : 'still pending';
+
       bits.push(`• ${REGIONS[o.region].customer} request (${num(o.qty)} × ${PRODUCTS[o.productId].short}): ${outcome}.`);
     }
+
     if (st.eventDelayedPOs) bits.push(`• ${st.eventDelayedPOs} open purchase orders were delayed by disruptions.`);
     insights.push({ tone: 'neutral', title: `Disruptions this quarter (${evs.length})`, text: bits.join('\n') });
   }
@@ -283,6 +322,7 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
   if (!rec.length) rec.push('Strong quarter. Try a small EU price increase (EU demand is least price-sensitive) or longer Gulf terms to grow profitably.');
 
   const decisionsByModule: Record<string, number> = {};
+
   for (const d of s.decisions) if (d.quarter === q) decisionsByModule[d.module] = (decisionsByModule[d.module] ?? 0) + 1;
 
   return {

@@ -29,6 +29,7 @@ export function NewsList({ items }: { items: NewsItem[] }) {
 /** All news, opened from the top bar */
 export function NewsModal({ onClose }: { onClose: () => void }) {
   const { state } = useSim();
+
   return (
     <Modal open onClose={onClose} title="News & disruption feed" wide>
       <NewsList items={[...state.news].reverse()} />

@@ -2,15 +2,16 @@
 // works, how results are judged, a first-week checklist and a glossary.
 // Opens on a new game and from the "Briefing" button in the shell bar.
 import { useMemo, useState, type ReactNode } from 'react';
-import { HUBS, MATERIALS, PRODUCT_IDS, PRODUCTS, REGIONS, VENDORS } from '../data/masterData';
+import { HUBS, MATERIALS, PRODUCT_IDS, PRODUCTS, REGION_IDS, REGIONS, VENDORS } from '../data/masterData';
 import { BOARD_TARGETS, FIRST_WEEK, GLOSSARY, MD, TEAM, TIMELINE, WELCOME_LETTER, type GlossaryTerm, type Person } from '../data/story';
 import { createInitialState } from '../engine/initialState';
-import type { ModuleId, RegionId } from '../engine/types';
+import type { ModuleId } from '../engine/types';
 import { useSim } from '../hooks/useSimulation';
 import { inrShort, money, num } from '../lib/format';
 import { Icon } from './icons';
 import { MODULES } from './layout/ModuleNav';
 import { Badge, Button, cx, Input, Modal, TCode } from './ui';
+import { keysOf } from '../lib/ids';
 
 const SECTIONS = [
   { id: 'welcome', label: 'Welcome' },
@@ -21,26 +22,32 @@ const SECTIONS = [
   { id: 'start', label: 'Your first week' },
   { id: 'glossary', label: 'Glossary' },
 ] as const;
+
 type SectionId = (typeof SECTIONS)[number]['id'];
 
 export function BriefingModal({ onClose, onGo, first }: { onClose: () => void; onGo: (m: ModuleId) => void; first: boolean }) {
   const { dispatch } = useSim();
   const [sec, setSec] = useState<SectionId>('welcome');
   const idx = SECTIONS.findIndex((s) => s.id === sec);
+
   const finish = (guided: boolean) => {
     dispatch({ type: 'BRIEFED' });
     dispatch({ type: 'TUTORIAL', enabled: guided });
     onClose();
   };
+
   const close = () => {
     dispatch({ type: 'BRIEFED' });
     onClose();
   };
+
   const go = (m: ModuleId) => {
     close();
     onGo(m);
   };
+
   const flowEnd = SECTIONS.findIndex((s) => s.id === 'start');
+
   return (
     <Modal
       open
@@ -180,8 +187,9 @@ function Company() {
   const { state } = useSim();
   const open = useMemo(() => createInitialState(state.seed), [state.seed]);
   const b = open.balances;
-  const regionIds = Object.keys(REGIONS) as RegionId[];
+  const regionIds = REGION_IDS;
   const demand = PRODUCT_IDS.map((p) => regionIds.reduce((a, r) => a + REGIONS[r].baseDemand[p], 0));
+
   return (
     <div className="space-y-5">
       <H sub="Everything below is live master data from the system. Click through the modules later to see it in action.">Malabar Precision & Exports Ltd. on one page</H>
@@ -191,6 +199,7 @@ function Company() {
         <div className="grid gap-3 sm:grid-cols-2">
           {PRODUCT_IDS.map((pid, i) => {
             const p = PRODUCTS[pid];
+
             return (
               <div key={pid} className="rounded-lg border border-line p-3">
                 <div className="flex items-baseline justify-between gap-2">
@@ -232,6 +241,7 @@ function Company() {
             <tbody className="divide-y divide-line">
               {regionIds.map((r) => {
                 const g = REGIONS[r];
+
                 return (
                   <tr key={r}>
                     <td className="px-3 py-2 font-medium">{g.name}</td>
@@ -253,6 +263,7 @@ function Company() {
       <section className="grid gap-3 sm:grid-cols-2">
         {(['KOCHI', 'PUNE'] as const).map((h) => {
           const x = HUBS[h];
+
           return (
             <div key={h} className="rounded-lg border border-line p-3">
               <div className="font-semibold">{x.name}</div>
@@ -289,7 +300,7 @@ function Company() {
                       {v.city}, {v.country} · {v.currency}
                     </div>
                   </td>
-                  <td className="px-3 py-2 text-[12px]">{Object.keys(v.prices).map((m) => MATERIALS[m as keyof typeof MATERIALS].name).join(', ')}</td>
+                  <td className="px-3 py-2 text-[12px]">{keysOf(v.prices).map((m) => MATERIALS[m].name).join(', ')}</td>
                   <td className="tabular px-3 py-2">
                     {v.leadMin}–{v.leadMax} d
                   </td>
@@ -321,6 +332,7 @@ function Company() {
 function Label({ children }: { children: ReactNode }) {
   return <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">{children}</div>;
 }
+
 function Fact({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-md border border-line bg-subtle px-3 py-2">
@@ -339,6 +351,7 @@ function Team({ onGo }: { onGo: (m: ModuleId) => void }) {
       <div className="grid gap-3 sm:grid-cols-2">
         {[MD, ...TEAM].map((p) => {
           const mod = MODULES.find((m) => m.id === p.module);
+
           return (
             <div key={p.id} className="flex gap-3 rounded-lg border border-line p-3">
               <Avatar p={p} />
@@ -455,7 +468,7 @@ function How() {
         <Label>Where you decide what</Label>
         <div className="grid gap-2 sm:grid-cols-2">
           {[
-            ['overview', 'Situation inbox, cash and demand charts, the market today, news.'],
+            ['overview', 'To-dos, cash and demand charts, app tiles, the market today, news.'],
             ['fico', 'P&L, balance sheet, cash flow, bank limit, payment run, FX hedging, GST, journal, closing.'],
             ['mm', 'Stock and reorder points, supplier comparison on landed cost, purchase orders, invoice checks.'],
             ['pp', 'Material requirements, production orders, capacity & overtime, stock transfers, shipments.'],
@@ -463,9 +476,10 @@ function How() {
             ['log', 'Every decision you made, and the report you hand in.'],
           ].map(([id, text]) => {
             const m = MODULES.find((x) => x.id === id)!;
+
             return (
               <div key={id} className="flex gap-2.5 rounded-md border border-line px-3 py-2">
-                <Icon name={m.icon as never} className="mt-0.5 shrink-0 text-brand" />
+                <Icon name={m.icon} className="mt-0.5 shrink-0 text-brand" />
                 <div>
                   <div className="text-[13px] font-semibold">
                     {m.code} · {m.label}
@@ -534,6 +548,7 @@ function FirstWeek({ onGo }: { onGo: (m: ModuleId) => void }) {
       <ol className="space-y-2">
         {FIRST_WEEK.map((f, i) => {
           const m = MODULES.find((x) => x.id === f.module)!;
+
           return (
             <li key={i} className="flex items-start gap-3 rounded-md border border-line px-3 py-2.5">
               <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand text-[12px] font-semibold text-white">{i + 1}</span>
@@ -554,11 +569,13 @@ function FirstWeek({ onGo }: { onGo: (m: ModuleId) => void }) {
 
 // ── 7. Glossary ─────────────────────────────────────────────
 const AREAS: GlossaryTerm['area'][] = ['General', 'Finance', 'Purchasing', 'Production', 'Sales', 'India tax & trade'];
+
 function Glossary() {
   const [q, setQ] = useState('');
   const [area, setArea] = useState<GlossaryTerm['area'] | 'All'>('All');
   const ql = q.trim().toLowerCase();
   const list = GLOSSARY.filter((g) => (area === 'All' || g.area === area) && (!ql || g.term.toLowerCase().includes(ql) || g.meaning.toLowerCase().includes(ql)));
+
   return (
     <div>
       <H sub={`${GLOSSARY.length} terms used in the cockpit, in plain language.`}>Glossary</H>

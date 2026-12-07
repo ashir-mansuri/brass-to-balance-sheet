@@ -4,7 +4,7 @@ import type { ModuleId } from '../engine/types';
 
 export const MODULE_HINTS: Record<ModuleId, string[]> = {
   overview: [
-    'Each card shows one number. Click a card to open its details on the right; the sidebar takes you to the full workspace. The situation inbox lists what needs attention today – start there every few days.',
+    'Each card shows one number. Click a card to open its details on the right; the top navigation and the app tiles take you to the full screens. The To-Dos list what needs attention today – start there every few days.',
     'Cash below zero means you are drawing cash credit: the usable limit is the lower of ₹1.5 Cr and drawing power (75 % of paid stock + 60 % of receivables under 90 days). Going beyond it freezes vendor payments.',
   ],
   fico: [

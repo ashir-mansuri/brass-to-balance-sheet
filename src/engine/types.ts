@@ -5,19 +5,32 @@
 // ─────────────────────────────────────────────────────────────
 
 export type Currency = 'INR' | 'USD' | 'EUR';
+
 export type FxCurrency = 'USD' | 'EUR';
+
 export type HubId = 'KOCHI' | 'PUNE';
+
 export type MaterialId = 'BRASS' | 'SEAL' | 'MCU' | 'ENCL';
+
 export type ProductId = 'VALVE' | 'SGC';
+
 export type ItemId = MaterialId | ProductId;
+
 export type RegionId = 'IN' | 'EU' | 'GCC';
+
 /** Inbound freight lanes. DOM = domestic road freight. */
 export type LaneId = 'EU_IN' | 'CN_IN' | 'DOM';
+
 export type ModuleId = 'overview' | 'fico' | 'mm' | 'pp' | 'sd' | 'fx' | 'log';
+
 export type PriorityRule = 'EDD' | 'EXPORT_FIRST' | 'DOMESTIC_FIRST' | 'MARGIN';
+
 export type StateCode = 'KL' | 'MH' | 'TN' | 'GJ' | 'DL';
+
 export type RegCode = 'KL' | 'MH';
+
 export type TaxHead = 'IGST' | 'CGST' | 'SGST';
+
 export interface GstLedger { out: Record<TaxHead, number>; itc: Record<TaxHead, number> }
 
 export type AccountId =
@@ -35,6 +48,7 @@ export type CashCategory =
 
 /** amt > 0 = debit, amt < 0 = credit */
 export interface JournalLine { acc: AccountId; amt: number; cat?: CashCategory }
+
 export interface JournalEntry { id: number; day: number; memo: string; ref?: string; lines: JournalLine[] }
 
 // ── Master data ──────────────────────────────────────────────
@@ -327,6 +341,7 @@ export interface ForwardContract {
 }
 
 export type NewsCategory = 'logistics' | 'fx' | 'demand' | 'quality' | 'cost' | 'credit' | 'policy' | 'system' | 'ops';
+
 export type Severity = 'info' | 'positive' | 'warning' | 'critical';
 
 export interface NewsItem {
@@ -597,6 +612,8 @@ export interface DecisionEntry {
   action: string;
   detail: string;
   cash: number;
+  /** same key on the same day overwrites the entry (e.g. price nudges) */
+  mergeKey?: string;
 }
 
 export interface ReorderRule {
@@ -639,6 +656,7 @@ export interface HistoryPoint {
 }
 
 export type MarketMode = 'SIM' | 'HISTORY';
+
 export type MetalId = 'cu' | 'al' | 'zn';
 
 export interface SimState {

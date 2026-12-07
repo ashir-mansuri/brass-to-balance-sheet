@@ -17,10 +17,13 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export function dateOf(day: number): Date {
   return new Date(FY_START + (day - 1) * DAY_MS);
 }
+
 export function dayOfDate(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number);
+
   return Math.round((Date.UTC(y, m - 1, d) - FY_START) / DAY_MS) + 1;
 }
+
 export const weekday = (day: number) => dateOf(day).getUTCDay(); // 0 = Sunday
 export const dayOfMonth = (day: number) => dateOf(day).getUTCDate();
 export const monthIndex = (day: number) => (dateOf(Math.max(1, day)).getUTCMonth() + 9) % 12; // Apr = 0
@@ -45,47 +48,67 @@ export const HOLIDAYS: { date: string; name: string; hubs: HubCode[]; national: 
   { date: '2028-01-26', name: 'Republic Day', hubs: ['KOCHI', 'PUNE'], national: true },
   { date: '2028-03-11', name: 'Holi', hubs: ['PUNE'], national: false },
 ];
+
 const HOLIDAY_DAYS = HOLIDAYS.map((h) => ({ ...h, day: dayOfDate(h.date) }));
 
 export function holidayName(day: number, hub?: HubCode): string | null {
   const h = HOLIDAY_DAYS.find((x) => x.day === day && (hub ? x.hubs.includes(hub) : x.national));
+
   return h ? h.name : null;
 }
+
 export const isNationalHoliday = (day: number) => HOLIDAY_DAYS.some((h) => h.day === day && h.national);
 
 /** Plant runs (Mon–Sat, not a holiday at that hub) */
 export const isPlantDay = (day: number, hub: HubCode) => weekday(day) !== 0 && !holidayName(day, hub);
+
 /** Head office / dispatch / customers' purchasing open */
 export const isWorkingDay = (day: number) => weekday(day) !== 0 && !isNationalHoliday(day);
+
 /** Banks: closed Sundays, 2nd & 4th Saturdays and national holidays */
 export function isBankDay(day: number): boolean {
   const wd = weekday(day);
+
   if (wd === 0 || isNationalHoliday(day)) return false;
+
   if (wd === 6) {
     const nth = Math.ceil(dayOfMonth(day) / 7);
+
     if (nth === 2 || nth === 4) return false;
   }
+
   return true;
 }
+
 /** Interbank FX market: Mon–Fri */
 export const isFxDay = (day: number) => {
   const wd = weekday(day);
+
   return wd >= 1 && wd <= 5 && !isNationalHoliday(day);
 };
+
 export function nextWorkingDay(day: number): number {
   let d = day;
+
   while (!isWorkingDay(d)) d++;
+
   return d;
 }
+
 /** A payment due on a bank holiday is on time if made on the next bank day */
 export function nextBankDay(day: number): number {
   let d = Math.max(1, day);
+
   while (!isBankDay(d) && d < TOTAL_DAYS + 7) d++;
+
   return d;
 }
+
 export function prevBankDay(day: number): number {
   let d = day;
+
   while (d > 1 && !isBankDay(d)) d--;
+
   return d;
 }
 
@@ -93,20 +116,28 @@ export function prevBankDay(day: number): number {
 export function dateLabel(day: number): string {
   if (day <= 0) return '31 Mar 2027 (opening)';
   const d = dateOf(day);
+
   return `${d.getUTCDate()} ${MONTHS[monthIndex(day)]}`;
 }
+
 /** "Mon 12 Apr 2027" */
 export function longDate(day: number): string {
   if (day <= 0) return 'Wed 31 Mar 2027';
   const d = dateOf(day);
+
   return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[monthIndex(day)]} ${d.getUTCFullYear()}`;
 }
+
 export function dayNote(day: number): string | null {
   if (day <= 0) return null;
+
   if (weekday(day) === 0) return 'Sunday – plants & banks closed';
   const h = HOLIDAY_DAYS.filter((x) => x.day === day);
+
   if (h.length) return `${h[0].name} – ${h[0].national ? 'holiday' : `holiday at ${h[0].hubs.map((x) => (x === 'KOCHI' ? 'Kochi' : 'Pune')).join(' & ')}`}`;
+
   if (!isBankDay(day)) return 'Bank holiday (2nd/4th Saturday)';
+
   return null;
 }
 

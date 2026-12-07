@@ -6,7 +6,9 @@ import { Hint } from '../ui';
 /** Short notes about a module, shown while guided mode is on */
 export function ModuleHint({ module }: { module: ModuleId }) {
   const { state } = useSim();
+
   if (!state.tutorial.enabled) return null;
+
   return (
     <Hint>
       {MODULE_HINTS[module].map((h) => (

@@ -19,16 +19,20 @@ export const sumHeads = (h: Record<TaxHead, number>) => r2(h.IGST + h.CGST + h.S
 /** Tax on a taxable value: CGST+SGST within a state, IGST across states. */
 export function taxHeads(taxable: number, from: StateCode, to: StateCode): Record<TaxHead, number> {
   const tax = r2(taxable * GST_RATE);
+
   if (from === to) {
     const half = r2(tax / 2);
+
     return { IGST: 0, CGST: half, SGST: r2(tax - half) };
   }
+
   return { IGST: tax, CGST: 0, SGST: 0 };
 }
 
 export function addOutput(s: SimState, reg: RegCode, h: Record<TaxHead, number>) {
   for (const k of HEADS) s.gst.reg[reg].out[k] = r2(s.gst.reg[reg].out[k] + h[k]);
 }
+
 export function addItc(s: SimState, reg: RegCode, h: Record<TaxHead, number>) {
   for (const k of HEADS) s.gst.reg[reg].itc[k] = r2(s.gst.reg[reg].itc[k] + h[k]);
 }
@@ -42,11 +46,13 @@ export function addItc(s: SimState, reg: RegCode, h: Record<TaxHead, number>) {
 export function settle(out: Record<TaxHead, number>, itc: Record<TaxHead, number>) {
   const L = { ...out };
   const C = { ...itc };
+
   const use = (from: TaxHead, to: TaxHead) => {
     const x = Math.max(0, Math.min(C[from], L[to]));
     C[from] = r2(C[from] - x);
     L[to] = r2(L[to] - x);
   };
+
   use('IGST', 'IGST');
   use('IGST', 'CGST');
   use('IGST', 'SGST');
@@ -55,6 +61,7 @@ export function settle(out: Record<TaxHead, number>, itc: Record<TaxHead, number
   use('SGST', 'SGST');
   use('SGST', 'IGST');
   const creditUsed = { IGST: r2(itc.IGST - C.IGST), CGST: r2(itc.CGST - C.CGST), SGST: r2(itc.SGST - C.SGST) };
+
   return { cash: L, creditUsed, creditLeft: C };
 }
 

@@ -1,97 +1,104 @@
 @import "tailwindcss";
 
-/* Malabar Coast design tokens – deep sea teal, brass, coral and plum on warm sand.
-   Module colours: FI/CO teal · MM brass · PP coral · SD plum · Log ocean blue.
-   Status colours (good / warn / bad) are reserved for state and always come with text or an icon. */
+/* Fiori Horizon-style design tokens (Morning Horizon light, Evening Horizon dark).
+   One brand blue for actions, neutral greys for structure; status colours (good / warn / bad)
+   are reserved for state and always come with text or an icon. Not affiliated with SAP. */
 @theme {
-  --color-shell: #0b4f5c;
-  --color-shell-dark: #073a44;
-  --color-brand: #0e7c86;
-  --color-brand-dark: #0a5f67;
-  --color-brand-soft: #e2f1f1;
-  --color-brass: #b7862a;
-  --color-brass-ink: #7a5714;
-  --color-brass-soft: #f8edd6;
-  --color-coral: #e5674f;
-  --color-coral-soft: #fde9e4;
-  --color-plum: #7a4eab;
-  --color-plum-soft: #efe7f8;
-  --color-ocean: #2f6fb0;
-  --color-ocean-soft: #e4eef8;
-  --color-canvas: #f7f4ee;
+  --color-shell: #354a5f;
+  --color-shell-dark: #223548;
+  --color-brand: #0070f2;
+  --color-brand-dark: #0064d9;
+  --color-brand-soft: #ebf8ff;
+  --color-brass: #c87b00;
+  --color-brass-ink: #8d5800;
+  --color-brass-soft: #fff3b8;
+  --color-coral: #e76500;
+  --color-coral-soft: #fff8d6;
+  --color-plum: #7858ff;
+  --color-plum-soft: #f1ecff;
+  --color-ocean: #0070f2;
+  --color-ocean-soft: #ebf8ff;
+  --color-canvas: #f5f6f7;
   --color-surface: #ffffff;
-  --color-subtle: #fbf9f5;
-  --color-sunken: #faf7f1;
-  --color-line: #e8e1d3;
-  --color-line-soft: #f0ebe2;
-  --color-line-strong: #d9d1c2;
-  --color-ink: #1f2a30;
-  --color-ink-2: #3b464d;
-  --color-muted: #66707a;
-  --color-tint: #000000;
-  --color-brand-ink: #0a5f67;
-  --color-coral-ink: #b4402c;
-  --color-warn-ink: #7c3f06;
-  --color-good-strong: #157548;
-  --color-bad-strong: #c8362b;
-  --color-good: #157548;
-  --color-good-soft: #e3f4ea;
-  --color-warn: #a14a07;
-  --color-warn-soft: #fdf0dc;
-  --color-bad: #c8362b;
-  --color-bad-soft: #fdebe8;
-  --radius-card: 1rem;
-  --shadow-card: 0 1px 2px rgba(31, 42, 48, 0.04), 0 6px 20px rgba(31, 42, 48, 0.06);
-  --shadow-lift: 0 2px 4px rgba(31, 42, 48, 0.06), 0 14px 32px rgba(31, 42, 48, 0.10);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-subtle: #f5f6f7;
+  --color-sunken: #ffffff;
+  --color-line: #e5e5e5;
+  --color-line-soft: #eeeeee;
+  --color-line-strong: #bcc3ca;
+  --color-ink: #1d2d3e;
+  --color-ink-2: #354a5f;
+  --color-muted: #556b82;
+  --color-tint: #223548;
+  --color-brand-ink: #0064d9;
+  --color-coral-ink: #b44f00;
+  --color-warn-ink: #8a4200;
+  --color-good-strong: #256f3a;
+  --color-bad-strong: #aa0808;
+  --color-good: #256f3a;
+  --color-good-soft: #f5fae5;
+  --color-warn: #b44f00;
+  --color-warn-soft: #fff8d6;
+  --color-bad: #aa0808;
+  --color-bad-soft: #ffeaf4;
+  --radius-card: 0.75rem;
+  --shadow-card: 0 0 0.125rem rgba(34, 53, 72, 0.15), 0 0.125rem 0.5rem rgba(34, 53, 72, 0.15);
+  --shadow-lift: 0 0 0.125rem rgba(34, 53, 72, 0.2), 0 0.5rem 1.5rem rgba(34, 53, 72, 0.2);
+  --font-sans: "Inter", "Segoe UI", Arial, Helvetica, sans-serif;
 }
 
 html {
   color-scheme: light;
-  --chart-grid: #efe9de;
-  --chart-zero: #a8a196;
+  --chart-grid: #e5e5e5;
+  --mod-overview: #0057d2; --mod-overview-soft: #d1efff;
+  --mod-fico: #046c7a; --mod-fico-soft: #c2fcee;
+  --mod-mm: #a45d00; --mod-mm-soft: #fff3b8;
+  --mod-pp: #ba066c; --mod-pp-soft: #ffdbe7;
+  --mod-sd: #552cff; --mod-sd-soft: #ded3ff;
+  --mod-fx: #0057d2; --mod-fx-soft: #d1efff;
+  --mod-log: #556b82; --mod-log-soft: #eaecee;
+  --chart-zero: #8396a8;
 }
 
-/* Dark appearance: the same Malabar Coast hues on a deep sea-night canvas */
+/* Evening Horizon-style dark appearance */
 html.dark {
   color-scheme: dark;
-  --color-canvas: #0d1417;
-  --color-surface: #162024;
-  --color-subtle: #1a252a;
-  --color-sunken: #131c20;
-  --color-line: #29363c;
-  --color-line-soft: #212c31;
-  --color-line-strong: #3a4950;
-  --color-ink: #e8eef0;
-  --color-ink-2: #c4ced3;
-  --color-muted: #93a2aa;
+  --color-canvas: #12171c;
+  --color-surface: #1d232a;
+  --color-subtle: #232a32;
+  --color-sunken: #1d232a;
+  --color-line: #2f3c48;
+  --color-line-soft: #27313b;
+  --color-line-strong: #5b738b;
+  --color-ink: #f5f6f7;
+  --color-ink-2: #d5dadd;
+  --color-muted: #a9b4be;
   --color-tint: #ffffff;
-  --color-brand-soft: #12363b;
-  --color-brand-ink: #6fd0d8;
-  --color-brass-soft: #372c16;
-  --color-brass-ink: #e6bd66;
-  --color-coral-soft: #3b211c;
-  --color-coral-ink: #ff9d88;
-  --color-plum-soft: #2b2340;
-  --color-ocean-soft: #172a3e;
-  --color-good: #5fd197;
-  --color-good-soft: #13301f;
-  --color-warn: #f2ac5f;
-  --color-warn-soft: #382612;
-  --color-warn-ink: #f6c38a;
-  --color-bad: #ff7d70;
-  --color-bad-soft: #3c1b18;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
-  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.35), 0 16px 36px rgba(0, 0, 0, 0.4);
-  --chart-grid: #233036;
-  --chart-zero: #5d6d75;
-}
-html.dark body {
-  background:
-    radial-gradient(1100px 620px at -8% -12%, rgba(14, 124, 134, 0.16), transparent 62%),
-    radial-gradient(900px 520px at 108% -6%, rgba(201, 147, 43, 0.08), transparent 60%),
-    var(--color-canvas);
-  background-attachment: fixed;
+  --color-brand-soft: #1a3a58;
+  --color-brand-ink: #4db1ff;
+  --color-brass-soft: #3b2f16;
+  --color-brass-ink: #f0bd59;
+  --color-coral-soft: #3d2a14;
+  --color-coral-ink: #ffab5e;
+  --color-plum-soft: #2c2547;
+  --color-ocean-soft: #1a3a58;
+  --color-good: #5dc122;
+  --color-good-soft: #1d3a22;
+  --color-warn: #ffc847;
+  --color-warn-soft: #3d3218;
+  --color-warn-ink: #ffd987;
+  --color-bad: #fa6161;
+  --color-bad-soft: #3d1f24;
+  --shadow-card: 0 0 0.125rem rgba(0, 0, 0, 0.5), 0 0.125rem 0.5rem rgba(0, 0, 0, 0.4);
+  --shadow-lift: 0 0 0.125rem rgba(0, 0, 0, 0.55), 0 0.5rem 1.5rem rgba(0, 0, 0, 0.5);
+  --chart-grid: #2f3c48;
+  --mod-overview: #4db1ff; --mod-overview-soft: #153a5c;
+  --mod-fico: #2ee0ca; --mod-fico-soft: #0f3b3b;
+  --mod-mm: #ffc847; --mod-mm-soft: #3d2e0f;
+  --mod-pp: #ff7bad; --mod-pp-soft: #4a1430;
+  --mod-sd: #a99cff; --mod-sd-soft: #2d2357;
+  --mod-fx: #4db1ff; --mod-fx-soft: #153a5c;
+  --mod-log: #a9b4be; --mod-log-soft: #2c3540;
+  --chart-zero: #6a7f94;
 }
 
 /* Presenter mode: everything 25 % larger for a classroom projector */
@@ -100,14 +107,10 @@ html.presenter {
   --zoom: 1.25;
 }
 body {
-  background:
-    radial-gradient(1100px 620px at -8% -12%, rgba(14, 124, 134, 0.10), transparent 62%),
-    radial-gradient(900px 520px at 108% -6%, rgba(201, 147, 43, 0.10), transparent 60%),
-    radial-gradient(800px 600px at 50% 110%, rgba(122, 78, 171, 0.05), transparent 60%),
-    var(--color-canvas);
-  background-attachment: fixed;
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }
 @layer base {
@@ -144,18 +147,20 @@ input[type="number"]::-webkit-inner-spin-button {
   opacity: 0.5;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 1px;
+  }
 }
 
 /* guide: highlight the control a step or hint points to */
 @keyframes guide-ring {
-  0% { box-shadow: 0 0 0 0 rgba(14, 124, 134, 0.55); }
-  100% { box-shadow: 0 0 0 14px rgba(14, 124, 134, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(0, 112, 242, 0.55); }
+  100% { box-shadow: 0 0 0 14px rgba(0, 112, 242, 0); }
 }
 .guide-pulse {
-  outline: 2px solid #e5674f;
+  outline: 2px solid #e76500;
   outline-offset: 3px;
   animation: guide-ring 1.1s ease-out 3;
 }
@@ -163,13 +168,9 @@ input[type="number"]::-webkit-inner-spin-button {
   .guide-pulse { animation: none; }
 }
 
-/* brass mark in the top bar */
+/* company mark in the shell bar */
 .brass-mark {
-  background: linear-gradient(145deg, #e9c46a 0%, #c9932b 55%, #8f6418 100%);
-}
-/* hero card */
-.sea-card {
-  background: linear-gradient(135deg, #0e7c86 0%, #0b5f6b 55%, #0a4650 100%);
+  background: #c87b00;
 }
 
 /* motion: pop-overs, side sheets and notification cards */

@@ -28,9 +28,11 @@ export function GuidePanel({ onGo }: { onGo: (m: ModuleId) => void }) {
   const current = currentIdx >= 0 ? GUIDE[currentIdx] : null;
   // follow the student's progress unless they are browsing another step
   useEffect(() => setViewId(null), [current?.id]);
+
   if (!state.tutorial.enabled) return null;
   const view = GUIDE.find((g) => g.id === viewId) ?? current;
   const hints = activeHints(state).slice(0, 3);
+
   const show = (nav: GuideStep['nav']) => {
     onGo(nav.module);
     requestNav(nav);
@@ -86,7 +88,7 @@ export function GuidePanel({ onGo }: { onGo: (m: ModuleId) => void }) {
               <div className="flex items-center gap-2 font-semibold text-good">
                 <Icon name="check" /> All {GUIDE.length} steps done
               </div>
-              <p className="mt-1 text-muted">You have used every part of the cockpit. Keep an eye on the hints on the right – they appear when the situation needs you. You can switch the guide off from the top bar.</p>
+              <p className="mt-1 text-muted">You have used every part of the cockpit. Keep an eye on the hints under Help (the ? at the top) – they appear when the situation needs you. You can switch the guide off in the same menu.</p>
             </div>
           )}
           <div>
@@ -118,6 +120,7 @@ export function GuidePanel({ onGo }: { onGo: (m: ModuleId) => void }) {
                 <ol className="space-y-1">
                   {GUIDE.filter((g) => g.chapter === ci + 1).map((g) => {
                     const i = GUIDE.indexOf(g);
+
                     return (
                       <li key={g.id}>
                         <button
@@ -153,6 +156,7 @@ function StepCard({
 }) {
   const p = person(step.who);
   const mod = MODULES.find((m) => m.id === step.nav.module);
+
   return (
     <article className={cx('rounded-lg border p-4', isCurrent ? 'border-brand/40 bg-brand-soft/30' : 'border-line')}>
       <div className="flex items-start gap-3">
@@ -215,6 +219,7 @@ export function HintCard({ hint, onGo, compact }: { hint: CoachHint; onGo: (m: M
   const [level, setLevel] = useState(0);
   const p = person(hint.who);
   const mod = MODULES.find((m) => m.id === hint.nav.module);
+
   return (
     <div className={cx('rounded-md border bg-surface p-3', hint.priority === 1 ? 'border-warn/50' : 'border-line')}>
       <div className="flex items-start gap-2.5">
@@ -266,6 +271,7 @@ export function HintCard({ hint, onGo, compact }: { hint: CoachHint; onGo: (m: M
 export function HintsModal({ onClose, onGo }: { onClose: () => void; onGo: (m: ModuleId) => void }) {
   const { state } = useSim();
   const hints = activeHints(state);
+
   return (
     <Modal
       open

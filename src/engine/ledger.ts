@@ -5,6 +5,7 @@
 // equity/income < 0.
 // ─────────────────────────────────────────────────────────────
 import type { AccountId, CashCategory, JournalLine, SimState } from './types';
+import { keysOf, recordOf } from '../lib/ids';
 
 export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense';
 
@@ -55,7 +56,7 @@ export const ACCOUNTS: Record<AccountId, { name: string; type: AccountType; gl: 
   ROUNDING: { name: 'Rounding differences', type: 'expense', gl: '899000' },
 };
 
-export const ACCOUNT_IDS = Object.keys(ACCOUNTS) as AccountId[];
+export const ACCOUNT_IDS = keysOf(ACCOUNTS);
 export const PL_ACCOUNTS = ACCOUNT_IDS.filter((a) => ['income', 'expense'].includes(ACCOUNTS[a].type));
 
 export const JOURNAL_CAP = 1400;
@@ -64,7 +65,7 @@ export const ledgerConfig = { strict: false };
 export const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export function emptyBalances(): Record<AccountId, number> {
-  return Object.fromEntries(ACCOUNT_IDS.map((a) => [a, 0])) as Record<AccountId, number>;
+  return recordOf(ACCOUNT_IDS, () => 0);
 }
 
 /** Fluent journal-entry builder */
@@ -76,7 +77,9 @@ export class JE {
   ) {}
   dr(acc: AccountId, amt: number, cat?: CashCategory): this {
     const a = r2(amt);
+
     if (Number.isFinite(a) && Math.abs(a) >= 0.01) this.lines.push({ acc, amt: a, cat });
+
     return this;
   }
   cr(acc: AccountId, amt: number, cat?: CashCategory): this {
@@ -88,24 +91,32 @@ export class JE {
 export function post(s: SimState, je: JE): number {
   if (!je.lines.length) return 0;
   const sum = r2(je.lines.reduce((a, l) => a + l.amt, 0));
+
   if (sum !== 0) {
     if (Math.abs(sum) > 5) {
       const msg = `Unbalanced journal entry "${je.memo}" (diff ${sum})`;
+
       if (ledgerConfig.strict) throw new Error(msg);
       console.warn(msg);
     }
+
     je.lines.push({ acc: 'ROUNDING', amt: -sum });
   }
+
   for (const l of je.lines) {
     s.balances[l.acc] = r2(s.balances[l.acc] + l.amt);
+
     if (l.acc === 'CASH') {
       const cat = l.cat ?? 'finance';
       s.cashFlow[cat] = r2(s.cashFlow[cat] + l.amt);
     }
   }
+
   const id = s.nextJe++;
   s.journal.push({ id, day: s.day, memo: je.memo, ref: je.ref, lines: je.lines });
+
   if (s.journal.length > JOURNAL_CAP) s.journal.splice(0, s.journal.length - JOURNAL_CAP);
+
   return id;
 }
 

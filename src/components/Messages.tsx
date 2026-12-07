@@ -40,10 +40,14 @@ const RELATED: Partial<Record<MessageKind, { module: ModuleId; tab?: string; tar
 function statusBadge(m: InboxMessage, day: number) {
   if (m.status === 'open') {
     const left = (m.deadline ?? day) - day;
+
     return <Badge tone={left <= 1 ? 'bad' : 'warn'}>{left <= 0 ? 'Reply today' : `Reply by ${dateLabel(m.deadline!)}`}</Badge>;
   }
+
   if (m.status === 'answered') return <Badge tone="good">Answered</Badge>;
+
   if (m.status === 'expired') return <Badge tone="neutral">No reply</Badge>;
+
   return <Badge tone="info">For information</Badge>;
 }
 
@@ -57,11 +61,14 @@ function Sender({ m, size = 36 }: { m: InboxMessage; size?: number }) {
 
 export function MessagesModal({ onClose, onGo }: { onClose: () => void; onGo: (m: ModuleId) => void }) {
   const { state, dispatch } = useSim();
+
   const list = useMemo(() => {
     const open = state.inbox.filter((m) => m.status === 'open').sort((a, b) => (a.deadline ?? 0) - (b.deadline ?? 0));
     const rest = state.inbox.filter((m) => m.status !== 'open').sort((a, b) => b.day - a.day || b.id.localeCompare(a.id));
+
     return [...open, ...rest];
   }, [state.inbox]);
+
   const [sel, setSel] = useState<string | null>(() => list[0]?.id ?? null);
   const [mobileDetail, setMobileDetail] = useState(false);
   const msg = list.find((m) => m.id === sel) ?? list[0] ?? null;
@@ -123,6 +130,7 @@ function MessageView({ m, onGo }: { m: InboxMessage; onGo: (nav: { module: Modul
   const def = m.choices.find((c) => c.id === m.defaultChoice);
   const answer = m.choices.find((c) => c.id === m.answer);
   const busy = !!state.closing || state.finished;
+
   return (
     <div>
       <div className="flex items-start gap-3">

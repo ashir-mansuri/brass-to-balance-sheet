@@ -273,12 +273,14 @@ export interface FxObs {
   eurusd: number;
   eurinr: number;
 }
+
 export const FX_DAILY: FxObs[] = FX_CSV.trim()
   .split('\n')
   .map((l) => {
     const [date, u, e] = l.split(',');
     const usdinr = Number(u);
     const eurusd = Number(e);
+
     return { date, usdinr, eurusd, eurinr: usdinr * eurusd };
   });
 
@@ -378,8 +380,10 @@ export const REPO_DECISIONS: { date: string; delta: number; label: string }[] = 
 // ── helpers ─────────────────────────────────────────────────
 const DAY_MS = 86_400_000;
 const startMs = Date.parse(`${HISTORY_START}T00:00:00Z`);
+
 /** Real calendar date that a game day maps to */
 export const historyDate = (day: number) => new Date(startMs + (day - 1) * DAY_MS).toISOString().slice(0, 10);
+
 /** Game day for a real FY 2025-26 date */
 export const historyDay = (iso: string) => Math.round((Date.parse(`${iso}T00:00:00Z`) - startMs) / DAY_MS) + 1;
 
@@ -388,12 +392,16 @@ export function fxOnDay(day: number): FxObs {
   const d = historyDate(day);
   let lo = 0;
   let hi = FX_DAILY.length - 1;
+
   if (d <= FX_DAILY[0].date) return FX_DAILY[0];
+
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
+
     if (FX_DAILY[mid].date <= d) lo = mid;
     else hi = mid - 1;
   }
+
   return FX_DAILY[lo];
 }
 
@@ -402,15 +410,19 @@ export function wciOnDay(day: number): number {
   const d = Date.parse(`${historyDate(day)}T00:00:00Z`);
   const pts = WCI_WEEKLY.map(([iso, v]) => [Date.parse(`${iso}T00:00:00Z`), v] as const);
   const base = pts[0][1];
+
   if (d <= pts[0][0]) return 1;
+
   for (let i = 1; i < pts.length; i++) {
     if (d <= pts[i][0]) {
       const [t0, v0] = pts[i - 1];
       const [t1, v1] = pts[i];
       const w = (d - t0) / (t1 - t0);
+
       return Math.exp(Math.log(v0) * (1 - w) + Math.log(v1) * w) / base;
     }
   }
+
   return pts[pts.length - 1][1] / base;
 }
 
@@ -419,5 +431,6 @@ export function prevMonthKey(day: number): string {
   const d = new Date(`${historyDate(day)}T00:00:00Z`);
   d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() - 1);
+
   return d.toISOString().slice(0, 7);
 }

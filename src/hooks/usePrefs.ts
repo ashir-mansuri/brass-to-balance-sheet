@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 
 export type Appearance = 'light' | 'dark' | 'auto';
+
 export interface Prefs {
   appearance: Appearance;
   presenter: boolean;
@@ -14,11 +15,17 @@ const DEFAULTS: Prefs = { appearance: 'light', presenter: false };
 function load(): Prefs {
   try {
     const raw = localStorage.getItem(KEY);
+
     if (!raw) return DEFAULTS;
-    const p = JSON.parse(raw) as Partial<Prefs>;
+    // decode what was stored: anything unexpected falls back to the default for that field
+    const p: unknown = JSON.parse(raw);
+
+    if (!(p instanceof Object)) return DEFAULTS;
+    const appearance = 'appearance' in p ? p.appearance : undefined;
+
     return {
-      appearance: p.appearance === 'dark' || p.appearance === 'auto' ? p.appearance : 'light',
-      presenter: !!p.presenter,
+      appearance: appearance === 'dark' || appearance === 'auto' ? appearance : 'light',
+      presenter: 'presenter' in p && p.presenter === true,
     };
   } catch {
     return DEFAULTS;
@@ -43,11 +50,13 @@ export function applyPrefs(p: Prefs = current) {
 
 export function setPrefs(patch: Partial<Prefs>) {
   current = { ...current, ...patch };
+
   try {
     localStorage.setItem(KEY, JSON.stringify(current));
   } catch {
     /* private mode – keep the setting for this visit only */
   }
+
   applyPrefs();
   listeners.forEach((l) => l());
 }
@@ -60,10 +69,12 @@ media?.addEventListener?.('change', () => {
 
 function subscribe(l: () => void) {
   listeners.add(l);
+
   return () => listeners.delete(l);
 }
 
 export function usePrefs(): Prefs & { dark: boolean } {
   const p = useSyncExternalStore(subscribe, () => current, () => DEFAULTS);
+
   return { ...p, dark: isDark(p) };
 }

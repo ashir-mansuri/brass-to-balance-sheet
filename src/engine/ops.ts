@@ -24,9 +24,7 @@ import { JE, post, r2 } from './ledger';
 import type { Rng } from './rng';
 import { payFC } from './treasury';
 import type {
-  Currency,
   DecisionEntry,
-  FxCurrency,
   HubId,
   ItemId,
   MaterialId,
@@ -45,6 +43,7 @@ export const NEWS_CAP = 160;
 
 export function addNews(s: SimState, headline: string, category: NewsCategory, severity: Severity, detail?: string) {
   s.news.push({ id: s.nextNews++, day: s.day, headline, detail, category, severity });
+
   if (s.news.length > NEWS_CAP) s.news.splice(0, s.news.length - NEWS_CAP);
 }
 
@@ -54,8 +53,9 @@ export function toast(s: SimState, tone: 'success' | 'error' | 'info', text: str
 
 /** Decision log for faculty. Same mergeKey on the same day overwrites (e.g. price nudges). */
 export function logDecision(s: SimState, module: ModuleId, action: string, detail: string, mergeKey?: string) {
-  const last = s.decisions[s.decisions.length - 1] as (DecisionEntry & { mergeKey?: string }) | undefined;
-  const entry: DecisionEntry & { mergeKey?: string } = {
+  const last = s.decisions.at(-1);
+
+  const entry: DecisionEntry = {
     id: ++s.counters.decision,
     day: s.day,
     quarter: quarterOf(s.day > 0 && isQuarterEnd(s.day) ? s.day + 1 : s.day),
@@ -65,6 +65,7 @@ export function logDecision(s: SimState, module: ModuleId, action: string, detai
     cash: s.balances.CASH,
     mergeKey,
   };
+
   if (mergeKey && last && last.mergeKey === mergeKey && last.day === s.day) {
     s.decisions[s.decisions.length - 1] = { ...entry, id: last.id };
     s.counters.decision--;
@@ -74,15 +75,19 @@ export function logDecision(s: SimState, module: ModuleId, action: string, detai
 // ── Stock helpers ────────────────────────────────────────────
 export function onHand(s: SimState, item: ItemId, hub?: HubId): number {
   if (hub) return s.inventory[hub][item];
+
   return HUB_IDS.reduce((a, h) => a + s.inventory[h][item], 0);
 }
+
 export function inTransitSTO(s: SimState, item: ItemId): number {
   return s.transfers.filter((t) => t.status === 'transit' && t.itemId === item).reduce((a, t) => a + t.qty, 0);
 }
+
 /** Quantity carried in the ledger (hubs + stock in inter-hub transit) */
 export function bookQty(s: SimState, item: ItemId): number {
   return onHand(s, item) + inTransitSTO(s, item);
 }
+
 export function onOrder(s: SimState, m: MaterialId): number {
   return s.pos.filter((p) => p.status === 'open' && p.materialId === m).reduce((a, p) => a + p.qty, 0);
 }
@@ -91,6 +96,7 @@ export function onOrder(s: SimState, m: MaterialId): number {
 export function addOpenItem(s: SimState, item: Omit<OpenItem, 'id' | 'status' | 'fcOpen'>) {
   const full: OpenItem = { ...item, id: `${item.kind}-${++s.counters.item}`, fcOpen: item.fcAmount, status: 'open' };
   (item.kind === 'AR' ? s.arItems : s.apItems).push(full);
+
   return full;
 }
 
@@ -104,24 +110,34 @@ export interface PoArgs {
 
 export function createPurchaseOrder(s: SimState, rng: Rng, a: PoArgs, auto = false): { ok: true; po: PurchaseOrder } | { ok: false; error: string } {
   const v = VENDORS[a.vendorId];
+
   if (!v) return { ok: false, error: 'Unknown vendor' };
+
   if (v.prices[a.materialId] === undefined) return { ok: false, error: `${v.name} does not supply ${MATERIALS[a.materialId].name}` };
   const qty = Math.round(a.qty);
+
   if (!Number.isFinite(qty) || qty < v.moq) return { ok: false, error: `Minimum order quantity for ${v.name} is ${v.moq.toLocaleString('en-IN')}` };
+
   if (qty > 60_000) return { ok: false, error: 'Quantity too large for one PO (max 60,000)' };
+
   if (s.vendorHold[v.id]) return { ok: false, error: `${v.name} has you on credit hold – clear overdue invoices first` };
+
   if (s.day >= TOTAL_DAYS) return { ok: false, error: 'The fiscal year has ended' };
   const price = vendorPrice(s, v, a.materialId);
   const fx = fxOf(s, v.currency);
   const advanceFC = r2(qty * price * v.advancePct);
+
   if (advanceFC > 0 && v.currency !== 'INR') {
-    const eefcCover = Math.min(s.eefc[v.currency as FxCurrency].fc, advanceFC);
+    const eefcCover = Math.min(s.eefc[v.currency].fc, advanceFC);
     const fromBank = (advanceFC - eefcCover) * fx;
+
     if (fromBank > 0 && s.balances.CASH - fromBank < -creditLimit(s))
       return { ok: false, error: `Advance of ₹${Math.round(fromBank).toLocaleString('en-IN')} would exceed your usable cash-credit limit (drawing power)` };
   }
+
   const lead = rng.int(v.leadMin, v.leadMax) + transitDelay(s, v.lane, a.hub);
   const hidden = rng.next() > effectiveReliability(s, v) ? rng.int(2, 7) : 0;
+
   const po: PurchaseOrder = {
     id: `45${String(++s.counters.po).padStart(8, '0')}`,
     day: s.day,
@@ -143,19 +159,25 @@ export function createPurchaseOrder(s: SimState, rng: Rng, a: PoArgs, auto = fal
     auto,
     grir: 0,
   };
+
   // vetted suppliers tell you ahead of time when a PO will be late (unless they are deprioritising you)
   if (hidden > 0 && v.vetted && !isVendorSlow(s, v.id)) po.warnDay = Math.max(s.day + 1, po.promisedEta - rng.int(2, 5));
+
   if (advanceFC > 0) {
     const je = new JE(`F-48 down payment ${Math.round(v.advancePct * 100)}% (${v.currency} ${advanceFC.toLocaleString('en-IN')}) to ${v.name} for PO ${po.id}`, po.id);
-    const cost = v.currency === 'INR' ? advanceFC : payFC(s, je, v.currency as FxCurrency, advanceFC, 'suppliers');
+    const cost = v.currency === 'INR' ? advanceFC : payFC(s, je, v.currency, advanceFC, 'suppliers');
+
     if (v.currency === 'INR') je.cr('CASH', cost, 'suppliers');
     je.dr('VENDOR_ADV', cost);
     po.advanceJe = post(s, je);
     po.advanceINR = cost;
   }
+
   s.pos.push(po);
   s.stats.posCreated++;
+
   if (auto) s.stats.autoPOs++;
+
   return { ok: true, po };
 }
 
@@ -169,16 +191,19 @@ export function tryRelease(s: SimState, o: ProductionOrder): boolean {
   if (o.status !== 'waiting' || !canRelease(s, o)) return false;
   const p = PRODUCTS[o.productId];
   let value = 0;
+
   for (const b of p.bom) {
     const q = b.qty * o.qty;
     s.inventory[o.hub][b.material] -= q;
     value += q * s.map[b.material];
   }
+
   value = r2(value);
   post(s, new JE(`Goods issue to production order ${o.id} (${o.qty} × ${p.short})`, o.id).dr('WIP', value).cr('RM', value));
   o.wipValue = value;
   o.status = 'running';
   o.releasedDay = s.day;
+
   return true;
 }
 
@@ -187,14 +212,17 @@ export function closeOrder(s: SimState, o: SalesOrder, cancelled: boolean) {
   o.status = cancelled ? 'cancelled' : 'closed';
   const onTimeFull = !cancelled && o.shippedOnTime >= o.qty;
   s.stats.ordersClosed++;
+
   if (onTimeFull) s.stats.ordersOTIF++;
   else if (!cancelled) s.stats.ordersLate++;
+
   if (cancelled) s.stats.ordersCancelled++;
   s.stats.unitsOrdered += o.qty;
   s.stats.unitsOnTime += o.shippedOnTime;
   s.closures.push({ day: s.day, otif: onTimeFull, qty: o.qty, onTime: o.shippedOnTime });
   const rep = s.reputation[o.region];
   let delta: number;
+
   if (cancelled) delta = -6;
   else if (onTimeFull) delta = o.urgent ? 3 : 0.6;
   else delta = -Math.min(5, 1 + 0.3 * Math.max(0, (o.lastShipDay ?? s.day) - o.dueDay));
@@ -208,6 +236,7 @@ export function closeOrder(s: SimState, o: SalesOrder, cancelled: boolean) {
  */
 export function shipOrder(s: SimState, rng: Rng, o: SalesOrder, alloc: { hub: HubId; qty: number }[]) {
   const q = alloc.reduce((a, x) => a + x.qty, 0);
+
   if (q <= 0) return;
   const r = REGIONS[o.region];
   const p = PRODUCTS[o.productId];
@@ -223,6 +252,7 @@ export function shipOrder(s: SimState, rng: Rng, o: SalesOrder, alloc: { hub: Hu
   let arINR = 0;
   let arFC = 0;
   let netINRTotal = 0;
+
   for (const x of alloc) {
     const grossFC = x.qty * o.priceFC;
     const ldFC = grossFC * ldPct;
@@ -231,6 +261,7 @@ export function shipOrder(s: SimState, rng: Rng, o: SalesOrder, alloc: { hub: Hu
     const netINR = r2(grossINR - ldINR);
     const reg = regOf(x.hub);
     netINRTotal += netINR;
+
     if (o.currency === 'INR') {
       const heads = taxHeads(netINR, hubState(x.hub), o.shipTo ?? hubState(x.hub));
       const gst = sumHeads(heads);
@@ -246,15 +277,19 @@ export function shipOrder(s: SimState, rng: Rng, o: SalesOrder, alloc: { hub: Hu
       s.stats.exportTurnover += netINR;
       s.stats.turnoverByReg[reg].export += netINR;
     }
+
     s.stats.ldPaid += ldINR;
     o.ldINR += ldINR;
   }
+
   arINR = r2(arINR);
   arFC = o.currency === 'INR' ? arINR : r2(arFC);
+
   // Export incentives: RoDTEP e-scrip and All-Industry-Rate drawback on the FOB value
   if (o.currency !== 'INR') {
     const rodtep = r2(netINRTotal * p.rodtep);
     const drawback = r2(netINRTotal * p.drawback);
+
     if (rodtep + drawback > 0) {
       je.dr('EXP_INC_RCV', rodtep + drawback).cr('EXP_INCENTIVE', rodtep + drawback);
       s.incentives.rodtepPending.push({ amount: rodtep, day: s.day + RODTEP_DAYS });
@@ -262,17 +297,19 @@ export function shipOrder(s: SimState, rng: Rng, o: SalesOrder, alloc: { hub: Hu
       s.stats.incentivesEarned += rodtep + drawback;
     }
   }
+
   // VL02N post goods issue: COGS at moving average cost, plus outbound freight paid at dispatch
   const cogs = r2(q * s.map[o.productId]);
   const secondaryQty = alloc.filter((x) => x.hub !== o.hub).reduce((a, x) => a + x.qty, 0);
   const freight = q * r.freightOut + secondaryQty * r.secondarySurcharge;
-  const gi = new JE(`VL02N goods issue ${pgi} (delivery ${delivery}) for SO ${o.id}: ${q} × ${p.short} from ${alloc.filter((x) => x.qty > 0).map((x) => (x.hub === 'KOCHI' ? 'Kochi' : 'Pune')).join(' + ')}, outbound freight`, pgi);
+  const gi = new JE(`VL02N goods issue ${pgi} (delivery ${delivery}) for SO ${o.id}: ${q} × ${p.short} from ${alloc.flatMap((x) => (x.qty > 0 ? [x.hub === 'KOCHI' ? 'Kochi' : 'Pune'] : [])).join(' + ')}, outbound freight`, pgi);
   gi.dr('COGS', cogs).cr('FG', cogs).dr('FREIGHT_OUT', freight).cr('CASH', freight, 'opex');
   const pgiJe = post(s, gi);
   const jeId = post(s, je);
 
   for (const x of alloc) s.inventory[x.hub][o.productId] -= x.qty;
   o.shipped += q;
+
   if (s.day <= o.dueDay) o.shippedOnTime += q;
   o.lastShipDay = s.day;
   o.revenueINR += netINRTotal;
@@ -283,15 +320,19 @@ export function shipOrder(s: SimState, rng: Rng, o: SalesOrder, alloc: { hub: Hu
   // late deliveries (low reputation) or a refused order change – and only in its own payment run.
   const dueDay = s.day + term.days + (term.reliablePay ? 0 : agreedExtraDays(s, o.region));
   let payDay = dueDay;
+
   if (!term.reliablePay) {
     const delay = rng.int(0, r.payDelayMax + term.extraDelay) + payDelayAdd(s, o.region) + reputationPayDelay(s, o.region) + (o.slowPay ?? 0);
     payDay = paymentRunDay(o.region, dueDay + delay);
   }
+
   const ar = addOpenItem(s, {
-    kind: 'AR', day: s.day, partner: r.customer, partnerId: o.region, ref: billing, currency: o.currency as Currency,
+    kind: 'AR', day: s.day, partner: r.customer, partnerId: o.region, ref: billing, currency: o.currency,
     fcAmount: arFC, bookedINR: arINR, dueDay, payDay, termId: term.id, docNo: o.id, late: daysLate > 0 || undefined,
   });
+
   o.flow.push({ delivery, pgi, billing, day: s.day, qty: q, je: jeId, pgiJe, arId: ar.id });
+
   if (o.shipped >= o.qty) closeOrder(s, o, false);
 }
 
@@ -302,10 +343,13 @@ export function allocate(s: SimState, o: SalesOrder, partial: boolean): { hub: H
   const need = o.qty - o.shipped;
   const a1 = s.inventory[h1][o.productId];
   const a2 = s.inventory[h2][o.productId];
+
   if (need <= 0 || a1 + a2 <= 0) return [];
+
   if (!partial && a1 + a2 < need) return [];
   const q1 = Math.min(need, a1);
   const q2 = Math.min(need - q1, a2);
+
   return [
     { hub: h1, qty: q1 },
     { hub: h2, qty: q2 },
@@ -327,23 +371,31 @@ export function isItemProduct(id: ItemId) {
 /** Value of the open part of an order in ₹ (incl. GST for domestic orders) */
 export function orderValueINR(s: SimState, o: SalesOrder): number {
   const v = (o.qty - o.shipped) * o.priceFC * fxOf(s, o.currency);
+
   return o.currency === 'INR' ? v * (1 + GST_RATE) : v;
 }
+
 /** Credit exposure = open receivables + open (unblocked) orders */
 export function creditExposure(s: SimState, region: RegionId, excludeId?: string): number {
   const ar = s.arItems.filter((i) => i.status === 'open' && i.partnerId === region).reduce((a, i) => a + i.bookedINR, 0);
+
   const orders = s.salesOrders
     .filter((o) => o.status === 'open' && o.region === region && !o.creditBlock && o.id !== excludeId)
     .reduce((a, o) => a + orderValueINR(s, o), 0);
+
   return ar + orders;
 }
+
 /** VA01: add a sales order and run the automatic credit check */
 export function addSalesOrder(s: SimState, o: SalesOrder): SalesOrder {
   const value = orderValueINR(s, o);
+
   if (creditExposure(s, o.region) + value > s.settings.creditLimit[o.region]) {
     o.creditBlock = true;
     s.stats.creditBlocks++;
   }
+
   s.salesOrders.push(o);
+
   return o;
 }

@@ -10,13 +10,17 @@ import { inr, inrShort, pct } from '../../lib/format';
 import { Icon } from '../icons';
 import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, Select, Table, td, tdR, th, thR } from '../ui';
+import { oneOf } from '../../lib/ids';
 
-const MOD_LABEL: Record<ModuleId, string> = { overview: 'Overview', fico: 'Finance', mm: 'Materials', pp: 'Production', sd: 'Sales', fx: 'Treasury & FX', log: 'Decision log' };
+const MODS = ['fico', 'mm', 'pp', 'sd'] satisfies ModuleId[];
+
+const MOD_LABEL: Record<ModuleId, string> = { overview: 'My Home', fico: 'Finance', mm: 'Materials', pp: 'Production', sd: 'Sales', fx: 'Treasury & FX', log: 'Decision log' };
 
 export function StudentForm() {
   const { state, dispatch } = useSim();
   const [f, setF] = useState(state.student);
   const save = () => dispatch({ type: 'SET_STUDENT', student: f });
+
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <Field label="Student name">
@@ -36,10 +40,12 @@ export function ReportButtons() {
   const { state } = useSim();
   const [msg, setMsg] = useState('');
   const base = `Brass-to-Balance-Sheet-${(state.student.roll || state.student.name || 'session').replace(/[^\w-]+/g, '_')}-day${state.day}`;
+
   const flash = (t: string) => {
     setMsg(t);
     window.setTimeout(() => setMsg(''), 3500);
   };
+
   return (
     <div>
       <div className="flex flex-wrap gap-2">
@@ -63,6 +69,7 @@ export function DecisionLog({ onOpenDebrief }: { onOpenDebrief: (q: number) => v
   const [mod, setMod] = useState<ModuleId | 'ALL'>('ALL');
   const score = overallScore(state);
   const list = [...state.decisions].reverse().filter((d) => mod === 'ALL' || d.module === mod);
+
   return (
     <div className="space-y-4">
       <ModuleHint module="log" />
@@ -123,9 +130,9 @@ export function DecisionLog({ onOpenDebrief }: { onOpenDebrief: (q: number) => v
         title="Decision log"
         subtitle={`${state.decisions.length} decisions · repeated nudges on the same day are merged`}
         actions={
-          <Select className="h-9" value={mod} onChange={(e) => setMod(e.target.value as ModuleId | 'ALL')}>
+          <Select className="h-9" value={mod} onChange={(e) => setMod(oneOf(['ALL', ...MODS], e.target.value, 'ALL'))}>
             <option value="ALL">All modules</option>
-            {(['fico', 'mm', 'pp', 'sd'] as ModuleId[]).map((m) => (
+            {MODS.map((m) => (
               <option key={m} value={m}>
                 {MOD_LABEL[m]}
               </option>

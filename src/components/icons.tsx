@@ -37,11 +37,15 @@ const P: Record<string, string> = {
   box: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
   receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
   scale: 'M12 4v16M7 20h10M5 7h14M5 7l-3 6h6zM19 7l-3 6h6z',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  bell: 'M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
+  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01',
 };
 
 export function Icon({ name, size = 18, className, ...rest }: { name: keyof typeof P | string; size?: number; className?: string } & SVGProps<SVGSVGElement>) {
   const d = P[name] ?? P.info;
   const filled = name === 'play' || name === 'next' || name === 'ff';
+
   return (
     <svg
       width={size}

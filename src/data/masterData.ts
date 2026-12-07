@@ -4,6 +4,7 @@
 // everything from this file and scenario.ts.
 // ─────────────────────────────────────────────────────────────
 import type { Hub, HubId, Material, MaterialId, Product, ProductId, Region, RegionId, StateCode, Vendor } from '../engine/types';
+
 export type { StateCode } from '../engine/types';
 
 
@@ -60,6 +61,7 @@ export const FWD_PREMIUM: Record<'USD' | 'EUR', number> = { USD: 0.025, EUR: 0.0
 export const FWD_BANK_FEE = 1_000;
 export const FX_MARGIN = 0.0025; // bank's card-rate margin on every conversion (≈ 25 paise per ₹100)
 export const FX_OPEN = { USD: 93.9, EUR: 105.1 }; // opening spot rates (Nov 2026 market levels)
+
 // Calibrated to real data (docs/calibration.md): FY 2025-26 daily volatility was 0.32 % (USD/INR) and 0.50 % (EUR/INR);
 // over 10 years (Mar 2016 → Mar 2026) the rupee lost 3.3 % a year against the dollar and 3.7 % against the euro.
 export const FX_VOL = { USD: 0.0027, EUR: 0.0046 }; // daily volatility (trading days); scripted events add the rest
@@ -72,14 +74,17 @@ export const FREIGHT_REVERSION = 0.0124; // per day – half-life about 8 weeks
 /** Metal prices (US$/t). SIM opens at the latest IMF/FRED monthly averages (Sep 2026); monthly s.d. from FY 2025-26 */
 export const METALS_OPEN = { cu: 14473, al: 3283, zn: 4021 };
 export const METALS_MONTHLY_VOL = { cu: 0.048, al: 0.054, zn: 0.045 };
+
 /** Share of the part price that moves with the metal, and the metal mix (assumption, see docs/calibration.md) */
 export const METAL_LINK: Partial<Record<MaterialId, { share: number; mix: Partial<Record<'cu' | 'al' | 'zn', number>> }>> = {
   BRASS: { share: 0.45, mix: { cu: 0.62, zn: 0.38 } }, // CuZn39Pb3 free-cutting brass; machining is the rest
   ENCL: { share: 0.3, mix: { al: 1 } }, // die-cast aluminium enclosure; casting, machining & finish are the rest
 };
+
 export const SCRIP_SALE_DISCOUNT = 0.02;
 export const PRICE_TOLERANCE = 0.01; // MIRO tolerance: invoice price within ±1 % of PO price posts without a block
 export const CREDIT_MEMO_DAYS: [number, number] = [3, 7];
+
 /** FD32 credit limits per customer (₹) */
 export const CREDIT_LIMITS = { IN: 1_10_00_000, EU: 1_40_00_000, GCC: 90_00_000 }; // RoDTEP e-scrips sell at ~98 % of face value
 export const RODTEP_DAYS = 30; // shipping bill → e-scrip credited in the ledger
@@ -87,6 +92,7 @@ export const DRAWBACK_DAYS = 7; // All-Industry-Rate drawback credited to bank
 
 // ── GST registrations (one per state – each plant is a "distinct person") ─
 export const STATE_NAME: Record<StateCode, string> = { KL: 'Kerala', MH: 'Maharashtra', TN: 'Tamil Nadu', GJ: 'Gujarat', DL: 'Delhi' };
+
 export const REGISTRATIONS: Record<'KL' | 'MH', { gstin: string; hub: HubId; name: string }> = {
   KL: { gstin: '32AAJCM4721K1Z8', hub: 'KOCHI', name: 'Kerala (Kochi plant)' },
   MH: { gstin: '27AAJCM4721K1Z4', hub: 'PUNE', name: 'Maharashtra (Pune plant)' },
@@ -115,6 +121,7 @@ export const HUBS: Record<HubId, Hub> = {
     storageUnits: 8_000,
   },
 };
+
 export const HUB_IDS: HubId[] = ['KOCHI', 'PUNE'];
 
 // ── Materials & products ─────────────────────────────────────
@@ -125,6 +132,7 @@ export const MATERIALS: Record<MaterialId, Material> = {
   MCU: { id: 'MCU', name: 'Microcontroller Module', unit: 'pcs', hsn: '8538 90 00', usedIn: 'SGC', bcd: 0.075, aidc: 0, seaFreight: 15, airFreight: 30 },
   ENCL: { id: 'ENCL', name: 'Aluminium Enclosure', unit: 'pcs', hsn: '7616 99 90', usedIn: 'SGC', bcd: 0.1, aidc: 0.1, seaFreight: 26, airFreight: 110 },
 };
+
 export const MATERIAL_IDS: MaterialId[] = ['BRASS', 'SEAL', 'MCU', 'ENCL'];
 
 export const PRODUCTS: Record<ProductId, Product> = {
@@ -155,6 +163,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
     hours: 1.5,
   },
 };
+
 export const PRODUCT_IDS: ProductId[] = ['VALVE', 'SGC'];
 
 // ── Vendors ──────────────────────────────────────────────────
@@ -321,6 +330,7 @@ export const VENDORS: Record<string, Vendor> = {
     invPrefix: 'NQP',
   },
 };
+
 export const VENDOR_IDS = Object.keys(VENDORS);
 
 /** Domestic benchmark vendor per material – used to measure import savings. */
@@ -421,6 +431,7 @@ export const REGIONS: Record<RegionId, Region> = {
     seasonality: [1.0, 1.0, 0.9, 0.85, 0.85, 0.95, 1.05, 1.1, 1.1, 1.05, 1.0, 0.95],
   },
 };
+
 export const REGION_IDS: RegionId[] = ['IN', 'EU', 'GCC'];
 
 /** Domestic distributor branches: ship-to state decides CGST+SGST vs IGST and the nearest plant. */
@@ -434,20 +445,26 @@ export const IN_DESTINATIONS: { state: StateCode; city: string; share: number; h
 // Assumptions for teaching (see docs/calibration.md). Frequencies are per invoice / per order.
 /** How each customer actually pays: Bharat in payment runs on the 10th and 25th, Südwerk in its Friday run, Al Noor whenever its cash allows */
 export const PAY_HABITS: Record<RegionId, { runDays?: number[]; runWeekday?: number }> = { IN: { runDays: [10, 25] }, EU: { runWeekday: 5 }, GCC: {} };
+
 /** Customers whose deliveries were late pay later: +1 day for every 4 reputation points below 80 (max +10) */
 export const LATE_PAY_PER_REP = 0.25;
+
 /** Chance that a customer deducts part of an open-account invoice when paying (LC and advance payments cannot be short-paid) */
 export const CLAIM_RATE: Record<RegionId, number> = { IN: 0.006, EU: 0.01, GCC: 0.012 };
 export const CLAIM_RATE_LATE = 0.05; // extra chance when the delivery was late
 export const CLAIM_COOLDOWN = 21;
+
 /** Chance that a customer asks for more time two days before an invoice (₹1.5 L or more) falls due */
 export const EXTENSION_RATE: Record<RegionId, number> = { IN: 0.025, EU: 0.01, GCC: 0.04 };
 export const EXTENSION_MIN_INR = 1_50_000;
 export const EXTENSION_COOLDOWN = 25;
+
 /** Chance that a customer cuts a new order a few days after placing it */
 export const ORDER_CUT_RATE: Record<RegionId, number> = { IN: 0.002, EU: 0.015, GCC: 0.01 };
+
 /** Opening relationship with each supplier (0–100) */
 export const VENDOR_REL_OPEN: Record<string, number> = { V100: 76, V110: 72, V120: 58, V200: 70, V210: 66, V220: 50 };
+
 /** Default reply window for a message, in days */
 export const MSG_DAYS = 5;
 
@@ -458,7 +475,7 @@ export const OPENING = {
   inventory: {
     KOCHI: { BRASS: 1700, SEAL: 850, MCU: 150, ENCL: 150, VALVE: 260, SGC: 120 },
     PUNE: { BRASS: 300, SEAL: 150, MCU: 600, ENCL: 600, VALVE: 180, SGC: 200 },
-  } as Record<HubId, Record<MaterialId | ProductId, number>>,
+  } satisfies Record<HubId, Record<MaterialId | ProductId, number>>,
   // Open customer invoices: [region, amount in invoice currency, due day, pays on day]
   ar: [
     ['IN', 9_80_000, 3, 6],
@@ -471,14 +488,14 @@ export const OPENING = {
     ['EU', 26_000, 45, 46],
     ['GCC', 22_000, 12, 18],
     ['GCC', 18_000, 38, 44],
-  ] as [RegionId, number, number, number][],
+  ] satisfies [RegionId, number, number, number][],
   // Open vendor invoices: [vendorId, amount in vendor currency, due day]
   ap: [
     ['V100', 9_50_000, 10],
     ['V110', 12_40_000, 18],
     ['V100', 6_20_000, 26],
     ['V210', 14_000, 15],
-  ] as [string, number, number][],
+  ] satisfies [string, number, number][],
   // GST electronic ledgers per registration (March return due on 20 Apr)
   gst: {
     KL: { out: { IGST: 1_10_000, CGST: 0, SGST: 0 }, itc: { IGST: 1_60_000, CGST: 0, SGST: 0 } },

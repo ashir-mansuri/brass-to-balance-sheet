@@ -5,6 +5,7 @@ import { createInitialState, migrateState } from '../engine/initialState';
 import type { MarketMode, SimState } from '../engine/types';
 
 const STORAGE_KEY = 'malabar-erp-sim-v1';
+
 export const SPEEDS = [
   { id: 1, label: '1×', ms: 1400 },
   { id: 2, label: '2×', ms: 700 },
@@ -16,6 +17,7 @@ function seedFromUrl(): number | null {
   try {
     const v = new URLSearchParams(window.location.search).get('seed');
     const n = v ? parseInt(v, 10) : NaN;
+
     return Number.isFinite(n) ? n : null;
   } catch {
     return null;
@@ -26,7 +28,9 @@ function seedFromUrl(): number | null {
 function marketFromUrl(): MarketMode | null {
   try {
     const v = new URLSearchParams(window.location.search).get('market');
+
     if (!v) return null;
+
     return ['real', 'history', 'replay'].includes(v.toLowerCase()) ? 'HISTORY' : 'SIM';
   } catch {
     return null;
@@ -36,10 +40,15 @@ function marketFromUrl(): MarketMode | null {
 function loadSaved(): SimState | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
+
     if (!raw) return null;
+    // SAFETY: only this app writes the save (persist below); migrateState upgrades older versions and rejects unknown ones.
     const s = migrateState(JSON.parse(raw) as SimState);
+
     if (!s) return null;
+
     if (s.stats && s.stats.minCash === null) s.stats.minCash = Number.POSITIVE_INFINITY; // JSON turns Infinity into null
+
     return s;
   } catch {
     return null;
@@ -58,7 +67,9 @@ function init(): SimState {
   const urlSeed = seedFromUrl();
   const urlMarket = marketFromUrl();
   const saved = loadSaved();
+
   if (saved && (urlSeed === null || urlSeed === saved.seed) && (urlMarket === null || urlMarket === saved.marketMode)) return saved;
+
   return createInitialState(urlSeed ?? 2027, urlMarket ?? 'SIM');
 }
 
@@ -87,6 +98,7 @@ export function useSimulationController(): SimController {
     if (!running) return;
     const ms = SPEEDS.find((x) => x.id === speed)?.ms ?? 1400;
     const id = window.setInterval(() => dispatch({ type: 'TICK' }), ms);
+
     return () => window.clearInterval(id);
   }, [running, speed]);
 
@@ -104,6 +116,7 @@ export function useSimulationController(): SimController {
   // autosave (throttled while the clock runs)
   useEffect(() => {
     const id = window.setTimeout(() => save(state), running ? 2500 : 250);
+
     return () => window.clearTimeout(id);
   }, [state, running]);
 
@@ -111,6 +124,7 @@ export function useSimulationController(): SimController {
   useEffect(() => {
     if (!state.toast) return;
     const id = window.setTimeout(() => dispatch({ type: 'CLEAR_TOAST' }), state.toast.tone === 'error' ? 6000 : 4000);
+
     return () => window.clearTimeout(id);
   }, [state.toast]);
 
@@ -125,6 +139,8 @@ export function SimProvider({ value, children }: { value: SimController; childre
 
 export function useSim(): SimController {
   const ctx = useContext(SimContext);
+
   if (!ctx) throw new Error('useSim must be used inside <SimProvider>');
+
   return ctx;
 }

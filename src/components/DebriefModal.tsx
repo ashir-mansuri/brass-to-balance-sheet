@@ -1,6 +1,6 @@
 import { FINAL_MEMO, MD, MEMO_OPENING, QUARTER_MEMOS } from '../data/story';
 import { gradeOf } from '../engine/debrief';
-import { overallScore } from '../engine/report';
+import { overallScore, yearTotals } from '../engine/report';
 import { useSim } from '../hooks/useSimulation';
 import { inrShort, num, pct, signedShort } from '../lib/format';
 import { Avatar } from './Briefing';
@@ -13,6 +13,7 @@ function ScoreRing({ score, grade }: { score: number; grade: string }) {
   const r = 46;
   const c = 2 * Math.PI * r;
   const color = score >= 65 ? '#157548' : score >= 50 ? '#c2610c' : '#c8362b';
+
   return (
     <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label={`Score ${score} of 100, grade ${grade}`}>
       <circle cx="60" cy="60" r={r} fill="none" stroke="#ece6da" strokeWidth="10" />
@@ -30,12 +31,15 @@ function ScoreRing({ score, grade }: { score: number; grade: string }) {
 export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: () => void }) {
   const { state } = useSim();
   const q = state.quarters.find((x) => x.quarter === quarter);
+
   if (!q) return null;
   const prev = state.quarters.find((x) => x.quarter === quarter - 1);
   const final = state.finished && quarter === state.quarters.length;
   const overall = overallScore(state);
+  const year = final ? yearTotals(state) : null;
   const delta = (a: number, b?: number, fmt = inrShort) => (b === undefined ? undefined : `${a >= b ? '▲' : '▼'} ${fmt(Math.abs(a - b))} vs Q${quarter - 1}`);
   const dec = Object.entries(q.decisionsByModule);
+
   return (
     <Modal
       open
@@ -53,8 +57,35 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
         </>
       }
     >
+      {year && (
+        <section className="mb-5 rounded-lg bg-brand-soft p-5 ring-1 ring-inset ring-brand/30" aria-label="Full-year result">
+          <div className="text-[14px] font-bold text-brand-ink">FY 2027-28 final result{state.student.name ? ` · ${state.student.name}` : ''}</div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
+            <span className="tabular text-[44px] font-light leading-none text-ink">{year.score}</span>
+            <span className="text-[20px] font-bold text-ink">/ 100 · grade {year.grade}</span>
+            <span className="text-[13px] text-ink-2">average of {state.quarters.map((x) => `Q${x.quarter} ${x.score}`).join(' · ')}</span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(
+              [
+                ['Revenue for the year', inrShort(year.revenue)],
+                ['Operating profit', `${inrShort(year.ebit)} · ${pct(year.margin)}`],
+                ['Profit after tax', inrShort(year.pat)],
+                ['Cash', `${inrShort(year.openingCash)} → ${inrShort(year.closingCash)}`],
+              ] as const
+            ).map(([l, v]) => (
+              <div key={l} className="rounded-lg bg-surface px-3 py-2.5 ring-1 ring-inset ring-line">
+                <div className="text-[12px] text-muted">{l}</div>
+                <div className="tabular mt-0.5 text-[17px] font-bold text-ink">{v}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {final && <h3 className="mb-2 text-sm font-semibold">Q4 in detail</h3>}
       <div className="grid gap-4 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div className="flex flex-col items-center gap-2 rounded-lg border border-line p-4">
+          {final && <div className="text-[12px] font-medium text-muted">Q4 score</div>}
           <ScoreRing score={q.score} grade={q.grade} />
           <div className="w-64">
             <BarRow label="Profitability /35" value={q.scoreParts.profit} max={35} display={`${q.scoreParts.profit}`} color={SERIES[0]} />
@@ -62,11 +93,6 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
             <BarRow label="Liquidity /20" value={q.scoreParts.liquidity} max={20} display={`${q.scoreParts.liquidity}`} color={SERIES[0]} />
             <BarRow label="Working capital /15" value={q.scoreParts.efficiency} max={15} display={`${q.scoreParts.efficiency}`} color={SERIES[0]} />
           </div>
-          {final && overall !== null && (
-            <div className="mt-1 rounded-md bg-brand-soft px-3 py-2 text-center text-sm">
-              Final score <b>{overall}</b> · grade <b>{gradeOf(overall)}</b>
-            </div>
-          )}
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <Stat label="Net revenue" value={inrShort(q.revenue)} sub={delta(q.revenue, prev?.revenue)} />
@@ -154,6 +180,19 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
                   </td>
                 </tr>
               ))}
+              {year && (
+                <tr className="font-semibold">
+                  <td className={td}>Year</td>
+                  <td className={tdR}>{inrShort(year.revenue)}</td>
+                  <td className={tdR}>{inrShort(year.ebit)}</td>
+                  <td className={tdR}>{inrShort(year.pat)}</td>
+                  <td className={tdR}>{year.otif === null ? '—' : pct(year.otif, 0)}</td>
+                  <td className={tdR}>{inrShort(year.closingCash)}</td>
+                  <td className={tdR}>
+                    {year.score} · {year.grade}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </Table>
         </>
@@ -165,6 +204,7 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
 /** The managing director's memo after the board review */
 function MdMemo({ quarter, grade, final, overallGrade }: { quarter: number; grade: string; final: boolean; overallGrade: string }) {
   const memo = QUARTER_MEMOS[quarter];
+
   return (
     <article className="mt-5 rounded-lg border border-line bg-subtle p-4">
       <div className="mb-2 flex items-center gap-3">

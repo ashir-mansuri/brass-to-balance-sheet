@@ -17,13 +17,16 @@ export function ClosingModal({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useSim();
   const c = state.closing;
   const [peek, setPeek] = useState<CloseTask | null>(null);
+
   if (!c) return null;
   const next = nextStep(state);
   const shown = peek ?? next ?? 'TB';
+
   const run = (step: CloseTask) => {
     dispatch({ type: 'CLOSE_STEP', step });
     setPeek(null);
   };
+
   return (
     <Modal
       open
@@ -48,6 +51,7 @@ export function ClosingModal({ onClose }: { onClose: () => void }) {
           {CLOSE_STEPS.map((st, i) => {
             const done = c.done.includes(st.id);
             const isNext = st.id === next;
+
             return (
               <li key={st.id}>
                 <button
@@ -99,6 +103,7 @@ function GrirStep() {
   const split = grirSplit(state);
   const clear = rows.filter((r) => r.clearable).reduce((a, r) => a + r.balance, 0);
   const disputed = state.pos.filter((p) => p.invoice?.status === 'blocked' || p.invoice?.status === 'creditRequested').length;
+
   return (
     <div className="space-y-3">
       <div className="grid gap-2 sm:grid-cols-3">
@@ -147,6 +152,7 @@ function FxStep() {
   const { state } = useSim();
   const rows = fxRows(state);
   const total = rows.reduce((a, r) => a + r.diff, 0);
+
   return (
     <div className="space-y-3">
       <div className="grid gap-2 sm:grid-cols-3">
@@ -190,6 +196,7 @@ function FxStep() {
 function TaxStep() {
   const { state } = useSim();
   const t = taxPreview(state);
+
   const rows: [string, number, boolean?][] = [
     ['Profit before tax, year to date', t.pbt],
     ['Add: MSME dues unpaid past the agreed date (s.43B(h))', t.disallow],
@@ -198,6 +205,7 @@ function TaxStep() {
     ['Less: provided in earlier quarters', -t.provided],
     ['Provision to post now', t.delta, true],
   ];
+
   return (
     <div className="space-y-2">
       <Table>
@@ -221,6 +229,7 @@ function TbStep() {
   const { state } = useSim();
   const tb = trialBalance(state);
   const ok = Math.abs(tb.diff) <= 1 && Math.abs(tb.bsDiff) <= 1;
+
   return (
     <div className="space-y-3">
       <div className="grid gap-2 sm:grid-cols-3">

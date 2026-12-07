@@ -10,7 +10,7 @@ import { num } from '../lib/format';
 import { fxOf, quarterOf } from './calc';
 import { buildQuarterSummary } from './debrief';
 import { emptyCashFlow, emptyStats } from './initialState';
-import { ACCOUNTS, JE, post, r2 } from './ledger';
+import { ACCOUNT_IDS, ACCOUNTS, JE, post, r2 } from './ledger';
 import { addNews } from './ops';
 import { buildBalanceSheet, forwardMTM, msmeDisallowance, plYTD } from './selectors';
 import type { AccountId, CloseTask, FxCurrency, PurchaseOrder, SimState } from './types';
@@ -47,6 +47,7 @@ export function grirRows(s: SimState): GrirRow[] {
     .map((p) => {
       const inv = p.invoice;
       const final = !!inv && (inv.status === 'posted' || inv.status === 'credited');
+
       const note = !inv || inv.status === 'expected'
         ? 'Invoice not yet received – accrual stays open'
         : inv.status === 'blocked' || inv.status === 'creditRequested'
@@ -54,7 +55,8 @@ export function grirRows(s: SimState): GrirRow[] {
           : p.grir < 0
             ? 'Invoiced quantity above goods received, accepted – write off'
             : 'Residual after final invoice – write off';
-      return { po: p, vendor: VENDORS[p.vendorId].name, balance: p.grir, kind: p.grir > 0 ? 'GRNI' : 'IRNR', clearable: final, note } as GrirRow;
+
+      return { po: p, vendor: VENDORS[p.vendorId].name, balance: p.grir, kind: p.grir > 0 ? 'GRNI' : 'IRNR', clearable: final, note } satisfies GrirRow;
     })
     .sort((a, b) => Number(b.clearable) - Number(a.clearable) || Math.abs(b.balance) - Math.abs(a.balance));
 }
@@ -62,10 +64,12 @@ export function grirRows(s: SimState): GrirRow[] {
 export function grirSplit(s: SimState) {
   let grni = 0;
   let irnr = 0;
+
   for (const p of s.pos) {
     if (p.grir > 0) grni += p.grir;
     else if (p.grir < 0) irnr -= p.grir;
   }
+
   return { grni: r2(grni), irnr: r2(irnr) };
 }
 
@@ -73,6 +77,7 @@ function runGrir(s: SimState): number {
   const rows = grirRows(s).filter((r) => r.clearable);
   const je = new JE(`Q${s.closing!.quarter} close · MR11 GR/IR account maintenance (${rows.length} PO${rows.length === 1 ? '' : 's'})`, `MR11-Q${s.closing!.quarter}`);
   let total = 0;
+
   for (const r of rows) {
     if (r.balance > 0) je.dr('GRIR', r.balance).cr('PRICE_DIFF', r.balance);
     else je.dr('PRICE_DIFF', -r.balance).cr('GRIR', -r.balance);
@@ -80,7 +85,9 @@ function runGrir(s: SimState): number {
     r.po.grir = 0;
     total += Math.abs(r.balance);
   }
+
   s.stats.grirCleared += total;
+
   return post(s, je);
 }
 
@@ -97,23 +104,28 @@ export interface FxRow {
 
 export function fxRows(s: SimState): FxRow[] {
   const rows: FxRow[] = [];
+
   for (const it of [...s.arItems, ...s.apItems]) {
     if (it.status !== 'open' || it.currency === 'INR') continue;
     const now = r2(it.fcOpen * fxOf(s, it.currency));
     const diff = r2(now - it.bookedINR);
     rows.push({ label: `${it.kind} ${it.ref} · ${it.partner}`, account: it.kind, currency: it.currency, fc: it.fcOpen, booked: it.bookedINR, now, diff: it.kind === 'AR' ? diff : -diff });
   }
-  for (const c of ['USD', 'EUR'] as FxCurrency[]) {
+
+  for (const c of (['USD', 'EUR'] satisfies FxCurrency[])) {
     const e = s.eefc[c];
+
     if (e.fc <= 0) continue;
     const now = r2(e.fc * s.fx[c]);
     rows.push({ label: `EEFC account (${c})`, account: 'EEFC', currency: c, fc: e.fc, booked: e.bookedINR, now, diff: r2(now - e.bookedINR) });
   }
+
   for (const f of s.forwards) {
     if (f.status !== 'open') continue;
     const mtm = forwardMTM(s, f);
     rows.push({ label: `Forward ${f.id} (${f.direction} ${f.currency})`, account: 'DERIV', currency: f.currency, fc: f.amountFC, booked: f.carriedMTM, now: mtm, diff: r2(mtm - f.carriedMTM) });
   }
+
   return rows;
 }
 
@@ -121,11 +133,14 @@ function runFx(s: SimState): number {
   const q = s.closing!.quarter;
   const je = new JE(`Q${q} close · FAGL_FCV revaluation of EUR/USD items, EEFC balances & forward MTM`, `FCV-Q${q}`);
   let unreal = 0;
+
   for (const it of [...s.arItems, ...s.apItems]) {
     if (it.status !== 'open' || it.currency === 'INR') continue;
     const now = r2(it.fcOpen * fxOf(s, it.currency));
     const diff = r2(now - it.bookedINR);
+
     if (!diff) continue;
+
     if (it.kind === 'AR') {
       je.dr('AR', diff).cr('FX_UNREAL', diff);
       unreal += diff;
@@ -133,32 +148,42 @@ function runFx(s: SimState): number {
       je.cr('AP', diff).dr('FX_UNREAL', diff);
       unreal -= diff;
     }
+
     it.bookedINR = now;
   }
-  for (const c of ['USD', 'EUR'] as FxCurrency[]) {
+
+  for (const c of (['USD', 'EUR'] satisfies FxCurrency[])) {
     const e = s.eefc[c];
+
     if (e.fc <= 0) continue;
     const now = r2(e.fc * s.fx[c]);
     const diff = r2(now - e.bookedINR);
+
     if (diff) {
       je.dr('EEFC', diff).cr('FX_UNREAL', diff);
       unreal += diff;
       e.bookedINR = now;
     }
   }
+
   let hedge = 0;
+
   for (const f of s.forwards) {
     if (f.status !== 'open') continue;
     const mtm = forwardMTM(s, f);
     const delta = r2(mtm - f.carriedMTM);
+
     if (delta) {
       je.dr('DERIV', delta).cr('FX_HEDGE', delta);
       hedge += delta;
     }
+
     f.carriedMTM = mtm;
   }
+
   s.stats.fxUnrealised += unreal;
   s.stats.fxHedge += hedge;
+
   return post(s, je);
 }
 
@@ -168,6 +193,7 @@ export function taxPreview(s: SimState) {
   const pbt = plYTD(s).pbt;
   const taxable = pbt + disallow;
   const target = r2(Math.max(0, taxable) * TAX_RATE);
+
   return { pbt, disallow, taxable, target, provided: s.taxProvidedYTD, delta: r2(target - s.taxProvidedYTD) };
 }
 
@@ -177,6 +203,7 @@ function runTax(s: SimState): number {
   const q = s.closing!.quarter;
   const id = t.delta ? post(s, new JE(`Q${q} close · income-tax provision (YTD taxable profit ${num(t.taxable)})`, `TAX-Q${q}`).dr('TAX_EXP', t.delta).cr('TAX_PAY', t.delta)) : 0;
   s.taxProvidedYTD = t.target;
+
   return id;
 }
 
@@ -184,14 +211,18 @@ function runTax(s: SimState): number {
 export function trialBalance(s: SimState) {
   let dr = 0;
   let cr = 0;
-  const rows = (Object.keys(ACCOUNTS) as AccountId[])
+
+  const rows = ACCOUNT_IDS
     .map((id) => ({ id, ...ACCOUNTS[id], balance: s.balances[id] ?? 0 }))
     .filter((r) => Math.abs(r.balance) >= 0.5);
+
   for (const r of rows) {
     if (r.balance > 0) dr += r.balance;
     else cr -= r.balance;
   }
+
   const bs = buildBalanceSheet(s);
+
   return { rows, dr: r2(dr), cr: r2(cr), diff: r2(dr - cr), bsDiff: bs.diff };
 }
 
@@ -206,7 +237,9 @@ function finalize(s: SimState) {
   s.otUsedQ = { KOCHI: 0, PUNE: 0 };
   s.closing = null;
   s.pendingDebrief = q;
+  s.toast = null; // an earlier closing-step confirmation must not sit on top of the debrief
   s.pauseToken++;
+
   if (s.day >= TOTAL_DAYS) {
     s.finished = true;
     addNews(s, `FY 2027-28 closed. Final score: ${Math.round(s.quarters.reduce((a, x) => a + x.score, 0) / s.quarters.length)} / 100 – download your session report`, 'system', 'positive');
@@ -217,25 +250,33 @@ function finalize(s: SimState) {
 export function runCloseStep(s: SimState, step: CloseTask): string | null {
   if (!s.closing) return 'No period-end close is in progress';
   const next = nextStep(s);
+
   if (step !== next) return next ? `Run the steps in order – next is ${CLOSE_STEPS.find((c) => c.id === next)!.title}` : 'All steps done';
+
   if (step === 'GRIR') s.closing.je.GRIR = runGrir(s);
   else if (step === 'FX') s.closing.je.FX = runFx(s);
   else if (step === 'TAX') s.closing.je.TAX = runTax(s);
   else {
     const tb = trialBalance(s);
+
     if (Math.abs(tb.diff) > 1 || Math.abs(tb.bsDiff) > 1) return `Trial balance does not balance (difference ${num(tb.diff)}) – contact your instructor`;
     s.closing.done.push('TB');
     finalize(s);
+
     return null;
   }
+
   s.closing.done.push(step);
+
   return null;
 }
 
 export function closeAll(s: SimState) {
   let guard = 0;
+
   while (s.closing && guard++ < 5) {
     const n = nextStep(s);
+
     if (!n || runCloseStep(s, n)) break;
   }
 }

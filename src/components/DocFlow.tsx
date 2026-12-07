@@ -12,10 +12,12 @@ import { Badge, cx, type Tone } from './ui';
 import { Sheet } from './Inspector';
 
 type Target = { kind: 'PO' | 'SO'; id: string } | null;
+
 const Ctx = createContext<(t: Target) => void>(() => {});
 
 export function DocFlowProvider({ children }: { children: ReactNode }) {
   const [t, setT] = useState<Target>(null);
+
   return (
     <Ctx.Provider value={setT}>
       {children}
@@ -27,6 +29,7 @@ export function DocFlowProvider({ children }: { children: ReactNode }) {
 /** A document number that opens its document flow */
 export function DocLink({ kind, id, className }: { kind: 'PO' | 'SO'; id: string; className?: string }) {
   const open = useContext(Ctx);
+
   return (
     <button onClick={() => open({ kind, id })} className={cx('tabular font-medium text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand', className)} title="Display document flow">
       {id}
@@ -47,18 +50,21 @@ interface Node {
 
 function poNodes(s: SimState, id: string): { head: string; nodes: Node[] } | null {
   const p = s.pos.find((x) => x.id === id);
+
   if (!p) return null;
   const v = VENDORS[p.vendorId];
   const m = MATERIALS[p.materialId];
   const cur = v.currency;
   const inv = p.invoice;
   const ap = inv?.apId ? s.apItems.find((i) => i.id === inv.apId) : undefined;
+
   const nodes: Node[] = [
     {
       tcode: 'ME21N', title: 'Purchase order', doc: p.id, day: p.day, status: { tone: 'good', text: 'Created' },
       lines: [`${num(p.qty)} × ${m.name} @ ${money(p.unitPrice, cur)} = ${money(p.qty * p.unitPrice, cur)}`, `${v.name} → ${HUBS[p.hub].name} · terms: ${v.termsLabel}`, `Promised arrival ${dateLabel(p.promisedEta)}`],
     },
   ];
+
   if (p.advanceFC > 0)
     nodes.push({ tcode: 'F-48', title: 'Down payment to vendor', day: p.day, je: p.advanceJe, status: { tone: 'good', text: 'Paid' }, lines: [`${money(p.advanceFC, cur)} = ${inr(p.advanceINR)} (Dr Advances to vendors)`] });
   nodes.push(
@@ -69,6 +75,7 @@ function poNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
         }
       : { tcode: 'MIGO 101', title: 'Goods receipt', pending: true, lines: [`Expected ${dateLabel(p.promisedEta)}`] },
   );
+
   if (inv) {
     const st: Record<string, { tone: Tone; text: string }> = {
       expected: { tone: 'neutral', text: `Expected ${dateLabel(inv.arrival)}` },
@@ -77,6 +84,7 @@ function poNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
       posted: { tone: 'good', text: 'Posted · free for payment' },
       credited: { tone: 'good', text: 'Credit memo received' },
     };
+
     nodes.push({
       tcode: 'MIRO', title: `Vendor invoice ${inv.doc}`, doc: inv.miroDoc, day: inv.postedDay, je: inv.je, pending: inv.status === 'expected', status: st[inv.status],
       lines: [
@@ -87,8 +95,10 @@ function poNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
         ...(inv.creditRejected ? ['Vendor refused a credit memo'] : []),
       ],
     });
+
     if (inv.status === 'credited') nodes.push({ tcode: 'MIRO', title: 'Subsequent credit (credit memo)', day: inv.creditDue, status: { tone: 'good', text: 'Posted' }, lines: [`${inr(inv.creditINR ?? 0)} credited, payment block removed`] });
   }
+
   if (ap)
     nodes.push(
       ap.status === 'cleared'
@@ -96,19 +106,23 @@ function poNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
         : { tcode: 'F110', title: 'Outgoing payment', pending: true, status: ap.blocked ? { tone: 'bad', text: 'Payment block' } : undefined, lines: [`${money(ap.fcOpen, cur)} due ${dateLabel(ap.dueDay)}${ap.discountUntil && ap.discountUntil >= s.day ? ` · discount until ${dateLabel(ap.discountUntil)}` : ''}`] },
     );
   else if (inv && inv.status !== 'expected' && p.advanceFC > 0) nodes.push({ tcode: 'F110', title: 'Outgoing payment', status: { tone: 'good', text: 'Settled by down payment' } });
+
   if (p.grDoc)
     nodes.push({
       tcode: 'MR11', title: 'GR/IR clearing account', status: Math.abs(p.grir) < 0.01 ? { tone: 'good', text: 'Balanced' } : { tone: 'warn', text: `${p.grir > 0 ? 'Credit' : 'Debit'} ${inr(Math.abs(p.grir))}` },
       lines: [p.grir > 0.01 ? 'Goods received, not yet invoiced – an accrued liability' : p.grir < -0.01 ? 'Invoiced quantity above goods received' : p.grirCleared ? `Residue of ${inr(Math.abs(p.grirCleared))} written off at period end` : 'GR value = invoice value at PO price'],
     });
+
   return { head: `Purchase order ${p.id} · ${v.name} · ${m.name}`, nodes };
 }
 
 function soNodes(s: SimState, id: string): { head: string; nodes: Node[] } | null {
   const o = s.salesOrders.find((x) => x.id === id);
+
   if (!o) return null;
   const r = REGIONS[o.region];
   const p = PRODUCTS[o.productId];
+
   const nodes: Node[] = [
     {
       tcode: 'VA01', title: 'Sales order', doc: o.id, day: o.day,
@@ -116,11 +130,13 @@ function soNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
       lines: [`${num(o.qty)} × ${p.short} @ ${money(o.priceFC, o.currency)} for ${r.customer}${o.shipTo ? ` (ship-to ${o.shipTo})` : ''}`, `Requested delivery ${dateLabel(o.dueDay)} · payment term ${o.termId}`, ...(o.creditReleased ? ['Released from credit block manually (VKM3)'] : [])],
     },
   ];
+
   for (const f of o.flow) {
     const ar = s.arItems.find((i) => i.id === f.arId);
     nodes.push({ tcode: 'VL01N', title: 'Outbound delivery', doc: f.delivery, day: f.day, status: { tone: 'good', text: 'Picked & packed' }, lines: [`${num(f.qty)} units`] });
     nodes.push({ tcode: 'VL02N', title: 'Post goods issue', doc: f.pgi, day: f.day, je: f.pgiJe, status: { tone: 'good', text: 'Posted' }, lines: ['Dr Cost of goods sold · Cr Finished goods (moving average price), outbound freight paid'] });
     nodes.push({ tcode: 'VF01', title: 'Billing document', doc: f.billing, day: f.day, je: f.je, status: { tone: 'good', text: 'Posted to FI' }, lines: [`Dr Trade receivables · Cr Revenue${o.currency === 'INR' ? ' + GST output tax' : ' (zero-rated export under LUT)'}`] });
+
     if (ar)
       nodes.push(
         ar.status === 'cleared'
@@ -128,7 +144,9 @@ function soNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
           : { tcode: 'F-28', title: 'Incoming payment', pending: true, status: ar.dueDay < s.day ? { tone: 'bad', text: 'Overdue' } : undefined, lines: [`${money(ar.fcOpen, ar.currency)} due ${dateLabel(ar.dueDay)}`] },
       );
   }
+
   if (!o.flow.length && o.status === 'open') nodes.push({ tcode: 'VL01N', title: 'Outbound delivery', pending: true, lines: [o.creditBlock ? 'Blocked – no delivery until credit release' : 'Waiting for stock / ship window'] });
+
   return { head: `Sales order ${o.id} · ${r.customer} · ${p.short}`, nodes };
 }
 
@@ -158,8 +176,9 @@ function DocFlowModal({ target, onClose }: { target: NonNullable<Target>; onClos
     dispatch({ type: 'VISIT', key: `docflow:${target.kind}` });
   }, [target.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const data = target.kind === 'PO' ? poNodes(state, target.id) : soNodes(state, target.id);
+
   return (
-    <Sheet wide title="Document flow" subtitle={data ? data.head : undefined} icon="book" color="#0b4f5c" onClose={onClose}>
+    <Sheet wide title="Document flow" subtitle={data ? data.head : undefined} icon="book" module="log" onClose={onClose}>
       {!data ? (
         <p className="text-sm text-muted">This document has been archived (only recent documents are kept in the cockpit).</p>
       ) : (
@@ -172,6 +191,7 @@ function DocFlowModal({ target, onClose }: { target: NonNullable<Target>; onClos
           <ol className="relative space-y-2 border-l-2 border-line pl-5">
             {data.nodes.map((n, i) => {
               const je = n.je ? state.journal.find((j) => j.id === n.je) : undefined;
+
               return (
                 <li key={i} className="relative">
                   <span className={cx('absolute -left-[27px] top-2.5 h-3 w-3 rounded-full border-2 border-surface', n.pending ? 'bg-line' : n.status?.tone === 'bad' ? 'bg-bad' : n.status?.tone === 'warn' ? 'bg-warn' : 'bg-good')} />

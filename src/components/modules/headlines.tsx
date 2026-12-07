@@ -28,6 +28,7 @@ export function FinanceHeadlines({ onTab }: { onTab: (t: 'pl' | 'aging') => void
   const arOverdue = s.arItems.filter((i) => i.status === 'open' && i.dueDay < s.day).length;
   const apOverdue = s.apItems.filter((i) => i.status === 'open' && i.dueDay < s.day).length;
   const holds = Object.keys(s.vendorHold).length;
+
   return (
     <Row>
       <Bento compact module="fico" icon="chart" title="Net revenue this quarter" hero={money(pl.netRevenue)} pill={<Pill>After penalties and claims</Pill>} onClick={() => onTab('pl')} />
@@ -63,6 +64,7 @@ export function MaterialsHeadlines({ onTab }: { onTab: (t: 'stock' | 'orders' | 
   const open = s.pos.filter((p) => p.status === 'open');
   const late = open.filter((p) => p.promisedEta < s.day).length;
   const blocked = s.pos.filter((p) => p.invoice?.status === 'blocked').length;
+
   return (
     <Row>
       <Bento compact module="mm" icon="box" title="Raw-material stock" hero={money(s.balances.RM)} pill={low ? <Pill tone="warn">{plural(low, 'part')} under 7 days</Pill> : <Pill tone="good">All parts above 7 days</Pill>} onClick={() => onTab('stock')} />
@@ -93,6 +95,7 @@ export function ProductionHeadlines({ onTab }: { onTab: (t: 'mrp' | 'prod') => v
   const otUsed = caps.reduce((a, c) => a + c.otUsed, 0);
   const otCap = caps.reduce((a, c) => a + c.otCap, 0);
   const otOn = HUB_IDS.filter((h) => s.settings.overtime[h]).length;
+
   return (
     <Row>
       <Bento
@@ -128,6 +131,7 @@ export function SalesHeadlines({ onTab }: { onTab: (t: 'orders' | 'credit' | 'pr
   const blocked = creditView(s).reduce((a, c) => a + c.blockedCount, 0);
   const weakest = [...REGION_IDS].sort((a, b) => s.reputation[a] - s.reputation[b])[0];
   const rep = s.reputation[weakest];
+
   return (
     <Row>
       <Bento compact module="sd" icon="globe" title="Open sales orders" hero={count(open.length)} pill={open.length === 0 ? <Pill>No orders yet</Pill> : late ? <Pill tone="bad">{late} late</Pill> : <Pill tone="good">All on time</Pill>} onClick={() => onTab('orders')} />
@@ -164,6 +168,7 @@ export function TreasuryHeadlines() {
   const next = [...open].sort((a, b) => a.maturity - b.maturity)[0];
   const hist = s.history.slice(-60);
   const go = (target: string) => requestNav({ module: 'fx', target });
+
   return (
     <Row>
       <Bento compact module="fx" icon="chart" title="EUR / INR" hero={s.fx.EUR.toFixed(2)} visual={hist.length > 1 ? <Spark values={hist.map((h) => h.eur)} color="#2f6fb0" /> : <Pill>Spot rate today</Pill>} onClick={() => go('fi-exposure')} />

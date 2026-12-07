@@ -105,7 +105,7 @@ export const BOARD_TARGETS: { title: string; weight: number; text: string }[] = 
 ];
 
 export const FIRST_WEEK: { module: ModuleId; text: string }[] = [
-  { module: 'overview', text: 'Read the situation inbox on Home – it lists what needs attention today.' },
+  { module: 'overview', text: 'Read the To-Dos on My Home – they list what needs attention today.' },
   { module: 'mm', text: 'In Materials, check how many days of stock you have. Domestic parts arrive in 4–6 days, imports in 3–5 weeks.' },
   { module: 'pp', text: 'In Production, release the first production orders – there are only about two weeks of parts and a few days of finished goods.' },
   { module: 'sd', text: 'In Sales, look at prices, payment terms and credit limits for India, Germany and the Gulf before the first orders arrive.' },
@@ -117,6 +117,7 @@ export interface QuarterMemo {
   title: string;
   ahead: string[];
 }
+
 /** The MD's memo after each quarter's board review, looking ahead to the next quarter */
 export const QUARTER_MEMOS: Record<number, QuarterMemo> = {
   1: {
@@ -150,8 +151,11 @@ export const QUARTER_MEMOS: Record<number, QuarterMemo> = {
 
 export const MEMO_OPENING = (grade: string, quarter: number): string => {
   if (grade === 'A') return `An excellent quarter. The board noticed – and so did the bank. Q${quarter} shows what this company can do when it plans ahead. Keep the discipline.`;
+
   if (grade === 'B') return `A solid quarter. We are on the right road, but the debrief shows where money and service leaked. Fix those before they become habits.`;
+
   if (grade === 'C') return `A mixed quarter. Some decisions worked, others cost us. The board is patient, but not for ever – read the debrief carefully and change what did not work.`;
+
   return `A hard quarter. I will be honest: the board is worried, and so is the bank. Every problem in the debrief has a cause you can control. Start with cash and on-time delivery.`;
 };
 

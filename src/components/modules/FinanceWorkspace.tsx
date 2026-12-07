@@ -13,24 +13,26 @@ import { BarRow, LineChart, SERIES } from '../charts';
 import { ModuleHint } from '../layout/TutorialPanel';
 import { Badge, Button, Card, cx, Empty, Field, Input, SectionTitle, Select, Stat, Table, Tabs, TCode, td, tdR, th, thR } from '../ui';
 import { FinanceHeadlines, MARGIN_FROM } from './headlines';
+import { keysOf, oneOf } from '../../lib/ids';
 
-type Tab = 'pl' | 'bs' | 'cash' | 'aging' | 'gst' | 'gl';
+const TABS = ['pl', 'bs', 'cash', 'aging', 'gst', 'gl'] as const;
+
+type Tab = (typeof TABS)[number];
 
 export function FinanceWorkspace() {
   const { state, dispatch } = useSim();
-  const [tab, setTab] = useState<Tab>(() => {
-    const t = takeTab<Tab | 'fx'>('fico', 'pl');
-    return t === 'fx' ? 'pl' : t;
-  });
-  useTabRequest('fico', (t) => setTab(t as Tab));
+  const [tab, setTab] = useState<Tab>(() => takeTab('fico', TABS, 'pl'));
+  useTabRequest('fico', TABS, setTab);
   useEffect(() => {
     dispatch({ type: 'VISIT', key: `fico:${tab}` });
   }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const holds = Object.keys(state.vendorHold).length;
+
   const setT = (t: Tab) => {
     setTab(t);
     dispatch({ type: 'VISIT', key: `fico:${t}` });
   };
+
   return (
     <div>
       <ModuleHint module="fico" />
@@ -64,6 +66,7 @@ function PLView() {
   const y = plYTD(state);
   const prev = state.quarters[state.quarters.length - 1];
   const cq = quarterOf(state.day || 1);
+
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Card guide="fi-pl" title={<span>Statement of profit and loss <TCode>F.01</TCode></span>} subtitle="Ind AS-style layout · all amounts in ₹ · posted live from the general ledger" bodyClass="p-0">
@@ -80,6 +83,7 @@ function PLView() {
           <tbody>
             {q.lines.map((l, i) => {
               const pv = prev?.pl.find((x) => x.key === l.key)?.value;
+
               return (
                 <tr key={l.key} className={cx(l.strong && 'bg-sunken')}>
                   <td className={cx(td, l.strong && 'font-semibold', l.level === 2 && 'pl-7 text-muted', l.level === 1 && 'pl-5')}>{l.label}</td>
@@ -125,6 +129,7 @@ function PLView() {
 function BSView() {
   const { state } = useSim();
   const bs = buildBalanceSheet(state);
+
   const Block = ({ title, lines, total }: { title: string; lines: BSLine[]; total: number }) => (
     <>
       <tr className="bg-sunken">
@@ -146,6 +151,7 @@ function BSView() {
       </tr>
     </>
   );
+
   return (
     <div>
       <div className={cx('mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm', Math.abs(bs.diff) < 1 ? 'border-good/30 bg-good-soft text-good' : 'border-bad/30 bg-bad-soft text-bad')}>
@@ -193,12 +199,14 @@ export const CF_LABEL: Record<CashCategory, string> = {
   fx: 'FX forward settlements',
   incentives: 'Export incentives (drawback, scrip sales)',
 };
+
 function CashView() {
   const { state } = useSim();
-  const cats = Object.keys(CF_LABEL) as CashCategory[];
+  const cats = keysOf(CF_LABEL);
   const net = cats.reduce((a, c) => a + state.cashFlow[c], 0);
   const cq = quarterOf(state.day || 1);
   const hist = state.history;
+
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <Card guide="fi-cashflow" title="Cash flow summary (direct method)" subtitle="Every bank posting is tagged with a cash-flow category" bodyClass="p-0">
@@ -279,6 +287,7 @@ function PaymentRunCard() {
   const discountable = state.apItems.filter((i) => i.status === 'open' && i.discountPct && (i.discountUntil ?? -1) >= state.day);
   const blocked = state.apItems.filter((i) => i.status === 'open' && i.blocked);
   const potential = discountable.reduce((a, i) => a + (i.fcOpen / 1.18) * (i.discountPct ?? 0), 0);
+
   return (
     <Card guide="fi-f110" title={<span>Automatic payment run <TCode>F110</TCode></span>} subtitle="Runs every bank day. Invoices with a payment block (MIRO) are never paid." className="xl:col-span-2">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -315,6 +324,7 @@ function AgingTable({ items, kind }: { items: OpenItem[]; kind: 'AR' | 'AP' }) {
   const { state } = useSim();
   const a = aging(state, items);
   const max = Math.max(...a.buckets.map((b) => b.amount), 1);
+
   return (
     <Card
       guide={kind === 'AP' ? 'fi-ap' : 'fi-ar'}
@@ -366,8 +376,10 @@ function AgingTable({ items, kind }: { items: OpenItem[]; kind: 'AR' | 'AP' }) {
     </Card>
   );
 }
+
 function AgingView() {
   const { state } = useSim();
+
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       <AgingTable items={state.arItems} kind="AR" />
@@ -391,10 +403,11 @@ export function FxView() {
   const amt = amount === '' ? suggested : Number(amount);
   const rate = forwardRate(state, cur, Math.min(TOTAL_DAYS, state.day + tenor) - state.day);
   const hist = state.history.slice(-90);
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
-        {(['EUR', 'USD'] as FxCurrency[]).map((c, i) => (
+        {((['EUR', 'USD'] satisfies FxCurrency[])).map((c, i) => (
           <Card key={c} title={`${c}/INR spot ${state.fx[c].toFixed(4)}`} subtitle={`Forward premium ≈ ${(FWD_PREMIUM[c] * 100).toFixed(1)} % p.a. (interest-rate differential)`}>
             <LineChart series={[{ name: `${c}/INR`, color: SERIES[i], values: hist.map((h) => (c === 'EUR' ? h.eur : h.usd)) }]} x={hist.map((h) => h.day)} format={(n) => n.toFixed(2)} height={170} />
             <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
@@ -461,13 +474,13 @@ export function FxView() {
         <Card guide="fi-forward" title={<span>Book an FX forward <TCode>FTR_CREATE</TCode></span>} subtitle={`Bank fee ${inr(FWD_BANK_FEE)} per contract · must be backed by a real exposure (FEMA) · settled against spot at maturity`}>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Currency">
-              <Select value={cur} onChange={(e) => { setCur(e.target.value as FxCurrency); setAmount(''); }}>
+              <Select value={cur} onChange={(e) => { setCur(oneOf(['EUR', 'USD'], e.target.value, cur)); setAmount(''); }}>
                 <option value="EUR">EUR (Germany exports, Rotterdam imports)</option>
                 <option value="USD">USD (Gulf exports, China imports)</option>
               </Select>
             </Field>
             <Field label="Direction">
-              <Select value={dir} onChange={(e) => { setDir(e.target.value as 'sell' | 'buy'); setAmount(''); }}>
+              <Select value={dir} onChange={(e) => { setDir(oneOf(['sell', 'buy'], e.target.value, dir)); setAmount(''); }}>
                 <option value="sell">Sell FC forward – hedge receivables</option>
                 <option value="buy">Buy FC forward – hedge payables</option>
               </Select>
@@ -514,6 +527,7 @@ export function FxView() {
             <tbody>
               {[...state.forwards].reverse().map((f) => {
                 const v = f.status === 'open' ? forwardMTM(state, f) : (f.result ?? 0);
+
                 return (
                   <tr key={f.id}>
                     <td className={cx(td, 'tabular font-medium')}>{f.id}</td>
@@ -543,20 +557,25 @@ function GstView() {
   const claimed = state.gst.refundClaimedQuarter === q;
   const dm = dayOfMonth(Math.max(1, state.day));
   const p = state.gst.pending;
+
   const refundable = REGS.map((reg) => {
     const t = st.turnoverByReg[reg];
     const tot = t.export + t.domestic;
+
     return tot > 0 ? sumHeads(state.gst.reg[reg].itc) * (t.export / tot) : 0;
   });
+
   const inc = state.incentives;
   const pendDbk = inc.drawbackPending.reduce((a, x) => a + x.amount, 0);
   const pendRod = inc.rodtepPending.reduce((a, x) => a + x.amount, 0);
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         {REGS.map((reg) => {
           const L = state.gst.reg[reg];
           const sim = settle(L.out, L.itc);
+
           return (
             <Card key={reg} title={`GSTIN ${REGISTRATIONS[reg].gstin}`} subtitle={`${REGISTRATIONS[reg].name} – electronic liability & credit ledgers`} bodyClass="p-0">
               <Table className="rounded-none border-0">
@@ -604,6 +623,7 @@ function GstView() {
               <div className="flex justify-between"><span className="text-muted">Return period</span><b>{p.label}</b></div>
               {REGS.map((reg) => {
                 const r = settle(p.reg[reg].out, p.reg[reg].itc);
+
                 return (
                   <div key={reg} className="flex justify-between"><span className="text-muted">{reg === 'KL' ? 'Kerala' : 'Maharashtra'}: cash due</span><span className="tabular">{inr(sumHeads(r.cash))}</span></div>
                 );
@@ -661,6 +681,7 @@ function CreditLineCard() {
   const debtors = state.arItems.filter((i) => i.status === 'open' && state.day - i.day <= 90).reduce((a, i) => a + i.bookedINR, 0);
   const limit = creditLimit(state);
   const used = Math.max(0, -b.CASH);
+
   return (
     <Card guide="fi-credit" title="Cash-credit facility" subtitle={`Repo-linked: repo ${(state.market.repoRate * 100).toFixed(2)} % + 5 % spread = ${(state.market.odRate * 100).toFixed(2)} % p.a. · +2 % penal on excess drawings`} className="xl:col-span-2">
       <div className="grid gap-3 sm:grid-cols-4">
@@ -679,11 +700,13 @@ function CreditLineCard() {
 // ── EEFC accounts ────────────────────────────────────────────
 function EefcCard() {
   const { state, dispatch } = useSim();
+
   return (
     <Card title="EEFC accounts (Exchange Earners' Foreign Currency)" subtitle={`Keep export receipts in USD / EUR to pay imports without converting twice · bank card-rate margin ≈ ${(FX_MARGIN * 100).toFixed(2)} % per conversion`}>
       <div className="grid gap-4 md:grid-cols-2">
-        {(['USD', 'EUR'] as FxCurrency[]).map((c) => {
+        {((['USD', 'EUR'] satisfies FxCurrency[])).map((c) => {
           const e = state.eefc[c];
+
           return (
             <div key={c} className="rounded-md border border-line p-3">
               <div className="flex items-baseline justify-between">
@@ -723,6 +746,7 @@ function GlView() {
   const dr = ACCOUNT_IDS.reduce((a, k) => a + Math.max(0, b[k]), 0);
   const cr = ACCOUNT_IDS.reduce((a, k) => a + Math.max(0, -b[k]), 0);
   const entries = [...state.journal].reverse().slice(0, 80);
+
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <Card title={<span>Trial balance <TCode>F.08</TCode></span>} subtitle={`Σ debits ${inr(dr)} = Σ credits ${inr(cr)}`} bodyClass="p-0">

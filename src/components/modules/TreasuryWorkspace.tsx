@@ -10,6 +10,7 @@ export function TreasuryWorkspace() {
   useEffect(() => {
     dispatch({ type: 'VISIT', key: 'fico:fx' });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <div>
       <ModuleHint module="fx" />

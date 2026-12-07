@@ -4,10 +4,10 @@ import { Home } from './components/Home';
 import { ClosingModal } from './components/ClosingModal';
 import { DebriefModal } from './components/DebriefModal';
 import { DocFlowProvider } from './components/DocFlow';
-import { ControlPill } from './components/layout/ControlPill';
-import { MobileNav, MODULES, Sidebar } from './components/layout/ModuleNav';
+import { FooterBar } from './components/layout/FooterBar';
+import { MODULES, PageHeader, SpaceNav } from './components/layout/ModuleNav';
 import { NewsModal } from './components/layout/NewsTicker';
-import { Notifications } from './components/layout/Notifications';
+import { actOn, Notifications } from './components/layout/Notifications';
 import { ShellBar } from './components/layout/ShellBar';
 import { GuidePanel, HintsModal } from './components/layout/GuidePanel';
 import { MessagesModal } from './components/Messages';
@@ -21,12 +21,44 @@ import { TreasuryWorkspace } from './components/modules/TreasuryWorkspace';
 import { Modal } from './components/ui';
 import type { ModuleId } from './engine/types';
 import { SimProvider, useSim, useSimulationController } from './hooks/useSimulation';
+import { yearTotals } from './engine/report';
+import { inrShort, pct } from './lib/format';
+import { requestNav } from './hooks/guideNav';
 
 const IDS = MODULES.map((m) => m.id);
+
+/** Shown on every page once the year is closed: the final result and where to find the report */
+function YearClosedBanner({ onResults, onDebrief }: { onResults: () => void; onDebrief: () => void }) {
+  const { state } = useSim();
+  const y = yearTotals(state);
+
+  if (!y) return null;
+
+  return (
+    <section className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border border-good/40 bg-good-soft px-4 py-3" aria-label="Year closed">
+      <div className="min-w-0 flex-1">
+        <div className="text-[14px] font-bold text-good">FY 2027-28 closed · final score {y.score} / 100 · grade {y.grade}</div>
+        <div className="mt-0.5 text-[13px] text-ink-2">
+          Revenue {inrShort(y.revenue)} · operating profit {inrShort(y.ebit)} ({pct(y.margin)}) · cash {inrShort(y.openingCash)} → {inrShort(y.closingCash)}. The play controls are locked; the cards below show the whole year where a quarter would have restarted at zero.
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={onDebrief} className="h-9 rounded-lg border border-line-strong bg-surface px-3.5 text-[14px] font-bold text-brand-ink transition hover:bg-subtle">
+          Final results
+        </button>
+        <button onClick={onResults} className="h-9 rounded-lg bg-brand px-3.5 text-[14px] font-bold text-white transition hover:bg-brand-dark">
+          Download your report
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function hashModule(): ModuleId | null {
   try {
-    const h = window.location.hash.replace('#', '') as ModuleId;
-    return IDS.includes(h) ? h : null;
+    const h = window.location.hash.replace('#', '');
+
+    return IDS.find((m) => m === h) ?? null;
   } catch {
     return null;
   }
@@ -36,7 +68,7 @@ function Shell() {
   const ctrl = useSim();
   const { state, dispatch } = ctrl;
   const [module, setModule] = useState<ModuleId>(() => hashModule() ?? 'overview');
-  // the game always opens on the home page (Continue returns to the saved year); it can be reopened from the logo
+  // the game always opens on the start screen (Continue returns to the saved year); it can be reopened from the profile menu
   const [showHome, setShowHome] = useState(true);
   const [showStudent, setShowStudent] = useState(false);
   const [viewDebrief, setViewDebrief] = useState<number | null>(null);
@@ -50,19 +82,25 @@ function Shell() {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (showHome) return;
-      const el = e.target as HTMLElement | null;
+      const el = e.target instanceof HTMLElement ? e.target : null;
+
       if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+
       if (document.querySelector('[role="dialog"]') || e.metaKey || e.ctrlKey || e.altKey) return;
       const blocked = state.finished || state.pendingDebrief !== null || !!state.closing;
+
       if (e.code === 'Space' && !(el && el.tagName === 'BUTTON')) {
         e.preventDefault();
+
         if (!blocked) ctrl.setRunning(!ctrl.running);
       } else if (e.key === 'ArrowRight' && !ctrl.running && !blocked) {
         e.preventDefault();
         dispatch(e.shiftKey ? { type: 'TICK', days: 7 } : { type: 'TICK' });
       }
     };
+
     window.addEventListener('keydown', h);
+
     return () => window.removeEventListener('keydown', h);
   });
   // a new message that needs a reply opens the Messages window (the clock has already paused)
@@ -71,6 +109,7 @@ function Shell() {
   useEffect(() => {
     if (latestOpen && latestOpen !== seenMsg) {
       setSeenMsg(latestOpen);
+
       if (latestOpen > (seenMsg ?? '')) setShowMessages(true);
     }
   }, [latestOpen]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -80,41 +119,51 @@ function Shell() {
 
   const go = (m: ModuleId) => {
     setModule(m);
+
     try {
       window.history.replaceState(null, '', `#${m}`);
     } catch {
       /* sandboxed */
     }
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
   useEffect(() => {
     dispatch({ type: 'VISIT', key: module });
   }, [module, dispatch]);
   useEffect(() => {
     const h = () => {
       const m = hashModule();
+
       if (m) {
         setModule(m);
         setShowHome(false);
       }
+
       if (window.location.hash === '#home') setShowHome(true);
     };
+
     window.addEventListener('hashchange', h);
+
     return () => window.removeEventListener('hashchange', h);
   }, []);
 
   const openHome = () => {
     ctrl.setRunning(false);
     setShowHome(true);
+
     try {
       window.history.replaceState(null, '', '#home');
     } catch {
       /* sandboxed */
     }
+
     window.scrollTo({ top: 0 });
   };
 
   const debriefQ = state.pendingDebrief ?? viewDebrief;
+
   const closeDebrief = () => {
     if (state.pendingDebrief !== null) dispatch({ type: 'DISMISS_DEBRIEF' });
     setViewDebrief(null);
@@ -137,25 +186,29 @@ function Shell() {
     );
 
   return (
-    <div className="min-h-[calc(100dvh/var(--zoom,1))] lg:flex">
-      <Sidebar value={module} onChange={go} onStudent={() => setShowStudent(true)} onHome={openHome} />
-      <div className="min-w-0 flex-1">
-        <ShellBar
-          module={module}
-          label={MODULES.find((m) => m.id === module)?.label ?? ''}
-          icon={MODULES.find((m) => m.id === module)?.icon ?? 'home'}
-          onReset={openHome}
-          onHome={openHome}
-          onReport={() => (module === 'log' ? setShowStudent(true) : go('log'))}
-          onBriefing={() => setShowBriefing(true)}
-          onHints={() => setShowHints(true)}
-          onMessages={() => setShowMessages(true)}
-          onNews={() => setShowNews(true)}
-        />
-        <MobileNav value={module} onChange={go} />
-        <main className="mx-auto max-w-[1440px] px-3 pb-32 pt-4 sm:px-6 sm:pt-5">
+    <div className="min-h-[calc(100dvh/var(--zoom,1))]">
+      <ShellBar
+        onMyHome={() => go('overview')}
+        onStartScreen={openHome}
+        onReset={openHome}
+        onReport={() => (module === 'log' ? setShowStudent(true) : go('log'))}
+        onStudent={() => setShowStudent(true)}
+        onBriefing={() => setShowBriefing(true)}
+        onHints={() => setShowHints(true)}
+        onMessages={() => setShowMessages(true)}
+        onNews={() => setShowNews(true)}
+        onOpenApp={(a) => {
+          go(a.module);
+          requestNav({ module: a.module, tab: a.tab, target: a.target });
+        }}
+        onActNote={(n) => actOn(n, go)}
+      />
+      <SpaceNav value={module} onChange={go} />
+      <PageHeader module={module} onMyHome={() => go('overview')} />
+      <div>
+        <main className="mx-auto max-w-[1440px] px-2 pb-28 pt-3 sm:px-4 sm:pt-4">
           <GuidePanel onGo={go} />
-          {state.finished && <p className="mb-3 rounded-2xl bg-good-soft px-4 py-2.5 text-sm font-medium text-good">Fiscal year closed – download your report from the Decision Log.</p>}
+          {state.finished && <YearClosedBanner onResults={() => go('log')} onDebrief={() => setViewDebrief(state.quarters.length)} />}
           {module === 'overview' && <Overview onGo={go} />}
           {module === 'fico' && <FinanceWorkspace />}
           {module === 'mm' && <MaterialsWorkspace />}
@@ -168,7 +221,7 @@ function Shell() {
           </footer>
         </main>
       </div>
-      <ControlPill onOpenDebrief={() => setViewDebrief(state.pendingDebrief)} onOpenClosing={() => setShowClosing(true)} />
+      <FooterBar onOpenDebrief={() => setViewDebrief(state.pendingDebrief)} onOpenClosing={() => setShowClosing(true)} />
       <Notifications onGo={go} />
       {showNews && <NewsModal onClose={() => setShowNews(false)} />}
       {showHints && <HintsModal onClose={() => setShowHints(false)} onGo={go} />}
@@ -188,6 +241,7 @@ function Shell() {
 
 export default function App() {
   const ctrl = useSimulationController();
+
   return (
     <SimProvider value={ctrl}>
       <DocFlowProvider>

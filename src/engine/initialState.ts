@@ -25,7 +25,8 @@ import { computeDrawingPower } from './treasury';
 import { initialMarketFields } from './market';
 import { initialPartners } from './partners';
 import { seedToRngState } from './rng';
-import type { CashCategory, HubId, ItemId, MarketMode, MaterialId, ProductId, QuarterStats, RegionId, Settings, SimState } from './types';
+import type { CashCategory, ItemId, MarketMode, QuarterStats, Settings, SimState } from './types';
+import { recordOf } from '../lib/ids';
 
 export const STATE_VERSION = 7;
 
@@ -53,8 +54,9 @@ export function emptyCashFlow(): Record<CashCategory, number> {
 }
 
 function defaultSettings(): Settings {
-  const price = Object.fromEntries(REGION_IDS.map((r) => [r, { VALVE: 1, SGC: 1 }])) as Settings['price'];
-  const terms = Object.fromEntries(REGION_IDS.map((r) => [r, REGIONS[r].defaultTerm])) as Settings['terms'];
+  const price = recordOf(REGION_IDS, () => ({ VALVE: 1, SGC: 1 }));
+  const terms = recordOf(REGION_IDS, (r) => REGIONS[r].defaultTerm);
+
   return {
     price,
     terms,
@@ -74,17 +76,10 @@ function defaultSettings(): Settings {
 }
 
 export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'): SimState {
-  const map = {} as Record<ItemId, number>;
-  for (const m of MATERIAL_IDS) {
-    const v = Object.values(VENDORS).find((x) => x.type === 'domestic' && x.vetted && x.prices[m] !== undefined)!;
-    map[m] = v.prices[m]!;
-  }
-  for (const p of PRODUCT_IDS) {
-    const pr = PRODUCTS[p];
-    map[p] = pr.bom.reduce((a, b) => a + b.qty * map[b.material], 0) + pr.hours * LABOUR_RATE;
-  }
-  const inventory = {} as Record<HubId, Record<ItemId, number>>;
-  for (const h of HUB_IDS) inventory[h] = { ...OPENING.inventory[h] };
+  // opening moving-average cost: the vetted domestic price for parts, the bill of materials plus labour for products
+  const partCost = recordOf(MATERIAL_IDS, (m) => Object.values(VENDORS).find((x) => x.type === 'domestic' && x.vetted && x.prices[m] !== undefined)!.prices[m]!);
+  const map: Record<ItemId, number> = { ...partCost, ...recordOf(PRODUCT_IDS, (p) => PRODUCTS[p].bom.reduce((a, b) => a + b.qty * partCost[b.material], 0) + PRODUCTS[p].hours * LABOUR_RATE) };
+  const inventory = recordOf(HUB_IDS, (h) => ({ ...OPENING.inventory[h] }));
 
   const s: SimState = {
     version: STATE_VERSION,
@@ -98,9 +93,9 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
     fx: { ...FX_OPEN },
     fxAnchor: { ...FX_OPEN },
     market: {
-      priceFactor: Object.fromEntries(MATERIAL_IDS.map((m) => [m, { domestic: 1, import: 1 }])) as SimState['market']['priceFactor'],
+      priceFactor: recordOf(MATERIAL_IDS, () => ({ domestic: 1, import: 1 })),
       ...initialMarketFields(marketMode),
-      bcd: Object.fromEntries(MATERIAL_IDS.map((m) => [m, MATERIALS[m].bcd])) as Record<MaterialId, number>,
+      bcd: recordOf(MATERIAL_IDS, (m) => MATERIALS[m].bcd),
       antiDumping: {},
       repoRate: REPO_RATE,
       bankRate: BANK_RATE,
@@ -139,7 +134,7 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
     firedEvents: [],
     news: [],
     nextNews: 1,
-    demandAcc: Object.fromEntries(REGION_IDS.map((r) => [r, { VALVE: 0, SGC: 0 }])) as Record<RegionId, Record<ProductId, number>>,
+    demandAcc: recordOf(REGION_IDS, () => ({ VALVE: 0, SGC: 0 })),
     settings: defaultSettings(),
     reputation: { IN: 80, EU: 80, GCC: 80 },
     closures: [],
@@ -164,17 +159,20 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
   je.dr('FIXED_ASSETS', FIXED_ASSETS_OPENING);
   let rm = 0;
   let fg = 0;
-  for (const h of HUB_IDS)
-    for (const [item, q] of Object.entries(inventory[h]) as [ItemId, number][]) {
-      if (item === 'VALVE' || item === 'SGC') fg += q * map[item];
-      else rm += q * map[item];
-    }
+
+  for (const h of HUB_IDS) {
+    for (const m of MATERIAL_IDS) rm += inventory[h][m] * map[m];
+
+    for (const p of PRODUCT_IDS) fg += inventory[h][p] * map[p];
+  }
+
   je.dr('RM', rm).dr('FG', fg);
   const itc0 = sumHeads(OPENING.gst.KL.itc) + sumHeads(OPENING.gst.MH.itc);
   const out0 = sumHeads(OPENING.gst.KL.out) + sumHeads(OPENING.gst.MH.out);
   je.dr('GST_ITC', itc0).cr('GST_OUT', out0);
 
   let arTotal = 0;
+
   for (const [region, amt, due, pay] of OPENING.ar) {
     const r = REGIONS[region];
     const inr = r2(amt * (r.currency === 'INR' ? 1 : s.fx[r.currency]));
@@ -185,9 +183,11 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
       dueDay: due, payDay: pay, termId: r.defaultTerm, status: 'open',
     });
   }
+
   je.dr('AR', arTotal);
 
   let apTotal = 0;
+
   for (const [vid, amt, due] of OPENING.ap) {
     const v = VENDORS[vid];
     const inr = r2(amt * (v.currency === 'INR' ? 1 : s.fx[v.currency]));
@@ -197,6 +197,7 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
       currency: v.currency, fcAmount: amt, fcOpen: amt, bookedINR: inr, dueDay: due, payDay: due, msme: v.msme, status: 'open',
     });
   }
+
   je.cr('AP', apTotal);
   je.cr('SHARE_CAP', OPENING.shareCapital);
   const plug = r2(je.lines.reduce((a, l) => a + l.amt, 0));
@@ -212,6 +213,7 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
     headline: 'Welcome to Brass to Balance Sheet – press ▶ Play (or Step +1d) in the control bar at the bottom to start FY 2027-28 on Thu 1 Apr 2027',
     detail: 'Tip: turn on the Guided First Quarter in the top bar for step-by-step hints.',
   });
+
   return s;
 }
 
@@ -221,8 +223,10 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
  * Returns null if the save is too old to upgrade.
  */
 export function migrateState(raw: SimState): SimState | null {
-  const s = raw as SimState & { version: number };
+  const s = raw;
+
   if (s.version === STATE_VERSION) return s;
+
   if (s.version !== 6) return null;
   s.inbox = [];
   s.partners = initialPartners();
@@ -230,6 +234,7 @@ export function migrateState(raw: SimState): SimState | null {
   s.balances.SALES_CLAIMS = 0;
   s.quarterOpening.SALES_CLAIMS = 0;
   const fresh = emptyStats();
+
   const fill = (st: QuarterStats) => {
     st.msgAnswered ??= fresh.msgAnswered;
     st.msgMissed ??= fresh.msgMissed;
@@ -238,8 +243,11 @@ export function migrateState(raw: SimState): SimState | null {
     st.priceRises ??= { accepted: 0, negotiated: 0, failed: 0, refused: 0 };
     st.rivalReplies ??= [];
   };
+
   fill(s.stats);
+
   for (const q of s.quarters) fill(q.stats);
   s.version = STATE_VERSION;
+
   return s;
 }

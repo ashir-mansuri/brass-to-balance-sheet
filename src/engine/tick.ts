@@ -60,17 +60,21 @@ import { maybeDeduction, msmeReminders, partnersDaily, payVendorItem, receiveAR,
 import { Rng } from './rng';
 import { inventoryValue, msmeDisallowance, otif30, plYTD } from './selectors';
 import { computeDrawingPower } from './treasury';
-import type { ActiveEffect, HubId, OpenItem, SalesOrder, SimState } from './types';
+import type { ActiveEffect, HubId, OpenItem, RegionId, SalesOrder, SimState } from './types';
+import { keysOf } from '../lib/ids';
 
 export function advance(prev: SimState, days = 1): SimState {
-  const s = structuredClone(prev) as SimState;
+  const s = structuredClone(prev);
   s.toast = prev.toast;
+
   for (let i = 0; i < days; i++) {
     if (s.finished || s.pendingDebrief !== null || s.closing) break;
     const token = s.pauseToken;
     stepDay(s);
+
     if (s.pauseToken !== token) break;
   }
+
   return s;
 }
 
@@ -80,6 +84,7 @@ export function stepDay(s: SimState) {
   const d = s.day;
   s.today = { demand: 0, shipped: 0 };
   s.stats.daysElapsed += 1;
+
   if (isFxDay(d)) stepFx(s, rng);
   stepFreight(s, rng);
   reviseMetalPrices(s, rng);
@@ -92,27 +97,33 @@ export function stepDay(s: SimState) {
   processInvoices(s);
   notifyPoDelays(s);
   receiveTransfers(s);
+
   if (isWorkingDay(d)) runAutoReorder(s, rng);
   runProduction(s);
   generateDemand(s, rng);
+
   if (isWorkingDay(d)) {
     creditRecheck(s);
     fulfilOrders(s, rng);
     cancelLateOrders(s);
     trackStockouts(s);
   }
+
   if (isBankDay(d)) {
     collectReceivables(s, rng);
     payPayables(s);
     creditIncentives(s);
   }
+
   if (isFxDay(d)) settleForwards(s);
   gstCycle(s);
   advanceTax(s);
+
   if (isMonthEnd(d)) updateDrawingPower(s);
   dailyCosts(s);
   updateHistory(s);
   prune(s);
+
   if (isQuarterEnd(d)) startClosing(s);
 }
 
@@ -120,18 +131,22 @@ export function stepDay(s: SimState) {
 // ── Scenario events & effects ────────────────────────────────
 function expireEffects(s: SimState) {
   const ended = s.effects.filter((e) => e.end < s.day);
+
   if (!ended.length) return;
   s.effects = s.effects.filter((e) => e.end >= s.day);
+
   for (const e of ended) addNews(s, `Ended: ${e.label}`, 'system', 'positive');
 }
 
 function fireEvents(s: SimState) {
   for (const ev of SCENARIO) {
     if (ev.day !== s.day || s.firedEvents.includes(ev.id)) continue;
+
     if (ev.market && s.marketMode === 'HISTORY') continue; // the real market supplies these moves
     s.firedEvents.push(ev.id);
     s.stats.eventsSeen.push(ev.id);
     let extra = '';
+
     for (const op of ev.ops) {
       switch (op.op) {
         case 'fx':
@@ -142,10 +157,13 @@ function fireEvents(s: SimState) {
           const ae: ActiveEffect = { id: `${ev.id}-${s.effects.length}-${s.day}`, eventId: ev.id, label: op.label, start: s.day, end: s.day + op.duration - 1, effect: op.effect };
           s.effects.push(ae);
           const ef = op.effect;
+
           if (op.applyToTransit && ef.kind === 'transitDelay') {
             let n = 0;
+
             for (const po of s.pos) {
               const v = VENDORS[po.vendorId];
+
               if (po.status === 'open' && ef.lanes.includes(v.lane) && (!ef.hub || ef.hub === po.hub) && po.eta > s.day) {
                 po.eta += ef.days;
                 po.promisedEta += ef.days;
@@ -153,13 +171,18 @@ function fireEvents(s: SimState) {
                 n++;
               }
             }
+
             s.stats.eventDelayedPOs += n;
+
             if (n) extra = ` ${n} open PO${n > 1 ? 's' : ''} delayed by ${ef.days} days.`;
           }
+
           break;
         }
+
         case 'price':
           if (op.scope === 'domestic' || op.scope === 'all') s.market.priceFactor[op.material].domestic *= 1 + op.pct / 100;
+
           if (op.scope === 'import' || op.scope === 'all') s.market.priceFactor[op.material].import *= 1 + op.pct / 100;
           break;
         case 'bcd':
@@ -189,8 +212,10 @@ function fireEvents(s: SimState) {
           });
           break;
         }
+
         case 'writeOff': {
           let total = 0;
+
           for (const it of s.arItems) {
             if (it.status !== 'open' || it.partnerId !== op.region) continue;
             const w = r2(it.bookedINR * (op.pct / 100));
@@ -198,13 +223,16 @@ function fireEvents(s: SimState) {
             it.bookedINR = r2(it.bookedINR - w);
             total += w;
           }
+
           if (total > 0) {
             post(s, new JE(`Bad debts written off – ${ev.headline.slice(0, 60)}`, ev.id).dr('BAD_DEBT', total).cr('AR', total));
             s.stats.badDebts += total;
             extra = ` Write-off: ${inrShort(total)}.`;
           }
+
           break;
         }
+
         case 'delayOpenAR':
           // letters of credit and advance payments are paid by the bank on time
           for (const it of s.arItems) if (it.status === 'open' && it.partnerId === op.region && !(it.termId && termOf(op.region, it.termId).reliablePay)) it.payDay += op.days;
@@ -217,10 +245,12 @@ function fireEvents(s: SimState) {
           break;
       }
     }
+
     addNews(s, ev.headline, ev.category, ev.severity, ev.detail + extra);
     const item = s.news[s.news.length - 1];
     item.event = ev.id;
     item.notify = ev.severity !== 'info' && !ev.ops.some((op) => ['vendorPrice', 'competitor', 'termsRequest', 'earlyPayOffer'].includes(op.op));
+
     if (ev.pause) s.pauseToken++;
   }
 }
@@ -247,9 +277,12 @@ function receivePurchaseOrders(s: SimState, rng: Rng) {
 /** Accounts payable works Mon–Sat: post arriving vendor invoices and credit memos */
 function processInvoices(s: SimState) {
   if (!isWorkingDay(s.day)) return;
+
   for (const po of s.pos) {
     const inv = po.invoice;
+
     if (!inv) continue;
+
     if (inv.status === 'expected' && inv.arrival <= s.day) postInvoice(s, po);
     else if (inv.status === 'creditRequested' && (inv.creditDue ?? 0) <= s.day) processCreditMemo(s, po);
   }
@@ -278,10 +311,13 @@ function receiveTransfers(s: SimState) {
 function runAutoReorder(s: SimState, rng: Rng) {
   for (const m of MATERIAL_IDS) {
     const rule = s.settings.reorder[m];
+
     if (!rule.enabled) continue;
     const position = bookQty(s, m) + onOrder(s, m);
+
     if (position > rule.rop) continue;
     const res = createPurchaseOrder(s, rng, { vendorId: rule.vendorId, materialId: m, qty: rule.qty, hub: rule.hub }, true);
+
     if (res.ok) {
       logDecision(s, 'mm', 'Auto-PO (reorder point)', `${res.po.id}: ${num(rule.qty)} ${MATERIALS[m].name} from ${VENDORS[rule.vendorId].name} → ${HUBS[rule.hub].name}`);
     } else if (s.day % 5 === 0) {
@@ -297,6 +333,7 @@ function runProduction(s: SimState) {
   for (const hub of HUB_IDS) {
     if (weekday(s.day) === 0) continue; // weekly off (its wage is built into the hourly rate)
     const nominal = HUBS[hub].capacityHours;
+
     if (!isPlantDay(s.day, hub)) {
       // paid public holiday – full regular payroll, no production
       const pay = r2(nominal * LABOUR_RATE);
@@ -306,7 +343,9 @@ function runProduction(s: SimState) {
       s.stats.hoursAvailable += nominal;
       continue;
     }
+
     const orders = s.prodOrders.filter((o) => o.hub === hub && o.status !== 'done').sort((a, b) => a.day - b.day || a.id.localeCompare(b.id));
+
     for (const o of orders) if (o.status === 'waiting') tryRelease(s, o);
     const f = capacityFactor(s, hub);
     let regLeft = nominal * f;
@@ -317,6 +356,7 @@ function runProduction(s: SimState) {
     let wipLabour = 0;
     let fgTransfer = 0;
     const done: string[] = [];
+
     for (const o of orders) {
       if (o.status !== 'running') continue;
       const hrs = PRODUCTS[o.productId].hours;
@@ -325,6 +365,7 @@ function runProduction(s: SimState) {
       regLeft -= useR;
       const useO = Math.min(remaining - useR, otLeft);
       otLeft -= useO;
+
       if (useR + useO <= 0) continue;
       regUsed += useR;
       otUsed += useO;
@@ -334,6 +375,7 @@ function runProduction(s: SimState) {
       wipLabour += labour;
       const unitsNow = Math.min(o.qty, Math.floor(o.hoursApplied / hrs + 1e-9));
       const newUnits = unitsNow - o.unitsDone;
+
       if (newUnits > 0) {
         const remainingUnits = o.qty - o.unitsDone;
         const transfer = newUnits >= remainingUnits ? o.wipValue : r2((o.wipValue * newUnits) / remainingUnits);
@@ -344,12 +386,14 @@ function runProduction(s: SimState) {
         o.unitsDone = unitsNow;
         fgTransfer += transfer;
       }
+
       if (o.unitsDone >= o.qty) {
         o.status = 'done';
         o.doneDay = s.day;
         done.push(`${o.id} (${num(o.qty)} × ${PRODUCTS[o.productId].short})`);
       }
     }
+
     const idleHours = Math.max(0, nominal - regUsed);
     const idleCost = r2(idleHours * LABOUR_RATE);
     const je = new JE(`Payroll & labour absorption – ${HUBS[hub].name}`, `PAY-${hub}-${s.day}`);
@@ -357,16 +401,19 @@ function runProduction(s: SimState) {
     je.dr('FG', fgTransfer).cr('WIP', fgTransfer);
     post(s, je);
     s.otUsedQ[hub] += otUsed;
+
     if (s.settings.overtime[hub] && otRoom > 0 && otCapQuarter(hub) - s.otUsedQ[hub] <= 0.01 && !s.stats.otCapHit.includes(hub)) {
       s.stats.otCapHit.push(hub);
       addNews(s, `${HUBS[hub].name}: quarterly overtime cap reached (144 h per worker) – no more overtime until next quarter`, 'ops', 'warning', 'OSH Code limit. Plan regular capacity, shift work to the other plant, or build stock earlier.');
     }
+
     s.stats.idleCost += idleCost;
     s.stats.payrollCost += r2(nominal * LABOUR_RATE + otUsed * OT_RATE);
     s.stats.overtimeHours += otUsed;
     s.stats.overtimePremium += otUsed * (OT_RATE - LABOUR_RATE);
     s.stats.hoursUsed += regUsed;
     s.stats.hoursAvailable += nominal;
+
     if (done.length) addNews(s, `${HUBS[hub].name}: production order${done.length > 1 ? 's' : ''} ${done.join(', ')} completed`, 'ops', 'positive');
   }
 }
@@ -375,26 +422,35 @@ function runProduction(s: SimState) {
 function pickDestination(rng: Rng) {
   const x = rng.next();
   let acc = 0;
+
   for (const dst of IN_DESTINATIONS) {
     acc += dst.share;
+
     if (x < acc) return dst;
   }
+
   return IN_DESTINATIONS[IN_DESTINATIONS.length - 1];
 }
 
 function generateDemand(s: SimState, rng: Rng) {
   const wd = weekday(s.day);
+
   for (const rid of REGION_IDS) {
     const r = REGIONS[rid];
+
     for (const p of PRODUCT_IDS) s.demandAcc[rid][p] += expectedDemand(s, rid, p, s.day);
+
     if (!isWorkingDay(s.day) || !r.orderWeekdays.includes(wd)) continue;
+
     for (const p of PRODUCT_IDS) {
       const exp = s.demandAcc[rid][p];
       s.demandAcc[rid][p] = 0;
       const noise = clamp(1 + 0.18 * rng.normal(), 0.5, 1.6);
       const qty = Math.round((exp * noise) / r.lot) * r.lot;
+
       if (qty <= 0) continue;
       const dst = rid === 'IN' ? pickDestination(rng) : null;
+
       const so: SalesOrder = {
         id: String(10_000_000 + ++s.counters.so),
         day: s.day,
@@ -414,6 +470,7 @@ function generateDemand(s: SimState, rng: Rng) {
         ldINR: 0,
         flow: [],
       };
+
       if (rng.chance(ORDER_CUT_RATE[rid])) so.cutDay = s.day + rng.int(1, 3);
       addSalesOrder(s, so);
       s.today.demand += qty;
@@ -424,36 +481,50 @@ function generateDemand(s: SimState, rng: Rng) {
 export function sortForPriority(s: SimState, list: SalesOrder[]): SalesOrder[] {
   const rule = s.settings.priority;
   const priceINR = (o: SalesOrder) => o.priceFC * fxOf(s, o.currency) - s.map[o.productId];
+
   return [...list].sort((a, b) => {
     if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
+
     if (rule === 'EXPORT_FIRST' && (a.region === 'IN') !== (b.region === 'IN')) return a.region === 'IN' ? 1 : -1;
+
     if (rule === 'DOMESTIC_FIRST' && (a.region === 'IN') !== (b.region === 'IN')) return a.region === 'IN' ? -1 : 1;
+
     if (rule === 'MARGIN') return priceINR(b) - priceINR(a) || a.dueDay - b.dueDay;
+
     return a.dueDay - b.dueDay || a.day - b.day;
   });
 }
 
 function fulfilOrders(s: SimState, rng: Rng) {
   const open = s.salesOrders.filter((o) => o.status === 'open' && !o.creditBlock && s.day >= o.dueDay - REGIONS[o.region].shipWindow);
+
   for (const o of sortForPriority(s, open)) {
     const alloc = allocate(s, o, s.settings.partial || !!o.urgent);
+
     if (alloc.length) shipOrder(s, rng, o, alloc);
   }
 }
 
 /** Automatic credit re-check (as after a customer payment): release blocked orders that now fit the FD32 limit */
 function creditRecheck(s: SimState) {
-  const released: Record<string, number> = {};
+  const released: Partial<Record<RegionId, number>> = {};
+
   for (const o of s.salesOrders) {
     if (o.status !== 'open' || !o.creditBlock) continue;
+
     if (creditExposure(s, o.region) + orderValueINR(s, o) <= s.settings.creditLimit[o.region]) {
       o.creditBlock = false;
       released[o.region] = (released[o.region] ?? 0) + 1;
     }
   }
-  for (const [rid, n] of Object.entries(released))
-    addNews(s, `Credit check: ${n} blocked order${n > 1 ? 's' : ''} for ${REGIONS[rid as keyof typeof REGIONS].customer} released automatically – exposure back within the limit`, 'credit', 'positive');
+
+  for (const rid of keysOf(released)) {
+    const n = released[rid] ?? 0;
+    addNews(s, `Credit check: ${n} blocked order${n > 1 ? 's' : ''} for ${REGIONS[rid].customer} released automatically – exposure back within the limit`, 'credit', 'positive');
+  }
+
   const newly = s.salesOrders.filter((o) => o.status === 'open' && o.creditBlock && o.day === s.day);
+
   if (newly.length) {
     const rid = newly[0].region;
     addNews(s, `Credit block: ${newly.length} new order${newly.length > 1 ? 's' : ''} from ${REGIONS[rid].customer} exceed${newly.length > 1 ? '' : 's'} the credit limit (${inrShort(s.settings.creditLimit[rid])})`, 'credit', 'warning', 'Blocked orders are not delivered. Release them in Sales › Credit management (VKM3) or change the limit (FD32).');
@@ -461,21 +532,25 @@ function creditRecheck(s: SimState) {
 }
 
 function cancelLateOrders(s: SimState) {
-  const agg: Record<string, { n: number; units: number }> = {};
+  const agg: Partial<Record<RegionId, { n: number; units: number }>> = {};
+
   for (const o of s.salesOrders) {
     if (o.status !== 'open') continue;
     const r = REGIONS[o.region];
+
     if (s.day - o.dueDay <= r.cancelAfter) continue;
     const remaining = o.qty - o.shipped;
     s.stats.lostUnits += remaining;
     s.stats.lostRevenue += remaining * o.priceFC * fxOf(s, o.currency);
     closeOrder(s, o, true);
-    agg[o.region] = agg[o.region] ?? { n: 0, units: 0 };
-    agg[o.region].n++;
-    agg[o.region].units += remaining;
+    const a = (agg[o.region] ??= { n: 0, units: 0 });
+    a.n++;
+    a.units += remaining;
   }
-  for (const [rid, a] of Object.entries(agg)) {
-    const r = REGIONS[rid as keyof typeof REGIONS];
+
+  for (const rid of keysOf(agg)) {
+    const a = agg[rid] ?? { n: 0, units: 0 };
+    const r = REGIONS[rid];
     addNews(s, `${r.customer} cancelled ${a.n} overdue order${a.n > 1 ? 's' : ''} (${num(a.units)} units lost) – reputation down`, 'demand', 'critical');
   }
 }
@@ -483,6 +558,7 @@ function cancelLateOrders(s: SimState) {
 function trackStockouts(s: SimState) {
   for (const p of PRODUCT_IDS) {
     const short = s.salesOrders.some((o) => o.status === 'open' && o.productId === p && s.day >= o.dueDay && o.qty > o.shipped);
+
     if (short) s.stats.stockoutDays[p]++;
   }
 }
@@ -491,6 +567,7 @@ function trackStockouts(s: SimState) {
 function collectReceivables(s: SimState, rng: Rng) {
   for (const it of s.arItems) {
     if (it.status !== 'open' || it.payDay > s.day) continue;
+
     if (maybeDeduction(s, rng, it)) continue; // paid less a deduction – the rest is in Messages
     receiveAR(s, it, it.fcOpen);
   }
@@ -501,19 +578,25 @@ function payPayables(s: SimState) {
   const discountRun = s.settings.paymentStrategy === 'DISCOUNT';
   // with the discount strategy, pay on the last bank day of the discount window
   const takeDiscount = (i: OpenItem) => discountRun && !!i.discountPct && (i.discountUntil ?? -1) >= s.day && nextBankDay(s.day + 1) > (i.discountUntil ?? -1);
+
   const due = s.apItems
     .filter((i) => i.status === 'open' && !i.blocked && (i.dueDay <= s.day || takeDiscount(i)))
     .sort((a, b) => a.dueDay - b.dueDay);
+
   const deferred = new Set<string>();
   const limit = creditLimit(s);
+
   for (const it of due) if (payVendorItem(s, it, limit) === 'deferred') deferred.add(it.partnerId);
   msmeReminders(s);
+
   for (const vid of Object.keys(VENDORS)) {
     const grace = (s.partners.vendors[vid]?.graceUntil ?? -1) >= s.day;
     const overdue = !grace && s.apItems.some((i) => i.status === 'open' && !i.disputed && i.partnerId === vid && i.dueDay < s.day - 2);
+
     if (overdue && !s.vendorHold[vid]) {
       s.vendorHold[vid] = true;
       const vr = s.partners.vendors[vid];
+
       if (vr) vr.rel = Math.max(5, vr.rel - 6);
       addNews(s, `${VENDORS[vid].name} puts Malabar on CREDIT HOLD – overdue invoices unpaid`, 'credit', 'critical', 'New POs to this vendor are blocked until the overdue amount is cleared.');
     } else if (!overdue && s.vendorHold[vid] && !s.apItems.some((i) => i.status === 'open' && !i.disputed && i.partnerId === vid && i.dueDay < s.day - 2)) {
@@ -521,15 +604,18 @@ function payPayables(s: SimState) {
       addNews(s, `${VENDORS[vid].name} lifts the credit hold`, 'credit', 'positive');
     }
   }
+
   if (deferred.size && s.day % 3 === 0) addNews(s, `Liquidity crunch: ${deferred.size} vendor payment${deferred.size > 1 ? 's' : ''} deferred – cash-credit limit (drawing power) reached`, 'credit', 'critical');
 }
 
 function creditIncentives(s: SimState) {
   const inc = s.incentives;
   const dbk = inc.drawbackPending.filter((x) => x.day <= s.day).reduce((a, x) => a + x.amount, 0);
+
   if (dbk > 0) post(s, new JE('Duty drawback credited by customs (PFMS)', `DBK-${s.day}`).dr('CASH', dbk, 'incentives').cr('EXP_INC_RCV', dbk));
   inc.drawbackPending = inc.drawbackPending.filter((x) => x.day > s.day);
   const rod = inc.rodtepPending.filter((x) => x.day <= s.day).reduce((a, x) => a + x.amount, 0);
+
   if (rod > 0) inc.scrips = r2(inc.scrips + rod); // e-scrip lands in the ICEGATE ledger (still an asset)
   inc.rodtepPending = inc.rodtepPending.filter((x) => x.day > s.day);
 }
@@ -555,18 +641,22 @@ function gstCycle(s: SimState) {
   if (isMonthEnd(s.day)) {
     s.gst.pending = { label: `${monthName(s.day)} ${s.day <= 275 ? 2027 : 2028}`, reg: { KL: cloneLedger(s.gst.reg.KL), MH: cloneLedger(s.gst.reg.MH) } };
   }
+
   if (dayOfMonth(s.day) === 20 && s.gst.pending) {
     const p = s.gst.pending;
     const parts: string[] = [];
+
     for (const reg of REGS) {
       const snap = p.reg[reg];
       const cur = s.gst.reg[reg];
       const avail = { IGST: Math.min(snap.itc.IGST, cur.itc.IGST), CGST: Math.min(snap.itc.CGST, cur.itc.CGST), SGST: Math.min(snap.itc.SGST, cur.itc.SGST) };
       const res = settle(snap.out, avail);
+
       for (const h of HEADS) {
         cur.out[h] = r2(cur.out[h] - snap.out[h]);
         cur.itc[h] = r2(cur.itc[h] - res.creditUsed[h]);
       }
+
       const outT = sumHeads(snap.out);
       const credT = sumHeads(res.creditUsed);
       const cashT = sumHeads(res.cash);
@@ -576,9 +666,11 @@ function gstCycle(s: SimState) {
       s.stats.gstPaid += cashT;
       parts.push(`${reg === 'KL' ? 'Kerala' : 'Maharashtra'}: paid ${inrShort(cashT)}, credit left ${inrShort(sumHeads(cur.itc))}`);
     }
+
     addNews(s, `GSTR-3B (${p.label}) filed – ${parts.join(' · ')}`, 'policy', 'info', 'IGST credit is used first; CGST credit cannot pay SGST (or vice versa), and credit in one state cannot pay tax in another.');
     s.gst.pending = null;
   }
+
   if (isBankDay(s.day)) {
     for (const r of s.gst.refunds) {
       if (r.day <= s.day) {
@@ -586,6 +678,7 @@ function gstCycle(s: SimState) {
         addNews(s, `GST export refund of ${inrShort(r.amount)} credited to bank`, 'policy', 'positive');
       }
     }
+
     s.gst.refunds = s.gst.refunds.filter((r) => r.day > s.day);
   }
 }
@@ -594,11 +687,14 @@ function gstCycle(s: SimState) {
 function taxableYTD(s: SimState) {
   return plYTD(s).pbt + msmeDisallowance(s);
 }
+
 function advanceTax(s: SimState) {
   const inst = ADVANCE_TAX.find((x) => x.day === s.day);
+
   if (!inst) return;
   const projected = Math.max(0, taxableYTD(s)) * (TOTAL_DAYS / Math.max(1, s.day));
   const due = r2(Math.max(0, inst.cum * projected * TAX_RATE - s.advanceTaxPaid));
+
   if (due <= 0) return;
   post(s, new JE(`Advance income tax – instalment ${Math.round(inst.cum * 100)} % cumulative (challan ITNS 280)`, `TAX-${s.day}`).dr('TAX_PAY', due).cr('CASH', due, 'tax'));
   s.advanceTaxPaid = r2(s.advanceTaxPaid + due);
@@ -610,6 +706,7 @@ function updateDrawingPower(s: SimState) {
   const before = creditLimit(s);
   s.market.drawingPower = computeDrawingPower(s);
   const after = creditLimit(s);
+
   if (Math.abs(after - before) > 10_00_000)
     addNews(s, `Bank updates drawing power from the ${monthName(s.day)} stock statement: usable cash credit ${inrShort(after)} (sanctioned ${inrShort(s.market.odLimit)})`, 'credit', after < before ? 'warning' : 'info', '75 % of paid stock (inventory − trade creditors − goods received not yet invoiced) + 60 % of receivables up to 90 days old.');
 }
@@ -619,18 +716,22 @@ function dailyCosts(s: SimState) {
   const inv = inventoryValue(s);
   const holding = r2((inv * HOLDING_RATE) / 365);
   let overflowUnits = 0;
+
   for (const h of HUB_IDS) {
     const units = Object.values(s.inventory[h]).reduce((a, q) => a + q, 0);
     overflowUnits += Math.max(0, units - HUBS[h].storageUnits);
   }
+
   const overflow = overflowUnits * OVERFLOW_RATE;
   const je = new JE('Daily period costs: overheads, depreciation, warehousing, interest', `DAY-${s.day}`);
   je.dr('OVERHEAD', OVERHEAD_PER_DAY).cr('CASH', OVERHEAD_PER_DAY, 'opex');
   je.dr('DEPR', DEPRECIATION_PER_DAY).cr('FIXED_ASSETS', DEPRECIATION_PER_DAY);
   je.dr('HOLDING', holding).cr('CASH', holding, 'opex');
+
   if (overflow) je.dr('OVERFLOW', overflow).cr('CASH', overflow, 'opex');
   const cash = s.balances.CASH - OVERHEAD_PER_DAY - holding - overflow;
   const limit = creditLimit(s);
+
   if (cash < 0) {
     const used = -cash;
     const within = Math.min(used, limit);
@@ -639,11 +740,13 @@ function dailyCosts(s: SimState) {
     je.dr('INT_EXP', interest).cr('CASH', interest, 'finance');
     s.stats.odInterest += interest;
     s.stats.daysInOD++;
+
     if (excess > 0) s.stats.daysOverLimit++;
   } else {
     const income = r2((cash * INTEREST_INCOME_RATE) / 365);
     je.dr('CASH', income, 'finance').cr('INT_INC', income);
   }
+
   post(s, je);
   s.stats.holdingCost += holding;
   s.stats.overflowCost += overflow;
@@ -669,10 +772,13 @@ function updateHistory(s: SimState) {
 function prune(s: SimState) {
   const keep = <T>(arr: T[], isOpen: (x: T) => boolean, n: number): T[] => {
     const closed = arr.filter((x) => !isOpen(x));
+
     if (closed.length <= n) return arr;
     const drop = new Set(closed.slice(0, closed.length - n));
+
     return arr.filter((x) => !drop.has(x));
   };
+
   s.salesOrders = keep(s.salesOrders, (o) => o.status === 'open', 160);
   // keep POs whose GR/IR or invoice is still open (sub-ledger for the GR/IR account)
   s.pos = keep(s.pos, (p) => p.status === 'open' || Math.abs(p.grir) >= 0.005 || (!!p.invoice && !['posted', 'credited'].includes(p.invoice.status)), 120);
@@ -680,5 +786,6 @@ function prune(s: SimState) {
   s.transfers = keep(s.transfers, (t) => t.status === 'transit', 40);
   s.arItems = keep(s.arItems, (i) => i.status === 'open', 80);
   s.apItems = keep(s.apItems, (i) => i.status === 'open', 80);
+
   if (s.closures.length > 260) s.closures.splice(0, s.closures.length - 260);
 }

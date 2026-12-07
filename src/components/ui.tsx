@@ -1,4 +1,4 @@
-// Reusable UI primitives (Malabar Coast design: teal, brass, coral and plum on sand).
+// Reusable UI primitives in a Fiori Horizon style: white cards on grey, one brand blue for actions.
 import { useEffect, type ButtonHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type InputHTMLAttributes } from 'react';
 import { Icon } from './icons';
 
@@ -6,35 +6,37 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 export function Card({ title, subtitle, actions, children, className, bodyClass, guide }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; guide?: string }) {
   return (
-    <section data-guide={guide} className={cx('rounded-[20px] border border-surface/70 bg-surface/85 shadow-card backdrop-blur-xl', className)}>
+    <section data-guide={guide} className={cx('rounded-card bg-surface shadow-card', className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line-soft px-4 py-3.5 sm:px-5">
+        <header className="flex flex-wrap items-start justify-between gap-2 px-4 pb-2 pt-3.5">
           <div>
-            {title && <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{title}</h3>}
-            {subtitle && <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{subtitle}</p>}
+            {title && <h3 className="text-[15px] font-bold text-ink">{title}</h3>}
+            {subtitle && <p className="mt-0.5 text-[13px] leading-snug text-muted">{subtitle}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={cx('p-4 sm:px-5', bodyClass)}>{children}</div>
+      <div className={cx('px-4 pb-4 pt-2', bodyClass)}>{children}</div>
     </section>
   );
 }
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'positive';
+
 export function Button({ variant = 'secondary', size = 'md', className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' }) {
   const v: Record<Variant, string> = {
-    primary: 'bg-brand text-white hover:bg-brand-dark border-brand shadow-sm',
-    secondary: 'bg-surface text-brand-ink border-brand/30 hover:bg-brand-soft hover:border-brand/50',
-    ghost: 'bg-transparent text-brand-ink border-transparent hover:bg-brand-soft',
-    danger: 'bg-surface text-bad border-bad/35 hover:bg-bad-soft',
-    positive: 'bg-good-strong text-white border-good hover:brightness-110 shadow-sm',
+    primary: 'bg-brand text-white font-bold border-brand hover:bg-brand-dark hover:border-brand-dark',
+    secondary: 'bg-surface text-brand-ink border-line-strong hover:bg-subtle hover:border-brand-ink',
+    ghost: 'bg-transparent text-brand-ink border-transparent hover:bg-subtle',
+    danger: 'bg-bad-soft text-bad border-bad/40 hover:border-bad',
+    positive: 'bg-good-soft text-good border-good/40 hover:border-good',
   };
+
   return (
     <button
       className={cx(
-        'inline-flex items-center justify-center gap-1.5 border font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45',
-        size === 'sm' ? 'h-8 rounded-full px-3 text-xs' : 'h-10 rounded-full px-4 text-sm',
+        'inline-flex items-center justify-center gap-1.5 border font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+        size === 'sm' ? 'h-[1.875rem] rounded-md px-2.5 text-[13px]' : 'h-9 rounded-lg px-3.5 text-[14px]',
         v[variant],
         className,
       )}
@@ -46,6 +48,7 @@ export function Button({ variant = 'secondary', size = 'md', className, children
 }
 
 export type Tone = 'neutral' | 'info' | 'good' | 'warn' | 'bad';
+
 const toneCls: Record<Tone, string> = {
   neutral: 'bg-line-soft text-ink-2',
   info: 'bg-brand-soft text-brand-ink',
@@ -53,14 +56,15 @@ const toneCls: Record<Tone, string> = {
   warn: 'bg-warn-soft text-warn',
   bad: 'bg-bad-soft text-bad',
 };
+
 export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-semibold', toneCls[tone], className)}>{children}</span>;
+  return <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-[0.25rem] px-1.5 py-px text-[12px] font-bold', toneCls[tone], className)}>{children}</span>;
 }
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; badge?: number | string; badgeTone?: Tone }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="scroll-x -mx-1 mb-4 px-1 pb-1">
-      <div className="inline-flex gap-0.5 rounded-full bg-tint/[0.05] p-1 ring-1 ring-tint/[0.04]" role="tablist">
+    <div className="scroll-x mb-4 border-b border-line" role="tablist">
+      <div className="flex min-w-max gap-1">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -68,12 +72,13 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
             aria-selected={value === t.id}
             onClick={() => onChange(t.id)}
             className={cx(
-              'flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13.5px] font-medium transition',
-              value === t.id ? 'bg-surface text-ink shadow-sm ring-1 ring-tint/[0.06]' : 'text-muted hover:text-ink',
+              'relative flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[14px] transition-colors',
+              value === t.id ? 'font-bold text-brand-ink' : 'text-ink-2 hover:text-brand-ink',
             )}
           >
             {t.label}
             {t.badge !== undefined && t.badge !== 0 && <Badge tone={t.badgeTone ?? 'info'}>{t.badge}</Badge>}
+            {value === t.id && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-sm bg-brand-ink" aria-hidden="true" />}
           </button>
         ))}
       </div>
@@ -83,7 +88,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
 
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <label className={cx('flex flex-col gap-1 text-xs font-medium text-muted', className)}>
+    <label className={cx('flex flex-col gap-1 text-[13px] text-muted', className)}>
       {label}
       {children}
       {hint && <span className="text-[12px] font-normal text-muted">{hint}</span>}
@@ -91,10 +96,12 @@ export function Field({ label, hint, children, className }: { label: string; hin
   );
 }
 
-const inputCls = 'h-10 rounded-xl border border-line-strong bg-surface px-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
+const inputCls = 'h-9 rounded-[0.25rem] border border-line-strong border-b-muted bg-surface px-2.5 text-[14px] text-ink hover:border-brand-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand';
+
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} className={cx(inputCls, 'pr-7', props.className)} />;
 }
+
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputCls, props.className)} />;
 }
@@ -102,8 +109,8 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
 export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className="inline-flex items-center gap-2 text-sm disabled:opacity-50">
-      <span className={cx('relative h-6 w-11 rounded-full transition', checked ? 'bg-brand' : 'bg-line-strong')}>
-        <span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all', checked ? 'left-[22px]' : 'left-0.5')} />
+      <span className={cx('relative h-5 w-9 rounded-full transition', checked ? 'bg-brand-dark' : 'bg-[#788fa6]')}>
+        <span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all', checked ? 'left-[18px]' : 'left-0.5')} />
       </span>
       {label && <span className="text-ink">{label}</span>}
     </button>
@@ -111,7 +118,8 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 }
 
 export function Progress({ value, tone = 'info', className }: { value: number; tone?: Tone; className?: string }) {
-  const c: Record<Tone, string> = { neutral: 'bg-muted', info: 'bg-brand', good: 'bg-good', warn: 'bg-[#d97706]', bad: 'bg-bad' };
+  const c: Record<Tone, string> = { neutral: 'bg-muted', info: 'bg-brand', good: 'bg-good', warn: 'bg-coral', bad: 'bg-bad' };
+
   return (
     <div className={cx('h-1.5 w-full overflow-hidden rounded-full bg-line-soft', className)}>
       <div className={cx('h-full rounded-full transition-all', c[tone])} style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }} />
@@ -121,10 +129,11 @@ export function Progress({ value, tone = 'info', className }: { value: number; t
 
 export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: Tone }) {
   const c = tone === 'bad' ? 'text-bad' : tone === 'good' ? 'text-good' : tone === 'warn' ? 'text-warn' : 'text-ink';
+
   return (
-    <div className="rounded-2xl border border-line-soft bg-surface/80 px-3.5 py-3">
-      <div className="text-[12px] font-medium text-muted">{label}</div>
-      <div className={cx('tabular mt-1 text-[20px] font-semibold leading-tight tracking-[-0.02em]', c)}>{value}</div>
+    <div className="rounded-lg border border-line bg-surface px-3.5 py-2.5">
+      <div className="text-[13px] text-muted">{label}</div>
+      <div className={cx('tabular mt-0.5 text-[20px] font-normal leading-tight', c)}>{value}</div>
       {sub && <div className="tabular mt-0.5 text-[12px] text-muted">{sub}</div>}
     </div>
   );
@@ -135,22 +144,25 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
     if (!open || !onClose) return;
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', h);
+
     return () => window.removeEventListener('keydown', h);
   }, [open, onClose]);
+
   if (!open) return null;
+
   return (
-    <div className="fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgba(7,40,48,0.42)] p-2 backdrop-blur-[3px] sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div role="dialog" aria-modal="true" className={cx('pop-in my-auto w-full rounded-[22px] bg-surface shadow-2xl ring-1 ring-tint/[0.06]', wide ? 'max-w-5xl' : 'max-w-lg')}>
-        <div className="flex items-center justify-between gap-3 border-b border-line/70 px-5 py-3.5">
-          <h2 className="text-base font-semibold">{title}</h2>
+    <div className="fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-2 sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+      <div role="dialog" aria-modal="true" className={cx('pop-in my-auto w-full overflow-hidden rounded-card bg-surface shadow-lift', wide ? 'max-w-5xl' : 'max-w-lg')}>
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+          <h2 className="text-[16px] font-bold text-ink">{title}</h2>
           {onClose && (
-            <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-canvas text-muted hover:bg-line/70 hover:text-ink" aria-label="Close">
+            <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-ink-2 hover:bg-subtle hover:text-ink" aria-label="Close">
               <Icon name="x" />
             </button>
           )}
         </div>
-        <div className="max-h-[calc(75dvh/var(--zoom,1))] overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line/70 px-5 py-3">{footer}</div>}
+        <div className="max-h-[calc(75dvh/var(--zoom,1))] overflow-y-auto px-4 py-4">{children}</div>
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface px-4 py-2.5">{footer}</div>}
       </div>
     </div>
   );
@@ -158,26 +170,26 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
 
 export function Hint({ children }: { children: ReactNode }) {
   return (
-    <div className="mb-4 flex gap-3 rounded-xl border border-brand/20 bg-brand-soft px-4 py-3 text-sm text-brand-ink">
-      <Icon name="lightbulb" className="mt-0.5 shrink-0 text-brand" />
+    <div className="mb-4 flex gap-3 rounded-lg border border-brand/60 bg-brand-soft px-3.5 py-2.5 text-[14px] text-ink" role="note">
+      <Icon name="info" className="mt-0.5 shrink-0 text-brand-ink" />
       <div className="space-y-1">{children}</div>
     </div>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl border border-dashed border-line-strong bg-subtle px-4 py-6 text-center text-sm text-muted">{children}</div>;
+  return <div className="px-4 py-6 text-center text-[14px] text-muted">{children}</div>;
 }
 
 /** Table helpers */
-export const th = 'whitespace-nowrap border-b border-line bg-sunken px-3 py-2.5 text-left text-[12.5px] font-semibold text-muted';
+export const th = 'whitespace-nowrap border-b border-line-strong bg-sunken px-3 py-2.5 text-left text-[13px] font-bold text-ink';
 export const thR = th + ' text-right';
-export const td = 'border-b border-line-soft px-3 py-2.5 align-middle text-[13.5px]';
+export const td = 'border-b border-line px-3 py-2.5 align-middle text-[14px]';
 export const tdR = td + ' text-right tabular whitespace-nowrap';
 
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cx('scroll-x rounded-2xl border border-line', className)}>
+    <div className={cx('scroll-x rounded-lg border border-line', className)}>
       <table className="w-full border-collapse bg-surface [&_tbody_tr:last-child>td]:border-b-0 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-subtle">{children}</table>
     </div>
   );
@@ -198,5 +210,5 @@ export function Money({ v, short, className }: { v: number; short?: (n: number) 
 
 /** SAP transaction code chip shown next to a title */
 export function TCode({ children }: { children: ReactNode }) {
-  return <span className="ml-1.5 rounded-md bg-shell px-1.5 py-0.5 align-middle font-mono text-[12px] font-semibold text-white">{children}</span>;
+  return <span className="ml-1.5 rounded-[0.25rem] border border-line-strong px-1.5 py-px align-middle font-mono text-[12px] font-semibold text-muted">{children}</span>;
 }

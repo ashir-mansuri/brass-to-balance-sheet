@@ -15,9 +15,13 @@ export const inr = (n: number) => neg(n, `₹${nf0.format(Math.abs(Math.round(n)
 /** ₹1.23 Cr · ₹12.4 L · ₹8.2 K */
 export function inrShort(n: number): string {
   const a = Math.abs(n);
+
   if (a >= 1e7) return neg(n, `₹${(a / 1e7).toFixed(2)} Cr`);
+
   if (a >= 1e5) return neg(n, `₹${(a / 1e5).toFixed(1)} L`);
+
   if (a >= 1e3) return neg(n, `₹${(a / 1e3).toFixed(1)} K`);
+
   return neg(n, `₹${Math.round(a)}`);
 }
 

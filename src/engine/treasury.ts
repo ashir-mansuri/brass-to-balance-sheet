@@ -15,6 +15,7 @@ export function receiveFC(s: SimState, je: JE, cur: FxCurrency, fc: number, cat:
   const spot = s.fx[cur];
   const keep = r2(fc * s.settings.eefcRetention[cur]);
   const conv = r2(fc - keep);
+
   if (keep > 0) {
     const v = r2(keep * spot);
     je.dr('EEFC', v);
@@ -22,12 +23,14 @@ export function receiveFC(s: SimState, je: JE, cur: FxCurrency, fc: number, cat:
     s.eefc[cur].bookedINR = r2(s.eefc[cur].bookedINR + v);
     s.stats.eefcRetainedINR += v;
   }
+
   if (conv > 0) {
     const gross = r2(conv * spot);
     const margin = r2(gross * FX_MARGIN);
     je.dr('CASH', gross - margin, cat).dr('BANK_CHG', margin);
     s.stats.fxMargin += margin;
   }
+
   return r2(fc * spot);
 }
 
@@ -41,18 +44,23 @@ export function payFC(s: SimState, je: JE, cur: FxCurrency, fc: number, cat: Cas
   const bal = s.eefc[cur];
   const fromE = Math.min(bal.fc, fc);
   let cost = 0;
+
   if (fromE > 0) {
     const carry = fromE >= bal.fc ? bal.bookedINR : r2((bal.bookedINR * fromE) / bal.fc);
     je.cr('EEFC', carry);
     bal.fc = r2(bal.fc - fromE);
     bal.bookedINR = r2(bal.bookedINR - carry);
+
     if (bal.fc <= 0) {
       bal.fc = 0;
       bal.bookedINR = 0;
     }
+
     cost += carry;
   }
+
   const rest = r2(fc - fromE);
+
   if (rest > 0) {
     const gross = r2(rest * spot);
     const margin = r2(gross * FX_MARGIN);
@@ -60,6 +68,7 @@ export function payFC(s: SimState, je: JE, cur: FxCurrency, fc: number, cat: Cas
     s.stats.fxMargin += margin;
     cost += gross;
   }
+
   return r2(cost);
 }
 
@@ -73,5 +82,6 @@ export function computeDrawingPower(s: SimState): number {
   // AP and GR/IR (goods received, not invoiced) are credit (negative) balances: unpaid stock is excluded
   const paidStock = Math.max(0, inventory + b.AP + b.GRIR);
   const debtors = s.arItems.filter((i) => i.status === 'open' && s.day - i.day <= DP_DEBTOR_MAX_AGE).reduce((a, i) => a + i.bookedINR, 0);
+
   return Math.round((1 - DP_STOCK_MARGIN) * paidStock + (1 - DP_DEBTOR_MARGIN) * debtors);
 }

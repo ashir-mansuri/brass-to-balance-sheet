@@ -4,7 +4,7 @@
 // colleague; the student can ask for a clue, and only then for the
 // place to look. Hints never prescribe the decision itself.
 // ─────────────────────────────────────────────────────────────
-import { HUBS, MATERIALS, PRODUCTS, REGIONS, VENDORS } from '../data/masterData';
+import { HUB_IDS, HUBS, MATERIALS, PRODUCTS, REGIONS, VENDORS } from '../data/masterData';
 import { inrShort, num } from '../lib/format';
 import { creditLimit, dayOfMonth, isWorkingDay, nextBankDay } from './calc';
 import { capacityView, creditView, fxExposure, hubUnits, mrp } from './selectors';
@@ -33,7 +33,7 @@ export function coachHints(s: SimState): CoachHint[] {
     out.push({
       id: 'closing', who: 'fico', priority: 1,
       ask: 'The quarter is over and the books are frozen. What has to be true before we can sign them?',
-      clue: 'Open the closing cockpit from “Close Q” in the top bar. Each step shows a preview of what it will post – read it before you run it. Blocked supplier invoices keep their GR/IR balance open.',
+      clue: 'Open the closing cockpit from “Close Q” in the bar at the bottom. Each step shows a preview of what it will post – read it before you run it. Blocked supplier invoices keep their GR/IR balance open.',
       nav: { module: 'overview', target: 'close' },
     });
 
@@ -50,6 +50,7 @@ export function coachHints(s: SimState): CoachHint[] {
 
   // urgent customer request waiting for an answer
   const offer = s.offers.find((o) => o.status === 'pending');
+
   if (offer) {
     const r = REGIONS[offer.region];
     out.push({
@@ -62,6 +63,7 @@ export function coachHints(s: SimState): CoachHint[] {
 
   // cash close to the usable bank limit
   const limit = creditLimit(s);
+
   if (s.balances.CASH < 0 && limit > 0 && -s.balances.CASH > 0.75 * limit)
     out.push({
       id: 'cash-limit', who: 'fico', priority: 1,
@@ -95,6 +97,7 @@ export function coachHints(s: SimState): CoachHint[] {
 
   // orders past their promised date
   const late = s.salesOrders.filter((o) => o.status === 'open' && !o.creditBlock && o.dueDay < s.day);
+
   if (late.length >= 3)
     out.push({
       id: 'late-orders', who: 'sd', priority: 1,
@@ -117,6 +120,7 @@ export function coachHints(s: SimState): CoachHint[] {
 
   // blocked supplier invoice
   const blocked = s.pos.find((p) => p.invoice?.status === 'blocked');
+
   if (blocked)
     out.push({
       id: `invoice-${blocked.id}`, who: 'mm', priority: 2,
@@ -127,6 +131,7 @@ export function coachHints(s: SimState): CoachHint[] {
 
   // MSME supplier overdue
   const msme = s.apItems.find((i) => i.status === 'open' && i.msme && !i.blocked && nextBankDay(i.dueDay) < s.day);
+
   if (msme)
     out.push({
       id: `msme-${msme.id}`, who: 'fico', priority: 2,
@@ -137,8 +142,9 @@ export function coachHints(s: SimState): CoachHint[] {
 
   // plants with almost no released work
   if (isWorkingDay(s.day) && s.day >= 2)
-    for (const hub of ['KOCHI', 'PUNE'] as HubId[]) {
+    for (const hub of HUB_IDS) {
       const cv = capacityView(s, hub);
+
       if (cv.daysOfLoad >= 0.5) continue;
       out.push({
         id: `idle-${hub}`, who: plantHead(hub), priority: 2,
@@ -149,8 +155,9 @@ export function coachHints(s: SimState): CoachHint[] {
     }
 
   // overtime almost used up
-  for (const hub of ['KOCHI', 'PUNE'] as HubId[]) {
+  for (const hub of HUB_IDS) {
     const cv = capacityView(s, hub);
+
     if (!s.settings.overtime[hub] || cv.otLeft > cv.otCap * 0.2) continue;
     out.push({
       id: `ot-${hub}`, who: plantHead(hub), priority: 2,
@@ -162,9 +169,10 @@ export function coachHints(s: SimState): CoachHint[] {
 
   // large unhedged foreign-currency exposure
   if (s.day > 14)
-    for (const c of ['EUR', 'USD'] as FxCurrency[]) {
+    for (const c of (['EUR', 'USD'] satisfies FxCurrency[])) {
       const e = fxExposure(s, c);
       const gross = (e.ar + e.backlog) * s.fx[c];
+
       if (gross < 40_00_000 || e.hedgeRatio >= 0.2) continue;
       out.push({
         id: `fx-${c}`, who: 'fico', priority: 2,
@@ -179,6 +187,7 @@ export function coachHints(s: SimState): CoachHint[] {
     const potential = s.apItems
       .filter((i) => i.status === 'open' && i.discountPct && (i.discountUntil ?? -1) >= s.day)
       .reduce((a, i) => a + (i.fcOpen / 1.18) * (i.discountPct ?? 0), 0);
+
     if (potential > 20_000)
       out.push({
         id: 'discount', who: 'fico', priority: 3,
@@ -189,8 +198,9 @@ export function coachHints(s: SimState): CoachHint[] {
   }
 
   // warehouse over capacity
-  for (const hub of ['KOCHI', 'PUNE'] as HubId[]) {
+  for (const hub of HUB_IDS) {
     const units = hubUnits(s, hub);
+
     if (units <= HUBS[hub].storageUnits) continue;
     out.push({
       id: `overflow-${hub}`, who: plantHead(hub), priority: 2,
@@ -213,6 +223,7 @@ export function coachHints(s: SimState): CoachHint[] {
 
   // GST return coming up
   const dom = dayOfMonth(s.day);
+
   if (s.day > 10 && dom >= 15 && dom <= 19)
     out.push({
       id: `gst-${Math.floor(s.day / 28)}`, who: 'fico', priority: 3,
@@ -227,5 +238,6 @@ export function coachHints(s: SimState): CoachHint[] {
 /** Hints not snoozed by the student */
 export function activeHints(s: SimState): CoachHint[] {
   const snoozed = s.tutorial.snoozed ?? {};
+
   return coachHints(s).filter((h) => (snoozed[h.id] ?? -1) < s.day);
 }
