@@ -18,28 +18,7 @@ Built with React + TypeScript + Tailwind CSS. No server and no database: it runs
 
 ---
 
-## 1. Put it on GitHub Pages (no coding needed)
-
-1. On GitHub, create a new **public** repository named `brass-to-balance-sheet`.
-2. Click **Add file → Upload files** and drag in everything from this folder **except** the `.github` folder (your computer may hide it). Commit.
-3. Add the deploy workflow: **Add file → Create new file**, type the name `.github/workflows/deploy.yml` (the slashes create the folders), paste the contents of `.github/workflows/deploy.yml` from this folder, and commit.
-4. Go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
-5. Open the **Actions** tab and wait for the green tick (about 1–2 minutes). Your game is live at `https://<your-username>.github.io/brass-to-balance-sheet/`.
-
-Every later change you commit to `main` rebuilds and republishes the site automatically.
-
-### Run it on your own computer (optional)
-Install [Node.js 22](https://nodejs.org), then in this folder run:
-
-```bash
-npm install
-npm run dev      # local preview at http://localhost:5173
-npm run build    # production build in /dist
-```
-
----
-
-## 2. How to play
+## 1. How to play
 
 **Player guides (PDF).** Two guides can be downloaded inside the game, from the start screen and from **Help (?)**:
 
@@ -86,7 +65,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
 
 ---
 
-## 3. Key simulation mechanics
+## 2. Key simulation mechanics
 
 **Time.** 1 tick = 1 calendar day on real dates (366 days – 2028 is a leap year). Plants work Monday–Saturday; banks close on Sundays, 2nd/4th Saturdays and national holidays; the FX market trades Monday–Friday. Holidays (Diwali, Republic Day, Holi in Pune, Maharashtra Day…) close the plants with wages still paid.
 
@@ -149,7 +128,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
 
 ---
 
-## 4. Notes for faculty
+## 3. Notes for faculty
 
 * **Student handouts:** the [quick-start guide](public/Brass-to-Balance-Sheet-Quick-Start.pdf) and the [Standard Operating Procedures](public/Brass-to-Balance-Sheet-SOPs.pdf) can be shared with students before the first session.
 * **Same scenario for the whole class.** Market noise (demand, FX, vendor delays) comes from a seed. Default seed is `2027`; share a link such as `…/brass-to-balance-sheet/?seed=4501` to give a class or section its own common market. Add `&market=real` (e.g. `?seed=4501&market=real`) to replay the real FY 2025-26 market instead – good for discussing what actually happened to the rupee, freight and copper. In the replay, scripted market shocks are switched off; operational disruptions still happen.
@@ -159,7 +138,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
 
 ---
 
-## 5. Project structure
+## 4. Project structure
 
 ```
 ├── .github/workflows/deploy.yml   # build + publish to GitHub Pages
@@ -202,14 +181,6 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
     └── lib/                       # ₹ formatting, downloads, typed id helpers (ids.ts)
 tools/oxlint/anti-slop/            # vendored anti-slop lint rules (see its UPSTREAM.md); config in .oxlintrc.json
 ```
-
-### Code quality
-The source follows the [anti-slop](tools/oxlint/anti-slop/UPSTREAM.md) Oxlint rules: no unexplained type assertions (each remaining one carries a `// SAFETY:` comment saying why it holds), values from dropdowns and storage are parsed rather than cast, and statements are spaced for reading. To run the rules, install `oxlint` and `@oxlint/plugins` at the same exact version as development dependencies, then run `npx oxlint`.
-
-### Customising
-* Change prices, demand, vendors or the opening balance sheet in `src/data/masterData.ts`.
-* Add, move or remove disruptions in `src/data/scenario.ts` (each event has a day, headline and a list of effects).
-* If you change the shape of the saved state, bump `STATE_VERSION` in `src/engine/initialState.ts` so old browser saves are discarded.
 
 ---
 
