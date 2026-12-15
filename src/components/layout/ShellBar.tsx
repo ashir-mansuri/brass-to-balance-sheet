@@ -64,9 +64,9 @@ function ShellBtn({ icon, label, onClick, count, urgent, guide, expanded, childr
 const MENU = 'pop-in absolute right-0 top-11 z-50 rounded-xl bg-surface py-1.5 shadow-lift ring-1 ring-line';
 const ITEM = 'flex h-10 w-full items-center gap-2.5 px-4 text-left text-[14px] text-ink transition-colors hover:bg-subtle';
 
-export function ShellBar({ onMyHome, onStartScreen, onReset, onReport, onStudent, onBriefing, onHints, onMessages, onNews, onOpenApp, onActNote }: {
+export function ShellBar({ onMyHome, onStartScreen, onReset, onReport, onStudent, onBriefing, onTraining, onHints, onMessages, onNews, onOpenApp, onActNote }: {
   onMyHome: () => void; onStartScreen: () => void; onReset: () => void; onReport: () => void; onStudent: () => void;
-  onBriefing: () => void; onHints: () => void; onMessages: () => void; onNews: () => void; onOpenApp: (a: AppDef) => void; onActNote: (n: Note) => void;
+  onBriefing: () => void; onTraining: () => void; onHints: () => void; onMessages: () => void; onNews: () => void; onOpenApp: (a: AppDef) => void; onActNote: (n: Note) => void;
 }) {
   const { state } = useSim();
   const open = state.finished ? [] : (state.inbox ?? []).filter((m) => m.status === 'open');
@@ -98,7 +98,7 @@ export function ShellBar({ onMyHome, onStartScreen, onReset, onReport, onStudent
           </span>
           <ShellBtn icon="mail" label="Messages" onClick={onMessages} count={open.length} urgent={urgent} guide="messages" />
           <Bell onAct={onActNote} />
-          <HelpMenu onBriefing={onBriefing} onHints={onHints} onNews={onNews} />
+          <HelpMenu onBriefing={onBriefing} onTraining={onTraining} onHints={onHints} onNews={onNews} />
           <UserMenu onStudent={onStudent} onStartScreen={onStartScreen} onReport={onReport} onReset={onReset} />
         </div>
       </div>
@@ -256,7 +256,7 @@ function Bell({ onAct }: { onAct: (n: Note) => void }) {
   );
 }
 
-function HelpMenu({ onBriefing, onHints, onNews }: { onBriefing: () => void; onHints: () => void; onNews: () => void }) {
+function HelpMenu({ onBriefing, onTraining, onHints, onNews }: { onBriefing: () => void; onTraining: () => void; onHints: () => void; onNews: () => void }) {
   const { state, dispatch } = useSim();
   const nHints = activeHints(state).length;
   const [open, setOpen] = useState(false);
@@ -275,6 +275,10 @@ function HelpMenu({ onBriefing, onHints, onNews }: { onBriefing: () => void; onH
         <div role="menu" aria-label="Help" className={cx(MENU, 'w-72')}>
           <button role="menuitem" onClick={pick(onBriefing)} className={ITEM}>
             <Icon name="book" size={16} className="text-ink-2" /> Briefing
+          </button>
+          <button role="menuitem" onClick={pick(onTraining)} className={ITEM}>
+            <Icon name="cap" size={16} className="text-ink-2" /> Training
+            {state.training?.passedAt && <span className="tabular ml-auto text-[12px] text-muted">{state.training.best}/{state.training.of}</span>}
           </button>
           <button role="menuitem" onClick={pick(onHints)} className={ITEM}>
             <Icon name="lightbulb" size={16} className="text-ink-2" /> Hints

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BriefingModal } from './components/Briefing';
+import { TrainingModal } from './components/Training';
 import { Home } from './components/Home';
 import { ClosingModal } from './components/ClosingModal';
 import { DebriefModal } from './components/DebriefModal';
@@ -74,6 +75,8 @@ function Shell() {
   const [viewDebrief, setViewDebrief] = useState<number | null>(null);
   const [showClosing, setShowClosing] = useState(true);
   const [showBriefing, setShowBriefing] = useState(false);
+  // pre-game training: 'gate' before a new year starts, 'review' when reopened from Help
+  const [training, setTraining] = useState<'gate' | 'review' | null>(null);
   const [showHints, setShowHints] = useState(false);
   const [showMessages, setShowMessages] = useState(false);
   const [showNews, setShowNews] = useState(false);
@@ -176,10 +179,12 @@ function Shell() {
           setShowHome(false);
           go(m ?? module);
         }}
-        onStarted={(needsBriefing) => {
+        onStarted={(newYear) => {
           setShowHome(false);
           setViewDebrief(null);
-          setShowBriefing(needsBriefing);
+          // a new year opens the training first; the briefing follows once it is done
+          setTraining(newYear ? 'gate' : null);
+          setShowBriefing(false);
           go('overview');
         }}
       />
@@ -194,6 +199,7 @@ function Shell() {
         onReport={() => (module === 'log' ? setShowStudent(true) : go('log'))}
         onStudent={() => setShowStudent(true)}
         onBriefing={() => setShowBriefing(true)}
+        onTraining={() => setTraining('review')}
         onHints={() => setShowHints(true)}
         onMessages={() => setShowMessages(true)}
         onNews={() => setShowNews(true)}
@@ -225,8 +231,21 @@ function Shell() {
       <Notifications onGo={go} />
       {showNews && <NewsModal onClose={() => setShowNews(false)} />}
       {showHints && <HintsModal onClose={() => setShowHints(false)} onGo={go} />}
-      {showMessages && !showBriefing && !(state.closing && showClosing) && debriefQ === null && <MessagesModal onClose={() => setShowMessages(false)} onGo={go} />}
+      {showMessages && !showBriefing && !training && !(state.closing && showClosing) && debriefQ === null && <MessagesModal onClose={() => setShowMessages(false)} onGo={go} />}
       {showBriefing && <BriefingModal first={!state.briefed} onClose={() => setShowBriefing(false)} onGo={go} />}
+      {training && (
+        <TrainingModal
+          gate={training === 'gate'}
+          onDone={() => {
+            if (training === 'gate') setShowBriefing(true);
+            setTraining(null);
+          }}
+          onExit={() => {
+            setTraining(null);
+            openHome();
+          }}
+        />
+      )}
       {state.closing && showClosing && <ClosingModal onClose={() => setShowClosing(false)} />}
       {debriefQ !== null && <DebriefModal quarter={debriefQ} onClose={closeDebrief} />}
       {showStudent && (

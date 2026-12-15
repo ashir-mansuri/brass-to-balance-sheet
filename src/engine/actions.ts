@@ -68,6 +68,8 @@ export type Action =
   | { type: 'CLEAR_TOAST' }
   | { type: 'RESET'; seed: number; marketMode?: MarketMode }
   | { type: 'BRIEFED' }
+  | { type: 'TRAINING_READ'; lesson: string }
+  | { type: 'TRAINING_ATTEMPT'; score: number; of: number; pass: number; at: string }
   | { type: 'GUIDE_SKIP'; id: string; skip: boolean }
   | { type: 'HINT_SNOOZE'; id: string; days: number }
   | { type: 'HINT_CLUE'; id: string }
@@ -91,12 +93,26 @@ export function reducer(state: SimState, action: Action): SimState {
       s.student = state.student;
       s.tutorial = { enabled: state.tutorial.enabled, visited: [] };
       s.briefed = state.briefed;
+      s.training = state.training;
 
       return s;
     }
 
     case 'BRIEFED': {
       return state.briefed ? state : { ...state, briefed: true };
+    }
+
+    case 'TRAINING_READ': {
+      const t = state.training ?? { read: [], attempts: 0, best: 0, of: 0 };
+
+      return t.read.includes(action.lesson) ? state : { ...state, training: { ...t, read: [...t.read, action.lesson] } };
+    }
+
+    case 'TRAINING_ATTEMPT': {
+      const t = state.training ?? { read: [], attempts: 0, best: 0, of: 0 };
+      const passedAt = t.passedAt ?? (action.score >= action.pass ? action.at : undefined);
+
+      return { ...state, training: { ...t, attempts: t.attempts + 1, best: Math.max(t.best, action.score), of: action.of, last: action.score, passedAt } };
     }
 
     case 'GUIDE_SKIP': {

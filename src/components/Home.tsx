@@ -7,6 +7,7 @@ import { BOARD_TARGETS, MD, TEAM } from '../data/story';
 import { dateLabel, dayInQuarter, quarterLength, quarterOf } from '../engine/calc';
 import { gradeOf, liveScore } from '../engine/debrief';
 import { createInitialState } from '../engine/initialState';
+import { PASS_MARK, TRAINING_MINUTES } from '../data/training';
 import { APP_VERSION, overallScore } from '../engine/report';
 import type { MarketMode, ModuleId } from '../engine/types';
 import { setPrefs, usePrefs, type Appearance } from '../hooks/usePrefs';
@@ -46,7 +47,7 @@ const APPEARANCES: { id: Appearance; label: string }[] = [
   { id: 'auto', label: 'Auto' },
 ];
 
-export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId) => void; onStarted: (needsBriefing: boolean) => void }) {
+export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId) => void; onStarted: (newYear: boolean) => void }) {
   const { state, dispatch } = useSim();
   const prefs = usePrefs();
   const opening = useMemo(() => createInitialState(2027, 'SIM'), []);
@@ -77,7 +78,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
     if (reset) dispatch({ type: 'RESET', seed: seedNum, marketMode: mode });
     dispatch({ type: 'SET_STUDENT', student: { ...state.student, name: name.trim(), roll: roll.trim() } });
     dispatch({ type: 'TUTORIAL', enabled: guided });
-    // the managing director's briefing opens for a new game, not when it was already read
+    // a new game opens the pre-game training, then the managing director's briefing
     onStarted(reset || !state.briefed);
   };
 
@@ -238,6 +239,10 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
           </div>
 
           <ol className="mt-5 space-y-2 border-l-2 border-line pl-4 text-[13px] text-ink-2" aria-label="What happens next">
+            <li className="relative">
+              <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />
+              {state.training?.passedAt ? `Pre-game training – passed with ${state.training.best} / ${state.training.of}; review it or go straight on` : `Pre-game training: seven short lessons and a knowledge check (about ${TRAINING_MINUTES} minutes, ${PASS_MARK} of 10 to start)`}
+            </li>
             <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />A short briefing from {MD.name}, the managing director</li>
             <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />Your first week, with the step-by-step guide if it is on</li>
             <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />Your first board review on {dateLabel(quarters[0].last)} 2027</li>

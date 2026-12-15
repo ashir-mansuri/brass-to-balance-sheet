@@ -659,6 +659,18 @@ export type MarketMode = 'SIM' | 'HISTORY';
 
 export type MetalId = 'cu' | 'al' | 'zn';
 
+export interface TrainingRecord {
+  /** lesson ids the student has opened */
+  read: string[];
+  attempts: number;
+  /** best knowledge-check score, out of `of` */
+  best: number;
+  of: number;
+  last?: number;
+  /** ISO time of the first passing attempt */
+  passedAt?: string;
+}
+
 export interface SimState {
   version: number;
   seed: number;
@@ -666,6 +678,8 @@ export interface SimState {
   marketMode: MarketMode;
   /** the student has seen the opening briefing */
   briefed?: boolean;
+  /** pre-game training: lessons opened and knowledge-check results (kept when a new year starts) */
+  training?: TrainingRecord;
   rng: number;
   day: number;
   finished: boolean;

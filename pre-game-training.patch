@@ -1,0 +1,1950 @@
+From 55b763f99352dd9a110ddd70f895520972599fe8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 12:51:00 +0530
+Subject: [PATCH] Add pre-game training before the year starts
+
+A training course now opens after "Start the year" and before the
+managing director's briefing: seven short lessons with worked examples
+computed from the master data, calculators (reorder point, price change,
+cash conversion cycle, board score), a quick question per lesson and a
+ten-question knowledge check. On a student's first game the year starts
+only after 7 of 10 are right; right answers stay hidden until a pass.
+The result goes into the session report and the start screen, and the
+training can be reopened from Help > Training. Presenter mode can skip it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UXm7D9Qo7ehc2ZwWVrx7Li
+---
+ README.md                          |    5 +-
+ package.json                       |    2 +-
+ src/App.tsx                        |   25 +-
+ src/components/Home.tsx            |    9 +-
+ src/components/Training.tsx        | 1340 ++++++++++++++++++++++++++++
+ src/components/icons.tsx           |    1 +
+ src/components/layout/ShellBar.tsx |   12 +-
+ src/data/training.ts               |  226 +++++
+ src/engine/actions.ts              |   16 +
+ src/engine/report.ts               |   22 +-
+ src/engine/types.ts                |   14 +
+ 11 files changed, 1658 insertions(+), 14 deletions(-)
+ create mode 100644 src/components/Training.tsx
+ create mode 100644 src/data/training.ts
+
+diff --git a/README.md b/README.md
+index e963e68..d38540c 100644
+--- a/README.md
++++ b/README.md
+@@ -52,7 +52,7 @@ Every workspace opens with four **headline cards** – one number each, tap to j
+ | **Closing cockpit** | At each quarter end: GR/IR clearing (MR11/F.19) → FX revaluation (FAGL_FCV) → tax provision → trial balance & period close (OB52) |
+ | **Decision log** | Every decision with day & cash position; **CSV / JSON session report** for submission |
+ 
+-**The story.** Students join Malabar as its new *Planning & Finance Lead* on 1 April 2027, after a year in which the company grew sales but ran short of cash, delivered late and left its export income unhedged. A briefing opens on a new game: a welcome letter from the managing director (Leela Menon), the company's history, the business on one page (products, customers, plants, suppliers, opening position), the team (finance, purchasing, two plant heads, sales – each linked to their module), how the cockpit works, how the board scores each quarter, a first-week checklist and a glossary of 37 terms. It can be reopened from **Briefing** in the top bar. After each quarter's debrief the managing director sends a memo reacting to the grade and flagging what lies ahead. All people and companies are fictional.
++**The story.** Students join Malabar as its new *Planning & Finance Lead* on 1 April 2027, after a year in which the company grew sales but ran short of cash, delivered late and left its export income unhedged. **Pre-game training** opens first on a new game: seven short lessons (how the company makes money, planning production, buying parts, selling, cash and working capital, exports/FX and the books, how the board scores) with worked examples computed from the game's own master data, calculators for reorder points, price changes, the cash conversion cycle and the board score, a quick question in each lesson, and a ten-question knowledge check. On a student's first game the year starts only after 7 of 10 are right (unlimited retries; the right answers stay hidden until a pass). The best result, attempts and lessons opened go into the session report; the training can be reopened from **Help › Training**, and in presenter mode a lecturer can skip it for a demo. The briefing follows: a welcome letter from the managing director (Leela Menon), the company's history, the business on one page (products, customers, plants, suppliers, opening position), the team (finance, purchasing, two plant heads, sales – each linked to their module), how the cockpit works, how the board scores each quarter, a first-week checklist and a glossary of 37 terms. It can be reopened from **Briefing** in the top bar. After each quarter's debrief the managing director sends a memo reacting to the grade and flagging what lies ahead. All people and companies are fictional.
+ 
+ **Reading the dashboard.** Early in a quarter a margin on a few invoices means little, so the dashboard shows *operating profit in ₹* until sales pass ₹50 lakh, then switches to the margin. On-time delivery counts delivered orders and flags open orders that are already late next to it. Cards that have nothing to show yet say what will appear and what to do.
+ 
+@@ -153,6 +153,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
+     │   ├── scenario.ts            # dated disruption events
+     │   ├── guide.ts               # guided mode: the 16-step first-quarter guide
+     │   ├── story.ts               # the story: team, customer & supplier contacts, MD letters & quarter memos, glossary
++    │   ├── training.ts            # pre-game training: lessons, quick checks, knowledge check and pass mark
+     │   └── tutorial.ts            # short notes at the top of each module
+     ├── engine/                    # pure TypeScript – no React
+     │   ├── types.ts               # domain types
+@@ -177,7 +178,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
+     ├── components/
+     │   ├── layout/                # shell bar, space navigation, footer toolbar, notifications, news, tutorial
+     │   ├── modules/               # My Home, Finance, Materials, Production, Sales, Treasury & FX, Decision log
+-    │   ├── Briefing.tsx, Messages.tsx, DebriefModal.tsx, ClosingModal.tsx, DocFlow.tsx, charts.tsx, ui.tsx, icons.tsx
++    │   ├── Training.tsx (pre-game training), Briefing.tsx, Messages.tsx, DebriefModal.tsx, ClosingModal.tsx, DocFlow.tsx, charts.tsx, ui.tsx, icons.tsx
+     └── lib/                       # ₹ formatting, downloads, typed id helpers (ids.ts)
+ tools/oxlint/anti-slop/            # vendored anti-slop lint rules (see its UPSTREAM.md); config in .oxlintrc.json
+ ```
+diff --git a/package.json b/package.json
+index c760517..5e851bc 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "brass-to-balance-sheet",
+   "private": true,
+-  "version": "1.11.3",
++  "version": "1.12.0",
+   "description": "ERP training simulation (FI/CO, MM, SD, PP/SCM) for business & supply chain students",
+   "type": "module",
+   "scripts": {
+diff --git a/src/App.tsx b/src/App.tsx
+index d67c0a2..2bc0919 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,5 +1,6 @@
+ import { useEffect, useState } from 'react';
+ import { BriefingModal } from './components/Briefing';
++import { TrainingModal } from './components/Training';
+ import { Home } from './components/Home';
+ import { ClosingModal } from './components/ClosingModal';
+ import { DebriefModal } from './components/DebriefModal';
+@@ -74,6 +75,8 @@ function Shell() {
+   const [viewDebrief, setViewDebrief] = useState<number | null>(null);
+   const [showClosing, setShowClosing] = useState(true);
+   const [showBriefing, setShowBriefing] = useState(false);
++  // pre-game training: 'gate' before a new year starts, 'review' when reopened from Help
++  const [training, setTraining] = useState<'gate' | 'review' | null>(null);
+   const [showHints, setShowHints] = useState(false);
+   const [showMessages, setShowMessages] = useState(false);
+   const [showNews, setShowNews] = useState(false);
+@@ -176,10 +179,12 @@ function Shell() {
+           setShowHome(false);
+           go(m ?? module);
+         }}
+-        onStarted={(needsBriefing) => {
++        onStarted={(newYear) => {
+           setShowHome(false);
+           setViewDebrief(null);
+-          setShowBriefing(needsBriefing);
++          // a new year opens the training first; the briefing follows once it is done
++          setTraining(newYear ? 'gate' : null);
++          setShowBriefing(false);
+           go('overview');
+         }}
+       />
+@@ -194,6 +199,7 @@ function Shell() {
+         onReport={() => (module === 'log' ? setShowStudent(true) : go('log'))}
+         onStudent={() => setShowStudent(true)}
+         onBriefing={() => setShowBriefing(true)}
++        onTraining={() => setTraining('review')}
+         onHints={() => setShowHints(true)}
+         onMessages={() => setShowMessages(true)}
+         onNews={() => setShowNews(true)}
+@@ -225,8 +231,21 @@ function Shell() {
+       <Notifications onGo={go} />
+       {showNews && <NewsModal onClose={() => setShowNews(false)} />}
+       {showHints && <HintsModal onClose={() => setShowHints(false)} onGo={go} />}
+-      {showMessages && !showBriefing && !(state.closing && showClosing) && debriefQ === null && <MessagesModal onClose={() => setShowMessages(false)} onGo={go} />}
++      {showMessages && !showBriefing && !training && !(state.closing && showClosing) && debriefQ === null && <MessagesModal onClose={() => setShowMessages(false)} onGo={go} />}
+       {showBriefing && <BriefingModal first={!state.briefed} onClose={() => setShowBriefing(false)} onGo={go} />}
++      {training && (
++        <TrainingModal
++          gate={training === 'gate'}
++          onDone={() => {
++            if (training === 'gate') setShowBriefing(true);
++            setTraining(null);
++          }}
++          onExit={() => {
++            setTraining(null);
++            openHome();
++          }}
++        />
++      )}
+       {state.closing && showClosing && <ClosingModal onClose={() => setShowClosing(false)} />}
+       {debriefQ !== null && <DebriefModal quarter={debriefQ} onClose={closeDebrief} />}
+       {showStudent && (
+diff --git a/src/components/Home.tsx b/src/components/Home.tsx
+index cc5434e..7d1d339 100644
+--- a/src/components/Home.tsx
++++ b/src/components/Home.tsx
+@@ -7,6 +7,7 @@ import { BOARD_TARGETS, MD, TEAM } from '../data/story';
+ import { dateLabel, dayInQuarter, quarterLength, quarterOf } from '../engine/calc';
+ import { gradeOf, liveScore } from '../engine/debrief';
+ import { createInitialState } from '../engine/initialState';
++import { PASS_MARK, TRAINING_MINUTES } from '../data/training';
+ import { APP_VERSION, overallScore } from '../engine/report';
+ import type { MarketMode, ModuleId } from '../engine/types';
+ import { setPrefs, usePrefs, type Appearance } from '../hooks/usePrefs';
+@@ -46,7 +47,7 @@ const APPEARANCES: { id: Appearance; label: string }[] = [
+   { id: 'auto', label: 'Auto' },
+ ];
+ 
+-export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId) => void; onStarted: (needsBriefing: boolean) => void }) {
++export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId) => void; onStarted: (newYear: boolean) => void }) {
+   const { state, dispatch } = useSim();
+   const prefs = usePrefs();
+   const opening = useMemo(() => createInitialState(2027, 'SIM'), []);
+@@ -77,7 +78,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
+     if (reset) dispatch({ type: 'RESET', seed: seedNum, marketMode: mode });
+     dispatch({ type: 'SET_STUDENT', student: { ...state.student, name: name.trim(), roll: roll.trim() } });
+     dispatch({ type: 'TUTORIAL', enabled: guided });
+-    // the managing director's briefing opens for a new game, not when it was already read
++    // a new game opens the pre-game training, then the managing director's briefing
+     onStarted(reset || !state.briefed);
+   };
+ 
+@@ -238,6 +239,10 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
+           </div>
+ 
+           <ol className="mt-5 space-y-2 border-l-2 border-line pl-4 text-[13px] text-ink-2" aria-label="What happens next">
++            <li className="relative">
++              <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />
++              {state.training?.passedAt ? `Pre-game training – passed with ${state.training.best} / ${state.training.of}; review it or go straight on` : `Pre-game training: seven short lessons and a knowledge check (about ${TRAINING_MINUTES} minutes, ${PASS_MARK} of 10 to start)`}
++            </li>
+             <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />A short briefing from {MD.name}, the managing director</li>
+             <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />Your first week, with the step-by-step guide if it is on</li>
+             <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />Your first board review on {dateLabel(quarters[0].last)} 2027</li>
+diff --git a/src/components/Training.tsx b/src/components/Training.tsx
+new file mode 100644
+index 0000000..de0cb2e
+--- /dev/null
++++ b/src/components/Training.tsx
+@@ -0,0 +1,1340 @@
++// Pre-game training: seven short lessons with worked examples from the game's
++// own data, a quick question in each, and a ten-question knowledge check.
++// Opens after "Start the year" and before the briefing; on a student's first
++// game the year starts only after the check is passed. Reopen it from Help.
++import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
++import { MONTHS } from '../data/calendar';
++import {
++  BANK_RATE, CREDIT_LIMITS, DEPRECIATION_PER_DAY, FWD_PREMIUM, FX_OPEN, HOLDING_RATE, HUB_IDS, HUBS, LABOUR_RATE, MATERIALS, MSME_MULTIPLE, OD_LIMIT, OD_PENAL, OD_SPREAD, OT_CAP_PER_WORKER_QUARTER, OT_HOURS_PER_WORKER_DAY, OT_RATE, OVERHEAD_PER_DAY, PRODUCT_IDS, PRODUCTS, REGION_IDS, REGIONS, REPO_RATE, VENDORS,
++} from '../data/masterData';
++import { BOARD_TARGETS } from '../data/story';
++import { knowledgeCheck, LESSONS, PASS_MARK, quickChecks, TRAINING_MINUTES, unitContribution, type LessonId, type Question } from '../data/training';
++import { landedEstimate } from '../engine/calc';
++import { CLOSE_STEPS } from '../engine/closing';
++import { scoreQuarter } from '../engine/debrief';
++import { createInitialState } from '../engine/initialState';
++import type { ProductId, RegionId } from '../engine/types';
++import { usePrefs } from '../hooks/usePrefs';
++import { useSim } from '../hooks/useSimulation';
++import { inr, inrShort, money, num, pct } from '../lib/format';
++import { Icon } from './icons';
++import { Badge, Button, cx, Modal, TCode } from './ui';
++
++type PageId = 'intro' | LessonId | 'check';
++const PAGES: PageId[] = ['intro', ...LESSONS.map((l) => l.id), 'check'];
++const isLesson = (p: PageId): p is LessonId => p !== 'intro' && p !== 'check';
++const lessonOf = (id: LessonId) => LESSONS.find((l) => l.id === id) ?? LESSONS[0];
++
++/**
++ * gate: opened before a new year starts. Until the check is passed, closing
++ * returns to the start screen; once passed, closing continues to the briefing.
++ */
++export function TrainingModal({ gate, onDone, onExit }: { gate: boolean; onDone: () => void; onExit: () => void }) {
++  const { state, dispatch } = useSim();
++  const prefs = usePrefs();
++  const rec = state.training;
++  const passed = !!rec?.passedAt;
++  const read = new Set(rec?.read ?? []);
++  const allRead = LESSONS.every((l) => read.has(l.id));
++  const [page, setPage] = useState<PageId>('intro');
++  const idx = PAGES.indexOf(page);
++  const top = useRef<HTMLDivElement>(null);
++
++  // knowledge check: one attempt at a time, options shuffled per attempt
++  const questions = useMemo(() => knowledgeCheck(), []);
++  const [attempt, setAttempt] = useState(rec?.attempts ?? 0);
++  const [answers, setAnswers] = useState<(number | null)[]>(() => questions.map(() => null));
++  const [result, setResult] = useState<number | null>(null);
++
++  useEffect(() => {
++    top.current?.scrollIntoView({ block: 'start' });
++  }, [page]);
++
++  const open = (p: PageId) => {
++    if (p === 'check' && !allRead && !passed) return;
++
++    if (isLesson(p) && !read.has(p)) dispatch({ type: 'TRAINING_READ', lesson: p });
++    setPage(p);
++  };
++
++  const submit = () => {
++    const score = answers.reduce<number>((a, x, i) => a + (x === questions[i].answer ? 1 : 0), 0);
++    setResult(score);
++    dispatch({ type: 'TRAINING_ATTEMPT', score, of: questions.length, pass: PASS_MARK, at: new Date().toISOString() });
++    top.current?.scrollIntoView({ block: 'start' });
++  };
++
++  const retry = () => {
++    setAnswers(questions.map(() => null));
++    setResult(null);
++    setAttempt((a) => a + 1);
++    top.current?.scrollIntoView({ block: 'start' });
++  };
++
++  const canContinue = passed || (result !== null && result >= PASS_MARK);
++  const close = () => (gate && !canContinue ? onExit() : onDone());
++  const next = PAGES[idx + 1];
++  const nextLabel = next === 'check' ? 'Knowledge check' : next && isLesson(next) ? lessonOf(next).title : '';
++  const checkLocked = !allRead && !passed;
++
++  let footer: ReactNode;
++
++  if (page === 'check') {
++    footer =
++      result === null ? (
++        <>
++          <span className="mr-auto text-[13px] text-muted">
++            {answers.filter((a) => a !== null).length} of {questions.length} answered · {PASS_MARK} correct to pass
++          </span>
++          <Button variant="ghost" onClick={() => setPage(PAGES[idx - 1])}>
++            Back
++          </Button>
++          <Button variant="primary" disabled={answers.some((a) => a === null)} onClick={submit}>
++            Check my answers
++          </Button>
++        </>
++      ) : (
++        <>
++          <span className="mr-auto" />
++          {result < questions.length && (
++            <Button variant={canContinue ? 'secondary' : 'primary'} onClick={retry}>
++              <Icon name="reset" size={16} /> Try again
++            </Button>
++          )}
++          {canContinue && (
++            <Button variant="primary" onClick={onDone}>
++              {gate ? 'Continue to the briefing' : 'Close'} <Icon name="arrowRight" size={16} />
++            </Button>
++          )}
++        </>
++      );
++  } else {
++    footer = (
++      <>
++        <div className="mr-auto flex items-center gap-1.5" aria-hidden="true">
++          {PAGES.map((p, i) => (
++            <span key={p} className={cx('h-1.5 rounded-full transition-colors', i === idx ? 'w-5 bg-brand' : isLesson(p) && read.has(p) ? 'w-1.5 bg-muted' : 'w-1.5 bg-line')} />
++          ))}
++        </div>
++        {gate && !passed && prefs.presenter && (
++          <Button variant="ghost" onClick={onDone} title="Presenter mode: start without the training">
++            Skip for this demo
++          </Button>
++        )}
++        {gate && passed && (
++          <Button variant={page === 'intro' ? 'primary' : 'secondary'} onClick={onDone}>
++            Continue to the briefing
++          </Button>
++        )}
++        {idx > 0 && (
++          <Button variant="ghost" onClick={() => setPage(PAGES[idx - 1])}>
++            Back
++          </Button>
++        )}
++        {next === 'check' && checkLocked ? (
++          <Button variant="primary" onClick={() => open(LESSONS.find((l) => !read.has(l.id))?.id ?? 'money')}>
++            Open the lessons you have not read
++          </Button>
++        ) : (
++          next && (
++            <Button variant={gate && passed && page === 'intro' ? 'secondary' : 'primary'} onClick={() => open(next)}>
++              {page === 'intro' ? (passed ? 'Review the lessons' : 'Start lesson 1') : `Next: ${nextLabel}`} <Icon name="arrowRight" size={16} />
++            </Button>
++          )
++        )}
++      </>
++    );
++  }
++
++  return (
++    <Modal
++      open
++      wide
++      onClose={close}
++      title={
++        <span className="flex items-center gap-2">
++          <Icon name="cap" /> Pre-game training
++        </span>
++      }
++      footer={footer}
++    >
++      <div ref={top} className="scroll-mt-4" />
++      <div className="grid gap-5 md:grid-cols-[12.5rem_minmax(0,1fr)]">
++        <nav aria-label="Training lessons" className="scroll-x -mx-1 flex gap-1 md:mx-0 md:flex-col">
++          {PAGES.map((p, i) => {
++            const done = isLesson(p) ? read.has(p) : p === 'check' ? passed : true;
++            const locked = p === 'check' && checkLocked;
++
++            return (
++              <button
++                key={p}
++                onClick={() => open(p)}
++                disabled={locked}
++                aria-current={page === p ? 'step' : undefined}
++                className={cx(
++                  'flex shrink-0 items-start gap-2 whitespace-nowrap rounded-md px-3 py-2 text-left text-[13px] md:whitespace-normal',
++                  page === p ? 'bg-brand-soft font-semibold text-brand' : 'text-muted hover:bg-canvas hover:text-ink',
++                  locked && 'cursor-not-allowed opacity-60 hover:bg-transparent hover:text-muted',
++                  p === 'check' && 'md:mt-2 md:border-t md:border-line md:pt-3',
++                )}
++              >
++                <span className={cx('tabular mt-px grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-[11px]', done && p !== 'intro' ? 'bg-good text-white' : 'ring-1 ring-inset ring-line-strong')}>
++                  {done && p !== 'intro' ? <Icon name="check" size={12} /> : p === 'intro' ? '·' : p === 'check' ? '?' : i}
++                </span>
++                <span className="leading-snug">
++                  {p === 'intro' ? 'Before you start' : p === 'check' ? 'Knowledge check' : lessonOf(p).title}
++                  {locked && <span className="block text-[11px] font-normal">Read every lesson first</span>}
++                </span>
++              </button>
++            );
++          })}
++        </nav>
++        <div className="min-w-0">
++          {page === 'intro' && <Intro gate={gate} read={read} onOpen={open} />}
++          {page === 'money' && <MoneyLesson />}
++          {page === 'plan' && <PlanLesson />}
++          {page === 'buy' && <BuyLesson />}
++          {page === 'sell' && <SellLesson />}
++          {page === 'cash' && <CashLesson />}
++          {page === 'fx' && <FxLesson />}
++          {page === 'score' && <ScoreLesson />}
++          {page === 'check' && <Check questions={questions} attempt={attempt} answers={answers} setAnswers={setAnswers} result={result} gate={gate} onReview={open} />}
++        </div>
++      </div>
++    </Modal>
++  );
++}
++
++// ── building blocks ─────────────────────────────────────────
++function H({ children, sub, n }: { children: ReactNode; sub?: string; n?: number }) {
++  return (
++    <div className="mb-4">
++      {n !== undefined && <div className="mb-1 text-[12px] font-semibold text-brand">Lesson {n} of {LESSONS.length}</div>}
++      <h3 className="text-lg font-semibold leading-snug">{children}</h3>
++      {sub && <p className="mt-0.5 text-[13px] text-muted">{sub}</p>}
++    </div>
++  );
++}
++
++function LessonHead({ id }: { id: LessonId }) {
++  const l = lessonOf(id);
++
++  return (
++    <H n={LESSONS.indexOf(l) + 1} sub={`About ${l.minutes} minutes · After this lesson you can: ${l.goal.charAt(0).toLowerCase()}${l.goal.slice(1)}`}>
++      {l.title}
++    </H>
++  );
++}
++
++function Label({ children }: { children: ReactNode }) {
++  return <div className="mb-2 text-[12px] font-semibold text-muted">{children}</div>;
++}
++
++function KeyIdea({ children }: { children: ReactNode }) {
++  return (
++    <div className="rounded-lg border border-brand/30 bg-brand-soft/60 px-4 py-3 text-[14px] leading-relaxed text-ink">
++      <div className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-brand-ink">
++        <Icon name="lightbulb" size={14} /> Key idea
++      </div>
++      {children}
++    </div>
++  );
++}
++
++function Watch({ children }: { children: ReactNode }) {
++  return (
++    <div className="rounded-lg border border-warn/40 bg-warn-soft px-4 py-3 text-[13px] leading-relaxed text-ink">
++      <div className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-warn-ink">
++        <Icon name="alert" size={14} /> Watch out
++      </div>
++      {children}
++    </div>
++  );
++}
++
++function Where({ items }: { items: [string, string?][] }) {
++  return (
++    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-subtle px-3 py-2 text-[12px] text-ink-2 ring-1 ring-inset ring-line">
++      <span className="font-semibold text-ink">In the cockpit:</span>
++      {items.map(([path, code]) => (
++        <span key={path} className="inline-flex items-center gap-1.5">
++          {path}
++          {code && <TCode>{code}</TCode>}
++        </span>
++      ))}
++    </div>
++  );
++}
++
++function Section({ title, children }: { title: string; children: ReactNode }) {
++  return (
++    <section>
++      <Label>{title}</Label>
++      {children}
++    </section>
++  );
++}
++
++const tbl = 'w-full text-[13px]';
++const thc = 'whitespace-nowrap px-3 py-2 text-left font-semibold';
++const thn = 'whitespace-nowrap px-3 py-2 text-right font-semibold';
++const tdc = 'px-3 py-2';
++const tdn = 'tabular whitespace-nowrap px-3 py-2 text-right';
++
++function TableBox({ children }: { children: ReactNode }) {
++  return <div className="overflow-x-auto rounded-lg border border-line">{children}</div>;
++}
++
++function Slider({ label, value, min, max, step = 1, onChange, show }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; show?: string }) {
++  return (
++    <label className="block">
++      <span className="flex items-baseline justify-between gap-2 text-[12px] text-muted">
++        {label}
++        <span className="tabular whitespace-nowrap text-[13px] font-semibold text-ink">{show ?? num(value)}</span>
++      </span>
++      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-1 w-full accent-brand" />
++    </label>
++  );
++}
++
++function Out({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'good' | 'bad' }) {
++  return (
++    <div className="rounded-md bg-surface px-3 py-2 ring-1 ring-inset ring-line">
++      <div className="text-[12px] text-muted">{label}</div>
++      <div className={cx('tabular text-[17px] font-semibold', tone === 'good' && 'text-good', tone === 'bad' && 'text-bad')}>{value}</div>
++      {sub && <div className="text-[12px] text-muted">{sub}</div>}
++    </div>
++  );
++}
++
++function TryIt({ title, children }: { title: string; children: ReactNode }) {
++  return (
++    <section className="rounded-lg border border-line bg-subtle p-4">
++      <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold">
++        <Badge tone="info">Try it</Badge> {title}
++      </div>
++      {children}
++    </section>
++  );
++}
++
++// ── questions ───────────────────────────────────────────────
++/** reveal: show right and wrong; hideAnswer: on a failed attempt, mark a wrong choice without showing the right one */
++function Options({ q, order, chosen, reveal, onPick, name, hideAnswer = false }: { q: Question; order: number[]; chosen: number | null; reveal: boolean; onPick: (i: number) => void; name: string; hideAnswer?: boolean }) {
++  return (
++    <div role="radiogroup" aria-labelledby={name} className="mt-2 grid gap-1.5">
++      {order.map((i) => {
++        const isChosen = chosen === i;
++        const right = reveal && i === q.answer && (!hideAnswer || isChosen);
++        const wrong = reveal && isChosen && i !== q.answer;
++
++        return (
++          <button
++            key={i}
++            role="radio"
++            aria-checked={isChosen}
++            onClick={() => onPick(i)}
++            className={cx(
++              'flex items-start gap-2.5 rounded-md border px-3 py-2 text-left text-[13px] leading-snug transition-colors',
++              right ? 'border-good bg-good-soft' : wrong ? 'border-bad bg-bad-soft' : isChosen ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand/50 hover:bg-subtle',
++            )}
++          >
++            <span className={cx('mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border', isChosen ? 'border-brand' : 'border-line-strong', right && 'border-good', wrong && 'border-bad')}>
++              {isChosen && <span className={cx('h-2 w-2 rounded-full', right ? 'bg-good' : wrong ? 'bg-bad' : 'bg-brand')} />}
++            </span>
++            <span className="flex-1">{q.options[i]}</span>
++            {right && <Icon name="check" size={16} className="shrink-0 text-good" />}
++            {wrong && <Icon name="x" size={16} className="shrink-0 text-bad" />}
++          </button>
++        );
++      })}
++    </div>
++  );
++}
++
++function QuickCheck({ q }: { q: Question }) {
++  const [chosen, setChosen] = useState<number | null>(null);
++  const ok = chosen === q.answer;
++  const order = useMemo(() => q.options.map((_, i) => i), [q]);
++
++  return (
++    <section className="rounded-lg border border-line p-4">
++      <div className="flex items-center gap-2 text-[12px] font-semibold text-muted">
++        <Icon name="help" size={14} /> Quick check
++      </div>
++      <p id={q.id} className="mt-1 text-[14px] font-medium leading-snug">
++        {q.prompt}
++      </p>
++      <Options q={q} order={order} chosen={chosen} reveal={chosen !== null} onPick={setChosen} name={q.id} />
++      {chosen !== null && (
++        <p className={cx('mt-2 rounded-md px-3 py-2 text-[13px] leading-snug', ok ? 'bg-good-soft text-ink' : 'bg-bad-soft text-ink')} role="status">
++          <b className="font-semibold">{ok ? 'Right. ' : 'Not quite – try another answer. '}</b>
++          {ok && q.explain}
++        </p>
++      )}
++    </section>
++  );
++}
++
++/** the same shuffle for the same attempt, so the order stays put while answering */
++function shuffled(n: number, seed: number): number[] {
++  const out = Array.from({ length: n }, (_, i) => i);
++  let x = (seed * 2654435761) >>> 0 || 1;
++
++  for (let i = n - 1; i > 0; i--) {
++    x ^= x << 13;
++    x ^= x >>> 17;
++    x ^= x << 5;
++    x >>>= 0;
++    const j = x % (i + 1);
++    [out[i], out[j]] = [out[j], out[i]];
++  }
++
++  return out;
++}
++
++function Check({ questions, attempt, answers, setAnswers, result, gate, onReview }: {
++  questions: Question[]; attempt: number; answers: (number | null)[]; setAnswers: (a: (number | null)[]) => void; result: number | null; gate: boolean; onReview: (p: PageId) => void;
++}) {
++  const { state } = useSim();
++  const rec = state.training;
++  const pass = result !== null && result >= PASS_MARK;
++  const weak = result === null ? [] : [...new Set(questions.filter((q, i) => answers[i] !== q.answer).map((q) => q.lesson))];
++
++  return (
++    <div className="space-y-4">
++      <H sub={`${questions.length} questions on the seven lessons. You need ${PASS_MARK} right${gate ? ' to start the year' : ''}; you can try as often as you like. Your best result goes into the session report.`}>Knowledge check</H>
++      {result !== null && (
++        <div className={cx('rounded-lg px-4 py-3 ring-1 ring-inset', pass ? 'bg-good-soft ring-good/40' : 'bg-warn-soft ring-warn/40')} role="status">
++          <div className="flex flex-wrap items-baseline gap-x-3">
++            <span className="tabular text-[28px] font-light leading-none">
++              {result} / {questions.length}
++            </span>
++            <span className={cx('text-[15px] font-semibold', pass ? 'text-good' : 'text-warn-ink')}>{pass ? 'Passed' : `Not yet – you need ${PASS_MARK}`}</span>
++          </div>
++          <p className="mt-1.5 text-[13px] text-ink-2">
++            {pass
++              ? gate
++                ? `Well done. Next comes the managing director’s briefing, then the year starts.${state.tutorial.enabled ? ' Guided mode will walk you through the first quarter.' : ''}`
++                : 'Well done. The explanations below are worth a read even for the questions you got right.'
++              : 'The questions marked red point to the lesson to review. The right answers stay hidden until you pass – try again when you are ready; the options are shuffled each time.'}
++          </p>
++          {weak.length > 0 && (
++            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
++              <span className="text-muted">Review:</span>
++              {weak.map((l) => (
++                <button key={l} onClick={() => onReview(l)} className="rounded-full bg-surface px-2.5 py-0.5 font-semibold text-brand ring-1 ring-inset ring-line hover:ring-brand/50">
++                  {lessonOf(l).title}
++                </button>
++              ))}
++            </div>
++          )}
++          {rec && rec.attempts > 0 && <p className="mt-2 text-[12px] text-muted">Attempts so far: {rec.attempts} · best {rec.best} / {rec.of}</p>}
++        </div>
++      )}
++      <ol className="space-y-3">
++        {questions.map((q, i) => {
++          const order = shuffled(q.options.length, attempt * 31 + i + 1);
++          const reveal = result !== null;
++          const ok = answers[i] === q.answer;
++
++          return (
++            <li key={q.id} className="rounded-lg border border-line p-4">
++              <div className="flex items-start gap-2.5">
++                <span className={cx('tabular grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold', reveal ? (ok ? 'bg-good text-white' : 'bg-bad text-white') : 'bg-brand-soft text-brand')}>{i + 1}</span>
++                <div className="min-w-0 flex-1">
++                  <p id={q.id} className="text-[14px] font-medium leading-snug">
++                    {q.prompt}
++                  </p>
++                  <Options
++                    q={q}
++                    order={order}
++                    chosen={answers[i]}
++                    reveal={reveal}
++                    hideAnswer={!pass}
++                    name={q.id}
++                    onPick={(c) => {
++                      if (reveal) return;
++                      const next = [...answers];
++                      next[i] = c;
++                      setAnswers(next);
++                    }}
++                  />
++                  {reveal && (
++                    <p className="mt-2 text-[13px] leading-snug text-ink-2">
++                      {ok || pass ? (
++                        <>
++                          <b className="font-semibold text-ink">Why: </b>
++                          {q.explain}{' '}
++                        </>
++                      ) : (
++                        <b className="font-semibold text-bad">Not right. Review the lesson, then try again: </b>
++                      )}
++                      <button onClick={() => onReview(q.lesson)} className="font-semibold text-brand hover:underline">
++                        Lesson: {lessonOf(q.lesson).title}
++                      </button>
++                    </p>
++                  )}
++                </div>
++              </div>
++            </li>
++          );
++        })}
++      </ol>
++    </div>
++  );
++}
++
++// ── intro ───────────────────────────────────────────────────
++function Intro({ gate, read, onOpen }: { gate: boolean; read: Set<string>; onOpen: (p: PageId) => void }) {
++  const { state } = useSim();
++  const rec = state.training;
++  const when = rec?.passedAt ? new Date(rec.passedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
++
++  return (
++    <div className="space-y-5">
++      <H sub={`About ${TRAINING_MINUTES} minutes · seven short lessons and a ten-question knowledge check`}>Before you run the company</H>
++      {when ? (
++        <div className="rounded-lg bg-good-soft px-4 py-3 text-[14px] ring-1 ring-inset ring-good/40">
++          <b className="font-semibold">You passed the knowledge check on {when}</b> with {rec?.best} / {rec?.of}. Review any lesson you like{gate ? ', or continue to the briefing' : ''}.
++        </div>
++      ) : (
++        <p className="max-w-[46rem] text-[14px] leading-relaxed text-ink">
++          For one year you will decide what Malabar buys, builds, charges and borrows. Every decision is posted to the accounts, and every quarter the board scores the result. This training explains the business ideas behind those decisions, using the game’s own numbers, so that you can plan rather than guess.
++        </p>
++      )}
++      <ol className="grid gap-2 sm:grid-cols-2">
++        {LESSONS.map((l, i) => (
++          <li key={l.id}>
++            <button onClick={() => onOpen(l.id)} className="flex h-full w-full gap-3 rounded-lg border border-line p-3 text-left transition-colors hover:border-brand/50 hover:bg-subtle">
++              <span className={cx('tabular grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold', read.has(l.id) ? 'bg-good text-white' : 'bg-brand-soft text-brand')}>
++                {read.has(l.id) ? <Icon name="check" size={14} /> : i + 1}
++              </span>
++              <span className="min-w-0">
++                <span className="flex items-baseline justify-between gap-2">
++                  <span className="text-[14px] font-semibold leading-snug">{l.title}</span>
++                  <span className="shrink-0 text-[12px] text-muted">{l.minutes} min</span>
++                </span>
++                <span className="mt-0.5 block text-[12px] leading-snug text-muted">{l.goal}</span>
++              </span>
++            </button>
++          </li>
++        ))}
++      </ol>
++      <section className="grid gap-3 sm:grid-cols-3">
++        {[
++          ['lightbulb', 'Worked examples', 'Every figure comes from the game: the same suppliers, prices, plants and bank.'],
++          ['chart', 'Try it yourself', 'Calculators for reorder points, prices, the cash cycle and the board score.'],
++          ['check', `Pass mark ${PASS_MARK} of 10`, gate ? 'Pass the check to start the year. Try as often as you need; your best result goes into your report.' : 'Your best result goes into the session report your lecturer receives.'],
++        ].map(([icon, t, d]) => (
++          <div key={t} className="rounded-lg bg-subtle px-3 py-2.5 ring-1 ring-inset ring-line">
++            <div className="flex items-center gap-1.5 text-[13px] font-semibold">
++              <Icon name={icon} size={15} className="text-brand" /> {t}
++            </div>
++            <p className="mt-1 text-[12px] leading-snug text-muted">{d}</p>
++          </div>
++        ))}
++      </section>
++      {gate && !when && <p className="text-[12px] text-muted">Your progress is saved as you go. Close this window to return to the start screen and pick up later.</p>}
++    </div>
++  );
++}
++
++// ── 1. money ────────────────────────────────────────────────
++function MoneyLesson() {
++  const rows = PRODUCT_IDS.flatMap((p) => REGION_IDS.map((r) => ({ p, r, ...unitContribution(r, p) })));
++  const week = rows.reduce(
++    (a, x) => {
++      const units = REGIONS[x.r].baseDemand[x.p] * 7;
++
++      return { revenue: a.revenue + units * x.price, variable: a.variable + units * (x.parts + x.freight) };
++    },
++    { revenue: 0, variable: 0 },
++  );
++  const payroll = HUB_IDS.reduce((a, h) => a + HUBS[h].capacityHours * LABOUR_RATE * 6, 0);
++  const overhead = OVERHEAD_PER_DAY * 7;
++  const depreciation = DEPRECIATION_PER_DAY * 7;
++  const fixed = payroll + overhead + depreciation;
++  const contribution = week.revenue - week.variable;
++  const profit = contribution - fixed;
++
++  return (
++    <div className="space-y-5">
++      <LessonHead id="money" />
++      <KeyIdea>
++        What a customer pays, minus the parts and the freight to deliver, is the unit’s <b>contribution</b>. Wages, overheads and depreciation are paid every day whatever you sell. Contribution pays for them first; only what is left over is <b>operating profit</b>.
++      </KeyIdea>
++      <Section title="What one unit contributes (list price, opening exchange rates)">
++        <TableBox>
++          <table className={tbl}>
++            <thead className="bg-subtle text-[12px] text-muted">
++              <tr>
++                <th className={thc}>Product</th>
++                <th className={thc}>Market</th>
++                <th className={thn}>Price</th>
++                <th className={thn}>Parts</th>
++                <th className={thn}>Freight out</th>
++                <th className={thn}>Contribution</th>
++              </tr>
++            </thead>
++            <tbody className="divide-y divide-line">
++              {rows.map((x) => (
++                <tr key={x.p + x.r}>
++                  <td className={tdc}>{PRODUCTS[x.p].short}</td>
++                  <td className={tdc}>{REGIONS[x.r].short}</td>
++                  <td className={tdn}>
++                    {inr(x.price)}
++                    {REGIONS[x.r].currency !== 'INR' && <div className="text-[11px] text-muted">{money(REGIONS[x.r].listPrice[x.p], REGIONS[x.r].currency)}</div>}
++                  </td>
++                  <td className={tdn}>{inr(x.parts)}</td>
++                  <td className={tdn}>{inr(x.freight)}</td>
++                  <td className={cx(tdn, 'font-semibold')}>
++                    {inr(x.contribution)} <span className="text-[11px] font-normal text-muted">{pct(x.contribution / x.price, 0)}</span>
++                  </td>
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </TableBox>
++        <p className="mt-2 text-[12px] text-muted">
++          Parts at the Indian suppliers’ prices. A valve needs {PRODUCTS.VALVE.bom.map((b) => `${b.qty} × ${MATERIALS[b.material].name}`).join(' + ')}; a controller {PRODUCTS.SGC.bom.map((b) => `${b.qty} × ${MATERIALS[b.material].name}`).join(' + ')}. Exports also earn about 2 % in export incentives.
++        </p>
++      </Section>
++      <Section title="One normal week, at list prices">
++        <div className="grid gap-2 sm:grid-cols-5">
++          <Out label="Sales" value={inrShort(week.revenue)} sub={`${num(PRODUCT_IDS.reduce((a, p) => a + REGION_IDS.reduce((b, r) => b + REGIONS[r].baseDemand[p], 0), 0) * 7)} units`} />
++          <Out label="− Parts & freight" value={inrShort(week.variable)} />
++          <Out label="= Contribution" value={inrShort(contribution)} />
++          <Out label="− Fixed costs" value={inrShort(fixed)} sub={`wages ${inrShort(payroll)} · overheads ${inrShort(overhead)} · depreciation ${inrShort(depreciation)}`} />
++          <Out label="= Operating profit" value={inrShort(profit)} sub={`margin ${pct(profit / week.revenue)}`} tone={profit > 0 ? 'good' : 'bad'} />
++        </div>
++        <p className="mt-2 text-[13px] leading-relaxed text-ink">
++          At list prices and normal demand Malabar earns roughly <b>{pct(profit / week.revenue, 0)}</b> – short of the <b>18 %</b> the board wants for full profit marks. You close the gap by filling the plants in busy months, pricing where customers accept it, and stopping the leaks below.
++        </p>
++      </Section>
++      <Section title="Where profit leaks away">
++        <ul className="grid gap-2 sm:grid-cols-2">
++          {[
++            ['Idle hours', `A paid hour with no released work still costs ${inr(LABOUR_RATE)}. Wages are paid on holidays too.`],
++            ['Overtime', `${inr(OT_RATE)} an hour – twice the normal rate. Worth it to save a late order, not as a habit.`],
++            ['Late deliveries', 'Penalties of 0.5–1 % of the order value per day late, then cancellations and lower demand.'],
++            ['Expediting', 'Air freight or rush trucks when parts were ordered too late.'],
++            ['Holding stock', `About ${pct(HOLDING_RATE, 0)} of its value a year for storage, insurance and ageing – plus storage overflow if a warehouse is full.`],
++            ['Cheap, unvetted suppliers', 'More rejected parts, no credit memos, and sometimes GST you cannot claim back.'],
++          ].map(([t, d]) => (
++            <li key={t} className="rounded-md border border-line px-3 py-2">
++              <div className="text-[13px] font-semibold">{t}</div>
++              <div className="text-[12px] leading-snug text-muted">{d}</div>
++            </li>
++          ))}
++        </ul>
++      </Section>
++      <Where items={[['Finance › Profit & loss'], ['Home › Board score card']]} />
++      <QuickCheck q={quickChecks().money} />
++    </div>
++  );
++}
++
++// ── 2. plan ─────────────────────────────────────────────────
++const HUB_FOR: Record<ProductId, 'KOCHI' | 'PUNE'> = { VALVE: 'KOCHI', SGC: 'PUNE' };
++
++function PlanLesson() {
++  const rows = PRODUCT_IDS.map((p) => {
++    const hub = HUBS[HUB_FOR[p]];
++    const demand = REGION_IDS.reduce((a, r) => a + REGIONS[r].baseDemand[p], 0) * 7;
++    const capacity = Math.floor(hub.capacityHours / PRODUCTS[p].hours) * 6;
++
++    return { p, hub, demand, capacity, load: demand / capacity };
++  });
++
++  return (
++    <div className="space-y-5">
++      <LessonHead id="plan" />
++      <KeyIdea>
++        Each plant has a fixed number of paid hours a day. Keep them busy on the product they are set up for, a few days ahead of the orders – but do not build so far ahead that stock piles up and ties up cash.
++      </KeyIdea>
++      <Section title="Normal demand against plant capacity, per week">
++        <TableBox>
++          <table className={tbl}>
++            <thead className="bg-subtle text-[12px] text-muted">
++              <tr>
++                <th className={thc}>Product</th>
++                <th className={thc}>Built in</th>
++                <th className={thn}>Hours per unit</th>
++                <th className={thn}>Demand</th>
++                <th className={thn}>Capacity (Mon–Sat)</th>
++                <th className={thn}>Load</th>
++              </tr>
++            </thead>
++            <tbody className="divide-y divide-line">
++              {rows.map((x) => (
++                <tr key={x.p}>
++                  <td className={tdc}>{PRODUCTS[x.p].name}</td>
++                  <td className={tdc}>{x.hub.name.replace(' Plant & Hub', '')}</td>
++                  <td className={tdn}>{PRODUCTS[x.p].hours}</td>
++                  <td className={tdn}>{num(x.demand)}</td>
++                  <td className={tdn}>
++                    {num(x.capacity)}
++                    <div className="text-[11px] text-muted">
++                      {x.hub.capacityHours} h a day
++                    </div>
++                  </td>
++                  <td className={cx(tdn, 'font-semibold')}>{pct(x.load, 0)}</td>
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </TableBox>
++        <p className="mt-2 text-[12px] text-muted">
++          Valves use brass cores and seal kits, which are stocked in Kochi; controllers use microcontrollers and enclosures, stocked in Pune. Building a product in the other plant first needs a stock transfer (about 3 days and freight).
++        </p>
++      </Section>
++      <Section title="Demand changes through the year (100 = normal)">
++        <Seasons />
++        <p className="mt-2 text-[13px] leading-relaxed text-ink">
++          On top of the seasons, events move demand: India’s festive season (late September to November) adds about a fifth, a rival’s price cut takes some away. A peak above capacity cannot be built day by day – build stock in the weeks before it.
++        </p>
++      </Section>
++      <Section title="Three planning rules">
++        <ol className="space-y-2">
++          {[
++            ['How much to build', 'Forecast demand for the next one or two weeks − (finished stock + units already in production − open orders). That gap, rounded to a sensible batch, is your next production order.'],
++            ['When to release', `A production order reserves the parts and the hours. A batch of 300 valves keeps Kochi busy for about ${num(300 / HUBS.KOCHI.capacityHours, 1)} working days. Keep each plant three to six days ahead – the Factory load card shows the days of released work.`],
++            ['When to add overtime', `Up to ${OT_HOURS_PER_WORKER_DAY} hours per worker a day at ${inr(OT_RATE)} an hour – about a quarter more output – and no more than ${OT_CAP_PER_WORKER_QUARTER} hours per worker a quarter. Use it for peaks and to rescue late orders.`],
++          ].map(([t, d], i) => (
++            <li key={t} className="flex gap-3 rounded-md border border-line px-3 py-2.5">
++              <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand text-[12px] font-semibold text-white">{i + 1}</span>
++              <span>
++                <span className="block text-[13px] font-semibold">{t}</span>
++                <span className="block text-[13px] leading-snug text-ink-2">{d}</span>
++              </span>
++            </li>
++          ))}
++        </ol>
++      </Section>
++      <Watch>The plants close on public holidays such as Diwali, and the workers are still paid. Plan the hours you lose, and build ahead of them.</Watch>
++      <Where items={[['Production › MRP & demand forecast', 'MD04'], ['Production orders & capacity', 'CO01'], ['Warehouses & transfers', 'ME21N UB']]} />
++      <QuickCheck q={quickChecks().plan} />
++    </div>
++  );
++}
++
++function Seasons() {
++  return (
++    <div className="overflow-x-auto rounded-lg border border-line p-3">
++      <div className="grid min-w-[560px] gap-2">
++        {REGION_IDS.map((r) => (
++          <div key={r} className="grid grid-cols-[6.5rem_repeat(12,minmax(0,1fr))] items-end gap-1">
++            <span className="self-center text-[12px] font-medium">{REGIONS[r].short}</span>
++            {REGIONS[r].seasonality.map((f, i) => (
++              <span key={i} className="flex flex-col items-center gap-0.5" title={`${MONTHS[i]}: ${Math.round(f * 100)}`}>
++                <span className={cx('w-full rounded-sm', f >= 1.05 ? 'bg-brand' : f <= 0.9 ? 'bg-line-strong' : 'bg-brand/45')} style={{ height: `${Math.round((f - 0.6) * 60)}px` }} />
++                <span className="tabular text-[10px] text-muted">{Math.round(f * 100)}</span>
++              </span>
++            ))}
++          </div>
++        ))}
++        <div className="grid grid-cols-[6.5rem_repeat(12,minmax(0,1fr))] gap-1 border-t border-line pt-1">
++          <span />
++          {MONTHS.map((m) => (
++            <span key={m} className="text-center text-[11px] text-muted">
++              {m}
++            </span>
++          ))}
++        </div>
++      </div>
++    </div>
++  );
++}
++
++// ── 3. buy ──────────────────────────────────────────────────
++function BuyLesson() {
++  const s0 = useMemo(() => createInitialState(2027, 'SIM'), []);
++  const offers = Object.values(VENDORS)
++    .filter((v) => v.prices.BRASS !== undefined)
++    .map((v) => ({ v, e: landedEstimate(s0, v.id, 'BRASS', 2000, 'KOCHI') }));
++
++  return (
++    <div className="space-y-5">
++      <LessonHead id="buy" />
++      <KeyIdea>
++        Order again when the parts you have <b>plus the parts already on the way</b> will not last until a new delivery can arrive. Compare suppliers on <b>landed cost</b> – what a usable part really costs in your warehouse – not on the price they quote.
++      </KeyIdea>
++      <RopCalc cost={(id) => Math.round(offers.find((o) => o.v.id === id)?.e.effective ?? 0)} />
++      <Section title="Brass cores for Kochi, 2,000 pieces – what the quotes really cost">
++        <TableBox>
++          <table className={tbl}>
++            <thead className="bg-subtle text-[12px] text-muted">
++              <tr>
++                <th className={thc}>Supplier</th>
++                <th className={thn}>Quoted</th>
++                <th className={thn}>Landed</th>
++                <th className={thn}>After rejects</th>
++                <th className={thn}>Lead time</th>
++                <th className={thc}>Watch out</th>
++              </tr>
++            </thead>
++            <tbody className="divide-y divide-line">
++              {offers.map(({ v, e }) => (
++                <tr key={v.id}>
++                  <td className={tdc}>
++                    <div className="font-medium">{v.name}</div>
++                    <div className="text-[11px] text-muted">
++                      {v.country} · {v.termsLabel}
++                    </div>
++                  </td>
++                  <td className={tdn}>
++                    {inr(e.priceINR)}
++                    {v.currency !== 'INR' && <div className="text-[11px] text-muted">{money(v.prices.BRASS ?? 0, v.currency)}</div>}
++                  </td>
++                  <td className={tdn}>{inr(e.landed)}</td>
++                  <td className={cx(tdn, 'font-semibold')}>{inr(e.effective)}</td>
++                  <td className={tdn}>
++                    {e.leadMin}–{e.leadMax} d
++                  </td>
++                  <td className={cx(tdc, 'text-[12px] text-muted')}>
++                    {!v.gstValid ? 'GSTIN suspended – GST cannot be claimed back' : !v.vetted ? `Not vetted – ${pct(v.defectRate, 0)} rejects, ${pct(v.advancePct, 0)} paid in advance` : v.type === 'import' ? 'Long lead time, customs duty, freight swings, currency risk' : v.msme ? 'MSME – pay within 45 days' : '—'}
++                  </td>
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </TableBox>
++        <p className="mt-2 text-[13px] leading-relaxed text-ink">
++          Landed cost = price + freight + customs duty + the bank’s currency margin (+ GST you cannot recover). “After rejects” adds the parts you will throw away. A cheaper import also means more stock on the water, cash paid earlier, and a longer wait if something goes wrong.
++        </p>
++      </Section>
++      <Section title="Three-way match: why some invoices are blocked">
++        <ol className="flex flex-col gap-1.5 sm:flex-row sm:items-stretch">
++          {[
++            ['Purchase order', 'ME21N', 'Price and quantity agreed'],
++            ['Goods receipt', 'MIGO', 'Quantity that arrived and passed inspection'],
++            ['Supplier invoice', 'MIRO', 'Must match both – or it is blocked for payment'],
++          ].map(([t, c, d], i) => (
++            <li key={t} className="flex items-stretch gap-1.5 sm:flex-1">
++              <div className="flex-1 rounded-md border border-line bg-subtle px-2.5 py-2">
++                <div className="flex items-center gap-1.5 text-[13px] font-semibold">
++                  {t} <TCode>{c}</TCode>
++                </div>
++                <div className="mt-0.5 text-[12px] leading-snug text-muted">{d}</div>
++              </div>
++              {i < 2 && <span className="hidden self-center text-muted sm:block">→</span>}
++            </li>
++          ))}
++        </ol>
++        <p className="mt-2 text-[13px] leading-relaxed text-ink">
++          When an invoice asks for more than the order allows, ask a vetted supplier for a <b>credit memo</b>. Accept the higher amount only if the supplier refuses and you agree it is fair. A blocked invoice is not paid, so keep an eye on MSME due dates.
++        </p>
++      </Section>
++      <Where items={[['Materials › Stock & reorder points', 'MMBE'], ['Vendor comparison'], ['Create purchase order', 'ME21N'], ['Invoice verification', 'MIRO']]} />
++      <QuickCheck q={quickChecks().buy} />
++    </div>
++  );
++}
++
++function RopCalc({ cost: costOf }: { cost: (vendorId: string) => number }) {
++  const presets = [
++    { label: 'Brass cores from Deccan', use: 145, lead: VENDORS.V100.leadMax, safety: 3, lot: 2000, cost: costOf('V100') },
++    { label: 'Brass cores from Rotterdam', use: 145, lead: VENDORS.V200.leadMax, safety: 5, lot: 4000, cost: costOf('V200') },
++  ];
++  const [use, setUse] = useState(presets[0].use);
++  const [lead, setLead] = useState(presets[0].lead);
++  const [safety, setSafety] = useState(presets[0].safety);
++  const [lot, setLot] = useState(presets[0].lot);
++  const [cost, setCost] = useState(presets[0].cost);
++  const rop = use * (lead + safety);
++  const avg = use * safety + lot / 2;
++
++  return (
++    <TryIt title="Reorder point calculator">
++      <div className="mb-3 flex flex-wrap gap-1.5">
++        {presets.map((p) => (
++          <button
++            key={p.label}
++            onClick={() => {
++              setUse(p.use);
++              setLead(p.lead);
++              setSafety(p.safety);
++              setLot(p.lot);
++              setCost(p.cost);
++            }}
++            className={cx('rounded-full border px-2.5 py-1 text-[12px]', lead === p.lead && lot === p.lot ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink-2 hover:border-brand/40')}
++          >
++            {p.label}
++          </button>
++        ))}
++      </div>
++      <div className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
++        <Slider label="Parts used per day" value={use} min={20} max={300} step={5} onChange={setUse} />
++        <Slider label="Supplier lead time (use the longest)" value={lead} min={2} max={40} onChange={setLead} show={`${lead} days`} />
++        <Slider label="Safety stock" value={safety} min={0} max={10} onChange={setSafety} show={`${safety} days`} />
++        <Slider label="Order quantity (lot size)" value={lot} min={100} max={8000} step={100} onChange={setLot} />
++      </div>
++      <div className="mt-3 grid gap-2 sm:grid-cols-3">
++        <Out label="Reorder point" value={num(rop)} sub={`order when stock + on order ≤ ${num(rop)}`} />
++        <Out label="Average stock" value={num(avg)} sub={`≈ ${num(avg / use, 1)} days of use`} />
++        <Out label="Cash tied up on average" value={inrShort(avg * cost)} sub={`at about ${inr(cost)} a part`} />
++      </div>
++      <p className="mt-2 text-[12px] text-muted">
++        Reorder point = daily use × (lead time + safety days). Average stock ≈ safety stock + half a lot. Switch between the two suppliers: the import is cheaper per part but needs a far higher reorder point and ties up more cash.
++      </p>
++    </TryIt>
++  );
++}
++
++// ── 4. sell ─────────────────────────────────────────────────
++function SellLesson() {
++  return (
++    <div className="space-y-5">
++      <LessonHead id="sell" />
++      <KeyIdea>
++        Four settings decide how much customers order and how quickly they pay: <b>price</b>, <b>payment terms</b>, <b>credit limit</b> and <b>delivery priority</b>. Each trades volume against margin, cash or risk – and none of them helps if the goods are not there on time.
++      </KeyIdea>
++      <PriceWhatIf />
++      <Section title="Payment terms you can offer">
++        <TableBox>
++          <table className={tbl}>
++            <thead className="bg-subtle text-[12px] text-muted">
++              <tr>
++                <th className={thc}>Market</th>
++                <th className={thc}>Terms</th>
++                <th className={thn}>Days to pay</th>
++                <th className={thn}>Demand</th>
++                <th className={thc}>Note</th>
++              </tr>
++            </thead>
++            <tbody className="divide-y divide-line">
++              {REGION_IDS.flatMap((r) =>
++                REGIONS[r].terms.map((t, i) => (
++                  <tr key={r + t.id}>
++                    <td className={tdc}>{i === 0 ? REGIONS[r].short : ''}</td>
++                    <td className={tdc}>
++                      {t.label}
++                      {t.id === REGIONS[r].defaultTerm && (
++                        <Badge tone="neutral" className="ml-1.5">
++                          start
++                        </Badge>
++                      )}
++                    </td>
++                    <td className={tdn}>{t.days}</td>
++                    <td className={tdn}>{t.demandFactor === 1 ? '—' : `${t.demandFactor > 1 ? '+' : '−'}${Math.round(Math.abs(t.demandFactor - 1) * 100)} %`}</td>
++                    <td className={cx(tdc, 'text-[12px] text-muted')}>{t.note}</td>
++                  </tr>
++                )),
++              )}
++            </tbody>
++          </table>
++        </TableBox>
++      </Section>
++      <Section title="Credit limits and late deliveries">
++        <TableBox>
++          <table className={tbl}>
++            <thead className="bg-subtle text-[12px] text-muted">
++              <tr>
++                <th className={thc}>Customer</th>
++                <th className={thn}>Credit limit at the start</th>
++                <th className={thn}>Penalty per day late</th>
++                <th className={thn}>Penalty cap</th>
++                <th className={thn}>Cancelled after</th>
++              </tr>
++            </thead>
++            <tbody className="divide-y divide-line">
++              {REGION_IDS.map((r) => (
++                <tr key={r}>
++                  <td className={tdc}>
++                    {REGIONS[r].customer}
++                    <div className="text-[11px] text-muted">{REGIONS[r].short}</div>
++                  </td>
++                  <td className={tdn}>{inrShort(CREDIT_LIMITS[r])}</td>
++                  <td className={tdn}>{pct(REGIONS[r].ldPerDay, 1)}</td>
++                  <td className={tdn}>{pct(REGIONS[r].ldCap, 1)}</td>
++                  <td className={tdn}>{REGIONS[r].cancelAfter} days late</td>
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </TableBox>
++        <p className="mt-2 text-[13px] leading-relaxed text-ink">
++          A customer’s <b>credit exposure</b> is its unpaid invoices plus its open orders. A new order that would take it above the limit is <b>blocked</b> and does not ship until the customer pays, you raise the limit or you release the order. Growth, higher prices and longer terms all raise exposure, so review the limits when you change them – but a customer who pays late is a reason to hold the limit, not raise it.
++        </p>
++      </Section>
++      <Watch>On time in full (OTIF) counts an order only if every unit ships by the promised date. When stock is short, the delivery-priority rule decides who waits – choose it deliberately rather than leaving it to chance.</Watch>
++      <Where items={[['Sales › Pricing & demand'], ['Payment terms & delivery rules'], ['Credit management', 'FD32'], ['Open orders', 'VA05']]} />
++      <QuickCheck q={quickChecks().sell} />
++    </div>
++  );
++}
++
++function PriceWhatIf() {
++  const [r, setR] = useState<RegionId>('IN');
++  const [p, setP] = useState<ProductId>('VALVE');
++  const [idx, setIdx] = useState(1.05);
++  const g = REGIONS[r];
++  const base = unitContribution(r, p);
++  const units0 = g.baseDemand[p];
++  const units1 = units0 * Math.pow(idx, -g.elasticity);
++  const price1 = base.price * idx;
++  const c0 = units0 * base.contribution;
++  const c1 = units1 * (price1 - base.parts - base.freight);
++
++  return (
++    <TryIt title="What does a price change do?">
++      <div className="mb-3 flex flex-wrap gap-1.5">
++        {REGION_IDS.map((x) => (
++          <button key={x} onClick={() => setR(x)} className={cx('rounded-full border px-2.5 py-1 text-[12px]', r === x ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink-2 hover:border-brand/40')}>
++            {REGIONS[x].short} · elasticity {REGIONS[x].elasticity}
++          </button>
++        ))}
++        <span className="mx-1 w-px bg-line" />
++        {PRODUCT_IDS.map((x) => (
++          <button key={x} onClick={() => setP(x)} className={cx('rounded-full border px-2.5 py-1 text-[12px]', p === x ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink-2 hover:border-brand/40')}>
++            {PRODUCTS[x].short}
++          </button>
++        ))}
++      </div>
++      <Slider label="Price against list" value={idx} min={0.85} max={1.2} step={0.025} onChange={setIdx} show={`${idx >= 1 ? '+' : ''}${(Math.round((idx - 1) * 1000) / 10).toFixed(1)} %  (${money(g.listPrice[p] * idx, g.currency)})`} />
++      <div className="mt-3 grid gap-2 sm:grid-cols-3">
++        <Out label="Units ordered per day" value={num(units1, 1)} sub={`was ${num(units0, 1)} (${pct(units1 / units0 - 1, 1)})`} />
++        <Out label="Sales per day" value={inrShort(units1 * price1)} sub={`was ${inrShort(units0 * base.price)} (${pct((units1 * price1) / (units0 * base.price) - 1, 1)})`} />
++        <Out label="Contribution per day" value={inrShort(c1)} sub={`was ${inrShort(c0)} (${pct(c1 / c0 - 1, 1)})`} tone={c1 >= c0 ? 'good' : 'bad'} />
++      </div>
++      <p className="mt-2 text-[12px] text-muted">
++        Units change with price to the power of −elasticity. Where customers are less sensitive (low elasticity) a rise earns more; where they are sensitive it mostly loses volume – though fewer units can still help when a plant is overloaded. A rival’s price move shifts the whole curve.
++      </p>
++    </TryIt>
++  );
++}
++
++// ── 5. cash ─────────────────────────────────────────────────
++function CashLesson() {
++  const s0 = useMemo(() => createInitialState(2027, 'SIM'), []);
++  const odRate = REPO_RATE + OD_SPREAD;
++  const disc = [VENDORS.V100, VENDORS.V110].map((v) => {
++    const d = v.cashDiscount ?? { pct: 0, days: 0 };
++
++    return { v, d, annual: (d.pct / (1 - d.pct)) * (365 / (v.netDays - d.days)) };
++  });
++
++  return (
++    <div className="space-y-5">
++      <LessonHead id="cash" />
++      <KeyIdea>
++        Profit is not cash. You pay for parts and wages long before customers pay you. The <b>cash conversion cycle</b> measures that gap in days; the <b>bank limit</b> decides how big a gap you can survive. Companies that grow fast often run out of cash while making a profit – that is how Malabar’s last year went.
++      </KeyIdea>
++      <Section title="One export valve, from order to cash">
++        <Timeline />
++      </Section>
++      <CccCalc />
++      <Section title="The bank limit">
++        <div className="grid gap-2 sm:grid-cols-3">
++          <Out label="Cash credit sanctioned" value={inrShort(OD_LIMIT)} sub={`interest about ${pct(odRate, 1)} a year (repo + ${pct(OD_SPREAD, 0)})`} />
++          <Out label="Usable on day 1 (drawing power)" value={inrShort(s0.market.drawingPower)} sub="75 % of paid stock + 60 % of receivables under 90 days" />
++          <Out label="Above the usable limit" value={`+${pct(OD_PENAL, 0)} penal interest`} sub="suppliers go unpaid and the board deducts heavily" tone="bad" />
++        </div>
++        <p className="mt-2 text-[13px] leading-relaxed text-ink">
++          Going below ₹0 is allowed – that is what the cash credit is for – but every day in the overdraft costs interest and a little of the liquidity score, and every day above the usable limit costs five times as much. Drawing power is recalculated from the month-end stock statement, so old receivables and unpaid-for stock shrink it.
++        </p>
++      </Section>
++      <Section title="Paying suppliers at the right time">
++        <ul className="space-y-2">
++          {disc.map(({ v, d, annual }) => (
++            <li key={v.id} className="rounded-md border border-line px-3 py-2 text-[13px] leading-snug">
++              <b className="font-semibold">{v.name}</b> – {v.termsLabel}. Paying within {d.days} days instead of {v.netDays} saves {pct(d.pct, 1)} – like earning about <b>{pct(annual, 0)} a year</b> on the money, against a {pct(odRate, 1)} overdraft. Take it while you are inside the bank limit. The discount is booked below operating profit, next to interest.
++            </li>
++          ))}
++          <li className="rounded-md border border-line px-3 py-2 text-[13px] leading-snug">
++            <b className="font-semibold">MSME suppliers</b> must be paid within 45 days. After that the law adds interest at {MSME_MULTIPLE} × the RBI Bank Rate ({pct(MSME_MULTIPLE * BANK_RATE, 2)}), compounded monthly; the unpaid amount is disallowed for tax, and the board deducts liquidity points.
++          </li>
++          <li className="rounded-md border border-line px-3 py-2 text-[13px] leading-snug">
++            <b className="font-semibold">GST</b> is paid on the 20th of each month: the 18 % you charged Indian customers minus the GST on your purchases. Exports carry no GST, so credit builds up – claim it back as a refund. Keep cash for the 20th.
++          </li>
++        </ul>
++      </Section>
++      <Where items={[['Finance › Cash flow', 'F110'], ['AR / AP aging'], ['GST']]} />
++      <QuickCheck q={quickChecks().cash} />
++    </div>
++  );
++}
++
++function Timeline() {
++  const steps: [number, string, string, 'out' | 'in' | 'none'][] = [
++    [0, 'Order parts', 'Purchase order to Deccan', 'none'],
++    [6, 'Parts arrive', 'Stock up; invoice follows', 'none'],
++    [9, 'Valve built', 'Wages paid every day', 'out'],
++    [11, 'Shipped & invoiced', 'Germany, Net 60', 'none'],
++    [36, 'Supplier paid', 'Net 30 from invoice', 'out'],
++    [71, 'Customer pays', '€ converted to ₹', 'in'],
++  ];
++  const max = 75;
++
++  return (
++    <div className="rounded-lg border border-line p-4">
++      <div className="relative mx-2 mb-2 mt-8 h-2 rounded-full bg-line">
++        <div className="absolute inset-y-0 rounded-full bg-bad/50" style={{ left: `${(36 / max) * 100}%`, width: `${((71 - 36) / max) * 100}%` }} />
++        {steps.map(([d, t, , k]) => (
++          <span key={t} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${(d / max) * 100}%` }}>
++            <span className={cx('block h-3.5 w-3.5 rounded-full border-2 border-surface', k === 'in' ? 'bg-good' : k === 'out' ? 'bg-bad' : 'bg-muted')} />
++            {[0, 11, 36, 71].includes(d) && <span className="tabular absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-muted">day {d}</span>}
++          </span>
++        ))}
++      </div>
++      <ol className="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
++        {steps.map(([d, t, sub, k]) => (
++          <li key={t} className="text-[12px] leading-snug">
++            <span className={cx('font-semibold', k === 'in' ? 'text-good' : k === 'out' ? 'text-bad' : 'text-ink')}>{t}</span>
++            <span className="block text-muted">
++              Day {d} · {sub}
++            </span>
++          </li>
++        ))}
++      </ol>
++      <p className="mt-3 text-[13px] leading-relaxed text-ink">
++        The red stretch – about five weeks between paying for the parts and being paid for the valve – has to be financed from cash or the bank. Multiply it by hundreds of valves a week and you see why working capital matters.
++      </p>
++    </div>
++  );
++}
++
++function CccCalc() {
++  const [dio, setDio] = useState(25);
++  const [dso, setDso] = useState(50);
++  const [dpo, setDpo] = useState(25);
++  const ccc = dio + dso - dpo;
++  const pts = scoreQuarter(0.18, 0.98, 0, 0, 0, ccc).parts.efficiency;
++
++  return (
++    <TryIt title="Cash conversion cycle">
++      <div className="grid gap-x-5 gap-y-3 sm:grid-cols-3">
++        <Slider label="Inventory days (DIO)" value={dio} min={5} max={80} onChange={setDio} show={`${dio} days`} />
++        <Slider label="Receivable days (DSO)" value={dso} min={0} max={100} onChange={setDso} show={`${dso} days`} />
++        <Slider label="Payable days (DPO)" value={dpo} min={0} max={60} onChange={setDpo} show={`${dpo} days`} />
++      </div>
++      <div className="mt-3 grid gap-2 sm:grid-cols-2">
++        <Out label="Cash conversion cycle" value={`${ccc} days`} sub={`${dio} + ${dso} − ${dpo}`} />
++        <Out label="Working-capital points" value={`${pts} / 15`} sub="full marks at 45 days or less, none at 120" tone={pts >= 12 ? 'good' : pts <= 5 ? 'bad' : undefined} />
++      </div>
++      <p className="mt-2 text-[12px] text-muted">
++        Inventory days: how long stock waits before it is sold. Receivable days: how long customers take to pay. Payable days: how long you take to pay suppliers. Less stock, faster collections and using the supplier’s full credit period all shorten the cycle – paying an MSME late does not count as a good idea.
++      </p>
++    </TryIt>
++  );
++}
++
++// ── 6. fx & books ───────────────────────────────────────────
++function FxLesson() {
++  const eur = 60_000;
++  const spot = FX_OPEN.EUR;
++  const fwd = spot * (1 + (FWD_PREMIUM.EUR * 60) / 365);
++  const entries: [string, string, string, string][] = [
++    ['Purchase order', 'ME21N', 'No entry – a promise, not yet a transaction', ''],
++    ['Goods receipt: 100 brass cores', 'MIGO', 'Raw-material stock ₹42,000', 'GR/IR clearing ₹42,000'],
++    ['Supplier invoice', 'MIRO', 'GR/IR clearing ₹42,000 · GST input credit ₹7,560', 'Supplier (Deccan) ₹49,560'],
++    ['Payment run', 'F110', 'Supplier (Deccan) ₹49,560', 'Bank'],
++    ['Production', 'CO01', 'Work in progress, then finished goods', 'Raw-material stock · wages'],
++    ['Goods issue to the customer', 'VL02N', 'Cost of goods sold', 'Finished goods'],
++    ['Invoice: one valve to India', 'VF01', 'Customer ₹2,537', 'Revenue ₹2,150 · GST output ₹387'],
++    ['Customer payment', 'F-28', 'Bank ₹2,537', 'Customer ₹2,537'],
++  ];
++
++  return (
++    <div className="space-y-5">
++      <LessonHead id="fx" />
++      <KeyIdea>
++        Almost half of Malabar’s sales are invoiced in euros and dollars. The rupee value of those invoices moves every day until the customer pays. And every step of every order – buying, building, selling, paying – posts a journal entry, so the books always show what your decisions did.
++      </KeyIdea>
++      <Section title="Currency exposure and forward contracts">
++        <div className="grid gap-2 sm:grid-cols-3">
++          <Out label={`€${num(eur)} due in 60 days, at today’s rate`} value={inrShort(eur * spot)} sub={`spot ${spot.toFixed(2)}`} />
++          <Out label="If the euro falls 3 % before payment" value={inrShort(eur * spot * 0.97)} sub={`${inrShort(-eur * spot * 0.03)} loss`} tone="bad" />
++          <Out label="With a 60-day forward" value={inrShort(eur * fwd)} sub={`fixed at ${fwd.toFixed(2)}, whatever happens`} tone="good" />
++        </div>
++        <ul className="mt-3 space-y-1.5 text-[13px] leading-relaxed text-ink">
++          <li>• The exchange rate on the invoice date sets the rupee revenue. Any change between invoice and payment is an <b>FX gain or loss</b>, shown below operating profit.</li>
++          <li>• A <b>forward</b> fixes the rate for a future date. The rupee earns more interest than the euro, so euros sold forward fetch a little more – about {pct(FWD_PREMIUM.EUR, 0)} a year. You give up any gain if the euro rises.</li>
++          <li>• Under Indian rules (FEMA) a forward needs a real exposure behind it – an invoice or a confirmed order. An <b>EEFC account</b> lets you keep dollars or euros to pay import suppliers without converting twice.</li>
++        </ul>
++      </Section>
++      <Section title="The journal entries behind one order">
++        <TableBox>
++          <table className={tbl}>
++            <thead className="bg-subtle text-[12px] text-muted">
++              <tr>
++                <th className={thc}>Step</th>
++                <th className={thc}>Debit</th>
++                <th className={thc}>Credit</th>
++              </tr>
++            </thead>
++            <tbody className="divide-y divide-line">
++              {entries.map(([step, code, dr, cr]) => (
++                <tr key={step}>
++                  <td className={tdc}>
++                    <span className="inline-flex flex-wrap items-center gap-1.5">
++                      {step} <TCode>{code}</TCode>
++                    </span>
++                  </td>
++                  <td className={cx(tdc, 'text-[12px]')}>{dr}</td>
++                  <td className={cx(tdc, 'text-[12px]')}>{cr}</td>
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </TableBox>
++        <p className="mt-2 text-[12px] text-muted">Deccan is in Maharashtra and Kochi in Kerala, so the purchase carries 18 % IGST, which you claim back. Click any order number in the cockpit to see its full document flow and journal entries.</p>
++      </Section>
++      <Section title="Closing the quarter – four steps you run yourself">
++        <ol className="grid gap-2 sm:grid-cols-2">
++          {CLOSE_STEPS.map((c, i) => (
++            <li key={c.id} className="flex gap-2.5 rounded-md border border-line px-3 py-2">
++              <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-soft text-[12px] font-semibold text-brand">{i + 1}</span>
++              <span>
++                <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold">
++                  {c.title} <TCode>{c.tcode}</TCode>
++                </span>
++                <span className="block text-[12px] leading-snug text-muted">{c.what}</span>
++              </span>
++            </li>
++          ))}
++        </ol>
++      </Section>
++      <Where items={[['Treasury & FX › FX exposure and forwards', 'FTR_CREATE'], ['Finance › Journal'], ['Closing cockpit at each quarter end']]} />
++      <QuickCheck q={quickChecks().fx} />
++    </div>
++  );
++}
++
++// ── 7. score ────────────────────────────────────────────────
++const TRADE_OFFS: [string, string, string, string, string][] = [
++  ['Hold more finished stock', '− holding cost', '+ fewer late orders', '− cash tied up', '− more inventory days'],
++  ['Order parts in bigger lots', '+ fewer freight charges', '+ fewer stock-outs', '− cash tied up', '− more inventory days'],
++  ['Switch to cheaper imported parts', '+ lower landed cost', '− long, uncertain lead times', '− advances, more stock', '− more inventory days'],
++  ['Offer longer payment terms', '+ more orders', '–', '− cash arrives later', '− more receivable days'],
++  ['Raise a credit limit', '+ orders not blocked', '+ fewer late orders', '− more at risk if the customer fails', '− more receivable days'],
++  ['Run overtime in a peak', '− double wages', '+ orders on time', '–', '–'],
++  ['Leave a plant without released work', '− idle wages', '− late orders later', '–', '–'],
++  ['Pay MSME suppliers late', '–', '–', '− interest and lost points', '± a few payable days, not worth it'],
++];
++
++function ScoreLesson() {
++  return (
++    <div className="space-y-5">
++      <LessonHead id="score" />
++      <KeyIdea>
++        Every quarter the board gives a score out of 100 from four parts. Your year’s result is the average of the four quarters: <b>A</b> from 80, <b>B</b> from 65, <b>C</b> from 50, <b>D</b> from 35. A balanced quarter beats one brilliant number and three poor ones.
++      </KeyIdea>
++      <div className="grid gap-3 sm:grid-cols-2">
++        {BOARD_TARGETS.map((t) => (
++          <div key={t.title} className="rounded-lg border border-line p-3">
++            <div className="flex items-baseline justify-between">
++              <span className="font-semibold">{t.title}</span>
++              <span className="tabular text-lg font-light text-brand">{t.weight}</span>
++            </div>
++            <p className="mt-1 text-[13px] text-muted">{t.text}</p>
++          </div>
++        ))}
++      </div>
++      <ScoreCalc />
++      <Section title="Every decision moves more than one part of the score">
++        <TableBox>
++          <table className={tbl}>
++            <thead className="bg-subtle text-[12px] text-muted">
++              <tr>
++                <th className={thc}>Decision</th>
++                <th className={thc}>Profit</th>
++                <th className={thc}>Service</th>
++                <th className={thc}>Liquidity</th>
++                <th className={thc}>Working capital</th>
++              </tr>
++            </thead>
++            <tbody className="divide-y divide-line">
++              {TRADE_OFFS.map(([d, ...cells]) => (
++                <tr key={d}>
++                  <td className={cx(tdc, 'font-medium')}>{d}</td>
++                  {cells.map((c, i) => (
++                    <td key={i} className={cx(tdc, 'text-[12px]', c.startsWith('+') ? 'text-good' : c.startsWith('−') ? 'text-bad' : 'text-muted')}>
++                      {c}
++                    </td>
++                  ))}
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </TableBox>
++      </Section>
++      <Section title="Habits of players who earn an A">
++        <ol className="grid gap-2 sm:grid-cols-2">
++          {[
++            'Keep both plants three to six days ahead with released production orders.',
++            'Put every part on a reorder point that covers the longest lead time plus a few days of safety.',
++            'Clear blocked invoices, pay MSMEs within 45 days, and take cash discounts while you are inside the bank limit.',
++            'Check late orders and credit blocks every few days; raise limits for customers who pay on time.',
++            'Answer every message before its deadline – the clock stops for them.',
++            'Change one setting at a time and watch it for a week. The Decision log records what you did.',
++            'Look ahead: build before known peaks and holidays, and read the managing director’s memo after each review.',
++            'Close the quarter yourself and read the debrief – it names what cost you points.',
++          ].map((t, i) => (
++            <li key={i} className="flex gap-2.5 rounded-md border border-line px-3 py-2 text-[13px] leading-snug">
++              <Icon name="check" size={16} className="mt-0.5 shrink-0 text-good" />
++              {t}
++            </li>
++          ))}
++        </ol>
++      </Section>
++      <p className="text-[13px] text-muted">Next comes the knowledge check. After it, the managing director’s briefing introduces the company and your team, and guided mode (if it is on) walks you through the first quarter step by step.</p>
++      <QuickCheck q={quickChecks().score} />
++    </div>
++  );
++}
++
++function ScoreCalc() {
++  const [margin, setMargin] = useState(0.12);
++  const [otif, setOtif] = useState(0.95);
++  const [od, setOd] = useState(5);
++  const [over, setOver] = useState(0);
++  const [msme, setMsme] = useState(false);
++  const [ccc, setCcc] = useState(55);
++  const s = scoreQuarter(margin, otif, od, over, msme ? 5000 : 0, ccc);
++  const parts: [string, number, number][] = [
++    ['Profit', s.parts.profit, 35],
++    ['Service', s.parts.service, 30],
++    ['Liquidity', s.parts.liquidity, 20],
++    ['Working capital', s.parts.efficiency, 15],
++  ];
++
++  return (
++    <TryIt title="Score a quarter">
++      <div className="grid gap-x-5 gap-y-3 sm:grid-cols-3">
++        <Slider label="Operating margin" value={margin} min={0} max={0.25} step={0.005} onChange={setMargin} show={pct(margin, 1)} />
++        <Slider label="On time in full (OTIF)" value={otif} min={0.6} max={1} step={0.005} onChange={setOtif} show={pct(otif, 1)} />
++        <Slider label="Cash conversion cycle" value={ccc} min={20} max={140} onChange={setCcc} show={`${ccc} days`} />
++        <Slider label="Days in the overdraft" value={od} min={0} max={60} onChange={setOd} show={`${od} days`} />
++        <Slider label="Days over the usable limit" value={over} min={0} max={15} onChange={setOver} show={`${over} days`} />
++        <label className="flex items-center gap-2 self-end pb-1 text-[13px]">
++          <input type="checkbox" checked={msme} onChange={(e) => setMsme(e.target.checked)} className="h-4 w-4 accent-brand" />
++          An MSME supplier was paid late
++        </label>
++      </div>
++      <div className="mt-4 grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
++        <div className="space-y-2">
++          {parts.map(([t, v, m]) => (
++            <div key={t}>
++              <div className="flex justify-between text-[12px]">
++                <span className="text-ink-2">{t}</span>
++                <span className="tabular font-semibold">
++                  {v} / {m}
++                </span>
++              </div>
++              <div className="mt-0.5 h-1.5 rounded-full bg-line">
++                <div className="h-1.5 rounded-full bg-brand transition-all" style={{ width: `${(v / m) * 100}%` }} />
++              </div>
++            </div>
++          ))}
++        </div>
++        <div className="rounded-lg bg-surface px-3 py-3 text-center ring-1 ring-inset ring-line">
++          <div className="tabular text-[34px] font-light leading-none">{s.score}</div>
++          <div className="text-[12px] text-muted">of 100</div>
++          <div className={cx('mt-1 text-[15px] font-semibold', s.grade === 'A' ? 'text-good' : s.grade === 'B' ? 'text-brand' : 'text-warn-ink')}>Grade {s.grade}</div>
++        </div>
++      </div>
++    </TryIt>
++  );
++}
+diff --git a/src/components/icons.tsx b/src/components/icons.tsx
+index 59ca6cb..60ffb08 100644
+--- a/src/components/icons.tsx
++++ b/src/components/icons.tsx
+@@ -20,6 +20,7 @@ const P: Record<string, string> = {
+   truck: 'M2 6h11v10H2zM13 9h4.5l3.5 4v3h-8M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+   ship: 'M3 17l2 4h14l2-4-9-3zM6 14V8h12v6M12 8V3',
+   book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
++  cap: 'M2 9.5 12 5l10 4.5-10 4.5zM6 11.3V16c1.5 1.7 3.6 2.5 6 2.5s4.5-.8 6-2.5v-4.7M22 9.5V15',
+   chart: 'M4 20V4M4 20h16M8 16l4-5 3 3 5-7',
+   lightbulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1 1.2 1 2.1h5c0-.9.3-1.6 1-2.1A6 6 0 0 0 12 3z',
+   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+diff --git a/src/components/layout/ShellBar.tsx b/src/components/layout/ShellBar.tsx
+index 7c1c051..97c5248 100644
+--- a/src/components/layout/ShellBar.tsx
++++ b/src/components/layout/ShellBar.tsx
+@@ -64,9 +64,9 @@ function ShellBtn({ icon, label, onClick, count, urgent, guide, expanded, childr
+ const MENU = 'pop-in absolute right-0 top-11 z-50 rounded-xl bg-surface py-1.5 shadow-lift ring-1 ring-line';
+ const ITEM = 'flex h-10 w-full items-center gap-2.5 px-4 text-left text-[14px] text-ink transition-colors hover:bg-subtle';
+ 
+-export function ShellBar({ onMyHome, onStartScreen, onReset, onReport, onStudent, onBriefing, onHints, onMessages, onNews, onOpenApp, onActNote }: {
++export function ShellBar({ onMyHome, onStartScreen, onReset, onReport, onStudent, onBriefing, onTraining, onHints, onMessages, onNews, onOpenApp, onActNote }: {
+   onMyHome: () => void; onStartScreen: () => void; onReset: () => void; onReport: () => void; onStudent: () => void;
+-  onBriefing: () => void; onHints: () => void; onMessages: () => void; onNews: () => void; onOpenApp: (a: AppDef) => void; onActNote: (n: Note) => void;
++  onBriefing: () => void; onTraining: () => void; onHints: () => void; onMessages: () => void; onNews: () => void; onOpenApp: (a: AppDef) => void; onActNote: (n: Note) => void;
+ }) {
+   const { state } = useSim();
+   const open = state.finished ? [] : (state.inbox ?? []).filter((m) => m.status === 'open');
+@@ -98,7 +98,7 @@ export function ShellBar({ onMyHome, onStartScreen, onReset, onReport, onStudent
+           </span>
+           <ShellBtn icon="mail" label="Messages" onClick={onMessages} count={open.length} urgent={urgent} guide="messages" />
+           <Bell onAct={onActNote} />
+-          <HelpMenu onBriefing={onBriefing} onHints={onHints} onNews={onNews} />
++          <HelpMenu onBriefing={onBriefing} onTraining={onTraining} onHints={onHints} onNews={onNews} />
+           <UserMenu onStudent={onStudent} onStartScreen={onStartScreen} onReport={onReport} onReset={onReset} />
+         </div>
+       </div>
+@@ -256,7 +256,7 @@ function Bell({ onAct }: { onAct: (n: Note) => void }) {
+   );
+ }
+ 
+-function HelpMenu({ onBriefing, onHints, onNews }: { onBriefing: () => void; onHints: () => void; onNews: () => void }) {
++function HelpMenu({ onBriefing, onTraining, onHints, onNews }: { onBriefing: () => void; onTraining: () => void; onHints: () => void; onNews: () => void }) {
+   const { state, dispatch } = useSim();
+   const nHints = activeHints(state).length;
+   const [open, setOpen] = useState(false);
+@@ -276,6 +276,10 @@ function HelpMenu({ onBriefing, onHints, onNews }: { onBriefing: () => void; onH
+           <button role="menuitem" onClick={pick(onBriefing)} className={ITEM}>
+             <Icon name="book" size={16} className="text-ink-2" /> Briefing
+           </button>
++          <button role="menuitem" onClick={pick(onTraining)} className={ITEM}>
++            <Icon name="cap" size={16} className="text-ink-2" /> Training
++            {state.training?.passedAt && <span className="tabular ml-auto text-[12px] text-muted">{state.training.best}/{state.training.of}</span>}
++          </button>
+           <button role="menuitem" onClick={pick(onHints)} className={ITEM}>
+             <Icon name="lightbulb" size={16} className="text-ink-2" /> Hints
+             {nHints > 0 && <span className="tabular ml-auto rounded-full bg-brand px-1.5 text-[12px] font-semibold leading-[18px] text-white">{nHints}</span>}
+diff --git a/src/data/training.ts b/src/data/training.ts
+new file mode 100644
+index 0000000..b105bb5
+--- /dev/null
++++ b/src/data/training.ts
+@@ -0,0 +1,226 @@
++// Pre-game training: the lesson list, one quick check per lesson and the
++// ten-question knowledge check. Figures are worked out from the master data,
++// so the questions stay in step with the game when rates or prices change.
++import { scoreQuarter } from '../engine/debrief';
++import { BANK_RATE, DP_DEBTOR_MARGIN, DP_DEBTOR_MAX_AGE, DP_STOCK_MARGIN, FWD_PREMIUM, FX_OPEN, HUBS, LABOUR_RATE, MSME_MULTIPLE, OD_SPREAD, PRODUCTS, REGIONS, REPO_RATE, VENDORS } from './masterData';
++
++export type LessonId = 'money' | 'plan' | 'buy' | 'sell' | 'cash' | 'fx' | 'score';
++
++export interface Lesson {
++  id: LessonId;
++  title: string;
++  minutes: number;
++  /** what the student can do after the lesson */
++  goal: string;
++}
++
++export const LESSONS: Lesson[] = [
++  { id: 'money', title: 'How Malabar makes money', minutes: 3, goal: 'Work out what one valve or controller earns, and why idle hours cost as much as busy ones.' },
++  { id: 'plan', title: 'Planning production', minutes: 3, goal: 'Compare demand with plant capacity and decide when, where and how much to build.' },
++  { id: 'buy', title: 'Buying parts', minutes: 3, goal: 'Set a reorder point, compare suppliers on landed cost and deal with blocked invoices.' },
++  { id: 'sell', title: 'Selling: price, terms and credit', minutes: 3, goal: 'Predict what a price or payment-term change does to demand, cash and on-time delivery.' },
++  { id: 'cash', title: 'Cash and working capital', minutes: 4, goal: 'Read the cash conversion cycle, stay inside the bank limit and pay suppliers at the right time.' },
++  { id: 'fx', title: 'Exports, FX and the books', minutes: 3, goal: 'Explain currency exposure and forwards, the journal entries behind an order, and the quarter-end close.' },
++  { id: 'score', title: 'How the board scores you', minutes: 3, goal: 'Calculate a quarter’s score and weigh one part of it against another.' },
++];
++
++export const TRAINING_MINUTES = LESSONS.reduce((a, l) => a + l.minutes, 0) + 5;
++
++/** correct answers needed in the knowledge check to start the year */
++export const PASS_MARK = 7;
++
++export interface Question {
++  id: string;
++  lesson: LessonId;
++  prompt: string;
++  options: string[];
++  /** index of the correct option */
++  answer: number;
++  explain: string;
++}
++
++const r0 = (n: number) => Math.round(n).toLocaleString('en-IN');
++const p0 = (x: number) => `${Math.round(x * 100)} %`;
++const p1 = (x: number) => `${(Math.round(x * 1000) / 10).toLocaleString('en-IN')} %`;
++const partsCost = (p: keyof typeof PRODUCTS) => PRODUCTS[p].bom.reduce((a, b) => a + b.qty * (VENDORS.V100.prices[b.material] ?? VENDORS.V110.prices[b.material] ?? 0), 0);
++
++/** INR earned over parts and outbound freight by one unit at list price and opening exchange rates */
++export function unitContribution(region: keyof typeof REGIONS, product: keyof typeof PRODUCTS) {
++  const g = REGIONS[region];
++  const rate = g.currency === 'INR' ? 1 : FX_OPEN[g.currency];
++  const price = g.listPrice[product] * rate;
++
++  return { price, parts: partsCost(product), freight: g.freightOut, contribution: price - partsCost(product) - g.freightOut };
++}
++
++export function quickChecks(): Record<LessonId, Question> {
++  const v = { IN: unitContribution('IN', 'VALVE'), EU: unitContribution('EU', 'VALVE'), GCC: unitContribution('GCC', 'VALVE') };
++  const sgcHours = PRODUCTS.SGC.hours;
++  const pune = HUBS.PUNE.capacityHours;
++
++  return {
++    money: {
++      id: 'qc-money',
++      lesson: 'money',
++      prompt: 'At list prices and opening exchange rates, which single valve sale earns the most over its parts and freight?',
++      options: [`A valve to India (₹${r0(v.IN.price)})`, `A valve to Germany (€${REGIONS.EU.listPrice.VALVE.toFixed(2)})`, `A valve to the Gulf ($${REGIONS.GCC.listPrice.VALVE.toFixed(2)})`, 'They all earn the same – the parts are the same'],
++      answer: 1,
++      explain: `Germany: ₹${r0(v.EU.contribution)} a valve, the Gulf ₹${r0(v.GCC.contribution)}, India ₹${r0(v.IN.contribution)}. Exports earn more per unit – but are paid later, in a foreign currency, and carry higher late-delivery penalties.`,
++    },
++    plan: {
++      id: 'qc-plan',
++      lesson: 'plan',
++      prompt: `A Smart Grid Controller takes ${sgcHours} labour hours. Pune has ${pune} regular hours each working day. In the six weeks of India’s festive season demand rises by about a fifth, and Pune is already close to full. What is the best plan?`,
++      options: ['Wait for the festive orders, then switch on overtime', 'Build extra controllers in the weeks before, with parts ordered early', 'Raise India prices by a fifth so demand stays flat', 'Move all controller production to Kochi'],
++      answer: 1,
++      explain: `Pune can build about ${r0(pune / sgcHours)} controllers a working day (${pune} ÷ ${sgcHours}). A peak above that cannot be met day by day – overtime adds only about a quarter more hours at double the wage. Build stock before the peak, using spare hours and parts that arrive in time.`,
++    },
++    buy: {
++      id: 'qc-buy',
++      lesson: 'buy',
++      prompt: 'A supplier invoice is blocked in invoice verification: its price is higher than the price on your purchase order. What is usually the right first step?',
++      options: ['Accept it so the supplier is paid on time', 'Ask the supplier for a credit memo for the difference', 'Cancel the purchase order', 'Pay it and raise your own selling prices'],
++      answer: 1,
++      explain: 'The three-way match compares the purchase order (price), the goods receipt (quantity) and the invoice. A vetted supplier usually sends a credit memo for an over-billed price. Accept only if it refuses – and watch the due date if it is an MSME.',
++    },
++    sell: {
++      id: 'qc-sell',
++      lesson: 'sell',
++      prompt: 'A new order from the Indian distributor is credit-blocked: unpaid invoices plus open orders would go above its credit limit. What happens if you leave it?',
++      options: ['It ships anyway the next day', `It waits. Once its delivery date passes it counts as late, earns penalties, and after ${REGIONS.IN.cancelAfter} days late it is cancelled`, 'The customer pays in advance automatically', 'Nothing – credit blocks only apply to exports'],
++      answer: 1,
++      explain: 'A blocked order does not ship until the customer pays or you raise the limit or release the order. If the customer pays reliably, a higher limit is cheaper than a late or lost order.',
++    },
++    cash: {
++      id: 'qc-cash',
++      lesson: 'cash',
++      prompt: 'The bank sanctioned ₹1.5 Cr of cash credit, but on day 1 the cockpit shows a much lower usable limit. Why?',
++      options: [`The bank lends only against drawing power: ${p0(1 - DP_STOCK_MARGIN)} of paid-for stock plus ${p0(1 - DP_DEBTOR_MARGIN)} of receivables under ${DP_DEBTOR_MAX_AGE} days`, 'GST is deducted from the limit every month', 'The limit falls every time you take a cash discount', 'Exporters only get half the sanctioned limit'],
++      answer: 0,
++      explain: 'Usable limit = the lower of the sanctioned limit and drawing power. Stock you have not yet paid for and receivables older than 90 days do not count, so slow collections shrink the limit just when you need it.',
++    },
++    fx: {
++      id: 'qc-fx',
++      lesson: 'fx',
++      prompt: 'Brass cores worth ₹42,000 arrive from Deccan, but its invoice has not come yet. What does the goods receipt post?',
++      options: ['Debit raw-material stock, credit GR/IR clearing', 'Debit purchases expense, credit bank', 'Debit the supplier, credit bank', 'Nothing until the invoice arrives'],
++      answer: 0,
++      explain: 'The goods are yours, so stock goes up. Because there is no invoice yet, the other side goes to GR/IR – goods received, invoice to come – a temporary liability that the invoice clears.',
++    },
++    score: {
++      id: 'qc-score',
++      lesson: 'score',
++      prompt: 'You decide to hold an extra week of finished goods all year. What does that do to the board score?',
++      options: ['Only good things: fewer late orders', 'Service usually improves, working capital gets worse (more inventory days), and holding costs eat a little margin', 'Only bad things: more stock is always waste', 'Nothing – stock is not part of the score'],
++      answer: 1,
++      explain: 'Almost every decision moves one part of the score up and another down. A buffer that saves late orders is worth it while service is below 98 %; beyond that it only ties up cash.',
++    },
++  };
++}
++
++export function knowledgeCheck(): Question[] {
++  const kochi = HUBS.KOCHI.capacityHours;
++  const released = 70;
++  const idle = kochi - released;
++  const valvesPerDay = Object.values(REGIONS).reduce((a, g) => a + g.baseDemand.VALVE, 0);
++  const coresPerDay = Math.round((valvesPerDay * (PRODUCTS.VALVE.bom.find((b) => b.material === 'BRASS')?.qty ?? 2)) / 5) * 5;
++  const deccan = VENDORS.V100;
++  const ganesh = VENDORS.V120;
++  const coverNeed = coresPerDay * deccan.leadMax;
++  const position = Math.round((coverNeed * 0.8) / 50) * 50;
++  const elasticity = REGIONS.IN.elasticity;
++  const unitsFactor = Math.pow(1.05, -elasticity);
++  const net90 = REGIONS.EU.terms.find((t) => t.id === 'NET90');
++  const kovai = VENDORS.V110;
++  const disc = kovai.cashDiscount ?? { pct: 0.02, days: 10 };
++  const discAnnual = (disc.pct / (1 - disc.pct)) * (365 / (kovai.netDays - disc.days));
++  const odRate = REPO_RATE + OD_SPREAD;
++  const fwd = FX_OPEN.EUR * (1 + (FWD_PREMIUM.EUR * 60) / 365);
++  const eur = 60_000;
++  const ccc = (d: number) => scoreQuarter(0.18, 0.98, 0, 0, 0, d).parts.efficiency;
++  const qa = scoreQuarter(0.14, 0.97, 0, 0, 0, 40);
++  const qb = scoreQuarter(0.18, 0.8, 10, 10, 0, 90);
++
++  return [
++    {
++      id: 'k-idle',
++      lesson: 'money',
++      prompt: `On a normal working day Kochi has ${kochi} paid labour hours, but only ${released} hours of released production work. What happens to the other ${idle} hours?`,
++      options: ['They are not paid, so they cost nothing', 'They carry over to tomorrow as extra capacity', `They are paid anyway and booked as idle labour – about ₹${r0(idle * LABOUR_RATE)} straight off operating profit`, 'They are used automatically to build controllers'],
++      answer: 2,
++      explain: `Regular wages are a fixed cost: the plant pays for ${kochi} hours a working day whether or not there is work (₹${LABOUR_RATE} an hour). Keep both plants a few days ahead with released production orders.`,
++    },
++    {
++      id: 'k-rop',
++      lesson: 'buy',
++      prompt: `Kochi uses about ${coresPerDay} brass cores a day. ${deccan.name} delivers in ${deccan.leadMin}–${deccan.leadMax} days. Cores in stock plus cores already on order: ${r0(position)}. What should you do?`,
++      options: [`Wait – ${r0(position)} cores is several days of stock`, `Order now: you need about ${r0(coverNeed)} cores just to cover the lead time, plus a safety buffer`, 'Order only when stock reaches zero, to keep inventory low', 'Order from Rotterdam instead – it is cheaper'],
++      answer: 1,
++      explain: `Reorder point = daily use × lead time + safety stock. With the longest lead time: ${coresPerDay} × ${deccan.leadMax} ≈ ${r0(coverNeed)}, plus two or three days of safety stock. ${r0(position)} is already below that, so this order is late. Rotterdam would take ${VENDORS.V200.leadMin}–${VENDORS.V200.leadMax} days.`,
++    },
++    {
++      id: 'k-landed',
++      lesson: 'buy',
++      prompt: `${ganesh.name} quotes brass cores at ₹${ganesh.prices.BRASS}, ${deccan.name} at ₹${deccan.prices.BRASS}. Why does the supplier comparison show ${ganesh.name.split(' ')[0]} ${ganesh.name.split(' ')[1]} as the more expensive choice?`,
++      options: ['Its prices are in US dollars', 'Its GSTIN is suspended, so the 18 % GST on its invoices cannot be claimed back – and it is not vetted, so more parts are rejected', 'Domestic suppliers always charge more than they quote', 'The board deducts points for every unvetted supplier'],
++      answer: 1,
++      explain: `Landed cost decides, not the quoted price. Without a valid GSTIN the 18 % GST becomes a cost: a ₹${ganesh.prices.BRASS} core really costs about ₹${r0((ganesh.prices.BRASS ?? 0) * 1.18)} before rejects, against ₹${deccan.prices.BRASS} from Deccan, whose GST you claim back.`,
++    },
++    {
++      id: 'k-elastic',
++      lesson: 'sell',
++      prompt: `Price elasticity in India is ${elasticity}. You raise the India valve price by 5 %. Roughly how many fewer valves will Indian customers order?`,
++      options: [`About ${elasticity} % fewer`, 'About 5 % fewer', `About ${p0(1 - unitsFactor)} fewer`, 'None – the distributor is loyal'],
++      answer: 2,
++      explain: `Demand moves with price to the power of −elasticity: 1.05 ^ −${elasticity} ≈ ${(Math.round(unitsFactor * 100) / 100).toFixed(2)}, so about ${p0(1 - unitsFactor)} fewer units. Each valve earns more, so profit hardly changes in India – but in Germany (elasticity ${REGIONS.EU.elasticity}) the same rise pays.`,
++    },
++    {
++      id: 'k-terms',
++      lesson: 'sell',
++      prompt: `Moving the German customer from Net 60 to Net 90 adds about ${p0((net90?.demandFactor ?? 1.07) - 1)} to its orders. Which part of the board score does it hurt most directly?`,
++      options: ['Service – orders ship later', 'Working capital – the customer takes 30 days longer to pay, so receivable days and the cash conversion cycle rise', 'Profitability – the price falls', 'None – payment terms are not part of the score'],
++      answer: 1,
++      explain: 'Longer terms win orders but leave the money with the customer for longer. Receivable days (DSO) go up, so the cash conversion cycle does too – and the euros stay exposed to the exchange rate for longer.',
++    },
++    {
++      id: 'k-ccc',
++      lesson: 'cash',
++      prompt: 'A quarter ends with inventory days 25, receivable days 50 and payable days 20. What is the cash conversion cycle, and how many of the 15 working-capital points does it earn?',
++      options: [`95 days – ${ccc(95)} points`, `55 days – ${ccc(55)} points`, `45 days – ${ccc(45)} points`, `75 days – ${ccc(75)} points`],
++      answer: 1,
++      explain: `CCC = inventory days + receivable days − payable days = 25 + 50 − 20 = 55. Points = 15 × (120 − 55) ÷ 75 ≈ ${ccc(55)}. Full marks need 45 days or less; nothing is left at 120.`,
++    },
++    {
++      id: 'k-discount',
++      lesson: 'cash',
++      prompt: `${kovai.name} offers ${p1(disc.pct)} off if you pay within ${disc.days} days, otherwise net ${kovai.netDays}. Your cash credit costs about ${p1(odRate)} a year. Should the payment run take the discount?`,
++      options: ['No – paying early always hurts cash', `Yes – giving up ${p1(disc.pct)} to keep the money ${kovai.netDays - disc.days} more days costs about ${p0(discAnnual)} a year, far more than the bank charges`, 'Only if the invoice is in dollars', 'No – it lowers payable days and the working-capital score'],
++      answer: 1,
++      explain: `${p1(disc.pct)} for ${kovai.netDays - disc.days} days ≈ ${p0(discAnnual)} a year. In this game an invoice paid early for a discount counts as open until its due date, so the cash conversion cycle is not hurt – just stay inside the bank limit.`,
++    },
++    {
++      id: 'k-msme',
++      lesson: 'cash',
++      prompt: `${deccan.name}, an MSME supplier, has an invoice that is 50 days old. Why should it be paid now?`,
++      options: [`Under the MSMED Act, dues past 45 days carry interest at ${MSME_MULTIPLE} × the RBI Bank Rate (${(MSME_MULTIPLE * BANK_RATE * 100).toFixed(2)} %), compounded monthly; the amount is also disallowed for tax, and the board deducts liquidity points`, 'Deccan stops all deliveries on day 46', 'It is not urgent – MSME suppliers allow 90 days', 'Late payment only matters for import suppliers'],
++      answer: 0,
++      explain: 'Small suppliers are protected by law. Pay MSMEs within 45 days even when cash is tight – the interest is far above your bank rate and it also costs board points.',
++    },
++    {
++      id: 'k-forward',
++      lesson: 'fx',
++      prompt: `You will receive €${r0(eur)} from Südwerk in 60 days. Spot is ${FX_OPEN.EUR.toFixed(2)} and the 60-day forward is ${fwd.toFixed(2)}. What does booking the forward do?`,
++      options: [`It fixes the rupee value at about ₹${(Math.round((eur * fwd) / 1e4) / 10).toFixed(1)} lakh whatever the euro does – no loss if it falls, no gain if it rises`, `It converts the euros today at ${FX_OPEN.EUR.toFixed(2)}`, 'It makes sure the customer pays on time', 'It removes the need to revalue at quarter end'],
++      answer: 0,
++      explain: 'A forward is a contract with the bank to sell the euros at a fixed rate on a future date. It removes the risk in both directions. It does not speed up payment, and open forwards are still marked to market at quarter end.',
++    },
++    {
++      id: 'k-score',
++      lesson: 'score',
++      prompt: 'Which quarter earns the higher board score? Quarter A: operating margin 14 %, OTIF 97 %, never in overdraft, cash conversion cycle 40 days. Quarter B: margin 18 %, OTIF 80 %, 10 days above the usable bank limit, cycle 90 days.',
++      options: [`Quarter A – about ${qa.score} (grade ${qa.grade}) against ${qb.score} (grade ${qb.grade})`, 'Quarter B – the highest margin always wins', 'They score the same', 'Quarter B – profit carries the most points'],
++      answer: 0,
++      explain: `A: profit ${qa.parts.profit} + service ${qa.parts.service} + liquidity ${qa.parts.liquidity} + working capital ${qa.parts.efficiency} = ${qa.score}. B: ${qb.parts.profit} + ${qb.parts.service} + ${qb.parts.liquidity} + ${qb.parts.efficiency} = ${qb.score}. Ten days over the bank limit wipe out all 20 liquidity points. Balance beats a single high number.`,
++    },
++  ];
++}
+diff --git a/src/engine/actions.ts b/src/engine/actions.ts
+index 2b1a1aa..a7126ad 100644
+--- a/src/engine/actions.ts
++++ b/src/engine/actions.ts
+@@ -68,6 +68,8 @@ export type Action =
+   | { type: 'CLEAR_TOAST' }
+   | { type: 'RESET'; seed: number; marketMode?: MarketMode }
+   | { type: 'BRIEFED' }
++  | { type: 'TRAINING_READ'; lesson: string }
++  | { type: 'TRAINING_ATTEMPT'; score: number; of: number; pass: number; at: string }
+   | { type: 'GUIDE_SKIP'; id: string; skip: boolean }
+   | { type: 'HINT_SNOOZE'; id: string; days: number }
+   | { type: 'HINT_CLUE'; id: string }
+@@ -91,6 +93,7 @@ export function reducer(state: SimState, action: Action): SimState {
+       s.student = state.student;
+       s.tutorial = { enabled: state.tutorial.enabled, visited: [] };
+       s.briefed = state.briefed;
++      s.training = state.training;
+ 
+       return s;
+     }
+@@ -99,6 +102,19 @@ export function reducer(state: SimState, action: Action): SimState {
+       return state.briefed ? state : { ...state, briefed: true };
+     }
+ 
++    case 'TRAINING_READ': {
++      const t = state.training ?? { read: [], attempts: 0, best: 0, of: 0 };
++
++      return t.read.includes(action.lesson) ? state : { ...state, training: { ...t, read: [...t.read, action.lesson] } };
++    }
++
++    case 'TRAINING_ATTEMPT': {
++      const t = state.training ?? { read: [], attempts: 0, best: 0, of: 0 };
++      const passedAt = t.passedAt ?? (action.score >= action.pass ? action.at : undefined);
++
++      return { ...state, training: { ...t, attempts: t.attempts + 1, best: Math.max(t.best, action.score), of: action.of, last: action.score, passedAt } };
++    }
++
+     case 'GUIDE_SKIP': {
+       const sk = new Set(state.tutorial.skipped ?? []);
+ 
+diff --git a/src/engine/report.ts b/src/engine/report.ts
+index c8b1577..722e6c2 100644
+--- a/src/engine/report.ts
++++ b/src/engine/report.ts
+@@ -3,10 +3,11 @@ import { COMPANY, TOTAL_DAYS } from '../data/masterData';
+ import { marketLabel } from './market';
+ import { quarterOf } from './calc';
+ import { gradeOf } from './debrief';
++import { LESSONS, PASS_MARK } from '../data/training';
+ import { buildBalanceSheet, kpis, plYTD } from './selectors';
+ import type { SimState } from './types';
+ 
+-export const APP_VERSION = '1.11.3';
++export const APP_VERSION = '1.12.0';
+ 
+ export function overallScore(s: SimState): number | null {
+   if (!s.quarters.length) return null;
+@@ -60,6 +61,15 @@ export function fingerprint(s: SimState): string {
+   return (h >>> 0).toString(16).padStart(8, '0').toUpperCase();
+ }
+ 
++function trainingLabel(t: { lessonsOpened: number; lessons: number; attempts: number; bestScore: string | null; passed: boolean; passedAt: string | null }): string {
++  if (!t.attempts && !t.lessonsOpened) return 'not started';
++  const lessons = `${t.lessonsOpened}/${t.lessons} lessons opened`;
++
++  if (!t.attempts) return `${lessons}, knowledge check not taken`;
++
++  return `${t.passed ? `passed (pass mark ${PASS_MARK})` : 'not passed yet'}, best ${t.bestScore} in ${t.attempts} attempt${t.attempts === 1 ? '' : 's'}, ${lessons}${t.passedAt ? `, first passed ${t.passedAt.slice(0, 10)}` : ''}`;
++}
++
+ export function buildReport(s: SimState) {
+   const k = kpis(s);
+   const ytd = plYTD(s);
+@@ -76,6 +86,14 @@ export function buildReport(s: SimState) {
+     market: marketLabel(s.marketMode ?? 'SIM'),
+     guidedMode: s.tutorial.enabled,
+     hintCluesOpened: s.tutorial.clues ?? 0,
++    training: {
++      lessonsOpened: s.training?.read.length ?? 0,
++      lessons: LESSONS.length,
++      attempts: s.training?.attempts ?? 0,
++      bestScore: s.training?.attempts ? `${s.training.best}/${s.training.of}` : null,
++      passed: !!s.training?.passedAt,
++      passedAt: s.training?.passedAt ?? null,
++    },
+     messages: {
+       received: s.inbox.filter((m) => m.status !== 'info').length,
+       answered: s.inbox.filter((m) => m.status === 'answered').length,
+@@ -156,7 +174,7 @@ export function reportToCSV(s: SimState): string {
+   const out: string[] = [];
+   out.push(row('BRASS TO BALANCE SHEET – SESSION REPORT'));
+   out.push(row('Student name', r.student.name), row('Roll no.', r.student.roll), row('Batch / section', r.student.batch));
+-  out.push(row('Generated', r.generatedAt), row('Scenario seed', r.scenarioSeed), row('Market', r.market), row('Guided mode', r.guidedMode ? 'on' : 'off'), row('Hint clues opened', r.hintCluesOpened), row('Progress', `Day ${r.progress.day} of ${r.progress.of}`));
++  out.push(row('Generated', r.generatedAt), row('Scenario seed', r.scenarioSeed), row('Market', r.market), row('Guided mode', r.guidedMode ? 'on' : 'off'), row('Hint clues opened', r.hintCluesOpened), row('Pre-game training', trainingLabel(r.training)), row('Progress', `Day ${r.progress.day} of ${r.progress.of}`));
+   out.push(row('Messages received', r.messages.received), row('Messages answered', r.messages.answered), row('Messages left unanswered', r.messages.unanswered));
+   out.push(row('Supplier relationships (0–100)', Object.entries(r.supplierRelationships).map(([id, v]) => `${id} ${v}`).join(' · ')));
+   out.push(row('Overall score', r.overall.score ?? 'n/a'), row('Grade', r.overall.grade ?? 'n/a'), row('Fingerprint', r.fingerprint));
+diff --git a/src/engine/types.ts b/src/engine/types.ts
+index 6303aed..022767a 100644
+--- a/src/engine/types.ts
++++ b/src/engine/types.ts
+@@ -659,6 +659,18 @@ export type MarketMode = 'SIM' | 'HISTORY';
+ 
+ export type MetalId = 'cu' | 'al' | 'zn';
+ 
++export interface TrainingRecord {
++  /** lesson ids the student has opened */
++  read: string[];
++  attempts: number;
++  /** best knowledge-check score, out of `of` */
++  best: number;
++  of: number;
++  last?: number;
++  /** ISO time of the first passing attempt */
++  passedAt?: string;
++}
++
+ export interface SimState {
+   version: number;
+   seed: number;
+@@ -666,6 +678,8 @@ export interface SimState {
+   marketMode: MarketMode;
+   /** the student has seen the opening briefing */
+   briefed?: boolean;
++  /** pre-game training: lessons opened and knowledge-check results (kept when a new year starts) */
++  training?: TrainingRecord;
+   rng: number;
+   day: number;
+   finished: boolean;
+-- 
+2.43.0
+

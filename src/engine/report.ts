@@ -3,10 +3,11 @@ import { COMPANY, TOTAL_DAYS } from '../data/masterData';
 import { marketLabel } from './market';
 import { quarterOf } from './calc';
 import { gradeOf } from './debrief';
+import { LESSONS, PASS_MARK } from '../data/training';
 import { buildBalanceSheet, kpis, plYTD } from './selectors';
 import type { SimState } from './types';
 
-export const APP_VERSION = '1.11.3';
+export const APP_VERSION = '1.12.0';
 
 export function overallScore(s: SimState): number | null {
   if (!s.quarters.length) return null;
@@ -60,6 +61,15 @@ export function fingerprint(s: SimState): string {
   return (h >>> 0).toString(16).padStart(8, '0').toUpperCase();
 }
 
+function trainingLabel(t: { lessonsOpened: number; lessons: number; attempts: number; bestScore: string | null; passed: boolean; passedAt: string | null }): string {
+  if (!t.attempts && !t.lessonsOpened) return 'not started';
+  const lessons = `${t.lessonsOpened}/${t.lessons} lessons opened`;
+
+  if (!t.attempts) return `${lessons}, knowledge check not taken`;
+
+  return `${t.passed ? `passed (pass mark ${PASS_MARK})` : 'not passed yet'}, best ${t.bestScore} in ${t.attempts} attempt${t.attempts === 1 ? '' : 's'}, ${lessons}${t.passedAt ? `, first passed ${t.passedAt.slice(0, 10)}` : ''}`;
+}
+
 export function buildReport(s: SimState) {
   const k = kpis(s);
   const ytd = plYTD(s);
@@ -76,6 +86,14 @@ export function buildReport(s: SimState) {
     market: marketLabel(s.marketMode ?? 'SIM'),
     guidedMode: s.tutorial.enabled,
     hintCluesOpened: s.tutorial.clues ?? 0,
+    training: {
+      lessonsOpened: s.training?.read.length ?? 0,
+      lessons: LESSONS.length,
+      attempts: s.training?.attempts ?? 0,
+      bestScore: s.training?.attempts ? `${s.training.best}/${s.training.of}` : null,
+      passed: !!s.training?.passedAt,
+      passedAt: s.training?.passedAt ?? null,
+    },
     messages: {
       received: s.inbox.filter((m) => m.status !== 'info').length,
       answered: s.inbox.filter((m) => m.status === 'answered').length,
@@ -156,7 +174,7 @@ export function reportToCSV(s: SimState): string {
   const out: string[] = [];
   out.push(row('BRASS TO BALANCE SHEET – SESSION REPORT'));
   out.push(row('Student name', r.student.name), row('Roll no.', r.student.roll), row('Batch / section', r.student.batch));
-  out.push(row('Generated', r.generatedAt), row('Scenario seed', r.scenarioSeed), row('Market', r.market), row('Guided mode', r.guidedMode ? 'on' : 'off'), row('Hint clues opened', r.hintCluesOpened), row('Progress', `Day ${r.progress.day} of ${r.progress.of}`));
+  out.push(row('Generated', r.generatedAt), row('Scenario seed', r.scenarioSeed), row('Market', r.market), row('Guided mode', r.guidedMode ? 'on' : 'off'), row('Hint clues opened', r.hintCluesOpened), row('Pre-game training', trainingLabel(r.training)), row('Progress', `Day ${r.progress.day} of ${r.progress.of}`));
   out.push(row('Messages received', r.messages.received), row('Messages answered', r.messages.answered), row('Messages left unanswered', r.messages.unanswered));
   out.push(row('Supplier relationships (0–100)', Object.entries(r.supplierRelationships).map(([id, v]) => `${id} ${v}`).join(' · ')));
   out.push(row('Overall score', r.overall.score ?? 'n/a'), row('Grade', r.overall.grade ?? 'n/a'), row('Fingerprint', r.fingerprint));

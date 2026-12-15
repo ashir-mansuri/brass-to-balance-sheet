@@ -52,7 +52,7 @@ Every workspace opens with four **headline cards** – one number each, tap to j
 | **Closing cockpit** | At each quarter end: GR/IR clearing (MR11/F.19) → FX revaluation (FAGL_FCV) → tax provision → trial balance & period close (OB52) |
 | **Decision log** | Every decision with day & cash position; **CSV / JSON session report** for submission |
 
-**The story.** Students join Malabar as its new *Planning & Finance Lead* on 1 April 2027, after a year in which the company grew sales but ran short of cash, delivered late and left its export income unhedged. A briefing opens on a new game: a welcome letter from the managing director (Leela Menon), the company's history, the business on one page (products, customers, plants, suppliers, opening position), the team (finance, purchasing, two plant heads, sales – each linked to their module), how the cockpit works, how the board scores each quarter, a first-week checklist and a glossary of 37 terms. It can be reopened from **Briefing** in the top bar. After each quarter's debrief the managing director sends a memo reacting to the grade and flagging what lies ahead. All people and companies are fictional.
+**The story.** Students join Malabar as its new *Planning & Finance Lead* on 1 April 2027, after a year in which the company grew sales but ran short of cash, delivered late and left its export income unhedged. **Pre-game training** opens first on a new game: seven short lessons (how the company makes money, planning production, buying parts, selling, cash and working capital, exports/FX and the books, how the board scores) with worked examples computed from the game's own master data, calculators for reorder points, price changes, the cash conversion cycle and the board score, a quick question in each lesson, and a ten-question knowledge check. On a student's first game the year starts only after 7 of 10 are right (unlimited retries; the right answers stay hidden until a pass). The best result, attempts and lessons opened go into the session report; the training can be reopened from **Help › Training**, and in presenter mode a lecturer can skip it for a demo. The briefing follows: a welcome letter from the managing director (Leela Menon), the company's history, the business on one page (products, customers, plants, suppliers, opening position), the team (finance, purchasing, two plant heads, sales – each linked to their module), how the cockpit works, how the board scores each quarter, a first-week checklist and a glossary of 37 terms. It can be reopened from **Briefing** in the top bar. After each quarter's debrief the managing director sends a memo reacting to the grade and flagging what lies ahead. All people and companies are fictional.
 
 **Reading the dashboard.** Early in a quarter a margin on a few invoices means little, so the dashboard shows *operating profit in ₹* until sales pass ₹50 lakh, then switches to the margin. On-time delivery counts delivered orders and flags open orders that are already late next to it. Cards that have nothing to show yet say what will appear and what to do.
 
@@ -153,6 +153,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
     │   ├── scenario.ts            # dated disruption events
     │   ├── guide.ts               # guided mode: the 16-step first-quarter guide
     │   ├── story.ts               # the story: team, customer & supplier contacts, MD letters & quarter memos, glossary
+    │   ├── training.ts            # pre-game training: lessons, quick checks, knowledge check and pass mark
     │   └── tutorial.ts            # short notes at the top of each module
     ├── engine/                    # pure TypeScript – no React
     │   ├── types.ts               # domain types
@@ -177,7 +178,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
     ├── components/
     │   ├── layout/                # shell bar, space navigation, footer toolbar, notifications, news, tutorial
     │   ├── modules/               # My Home, Finance, Materials, Production, Sales, Treasury & FX, Decision log
-    │   ├── Briefing.tsx, Messages.tsx, DebriefModal.tsx, ClosingModal.tsx, DocFlow.tsx, charts.tsx, ui.tsx, icons.tsx
+    │   ├── Training.tsx (pre-game training), Briefing.tsx, Messages.tsx, DebriefModal.tsx, ClosingModal.tsx, DocFlow.tsx, charts.tsx, ui.tsx, icons.tsx
     └── lib/                       # ₹ formatting, downloads, typed id helpers (ids.ts)
 tools/oxlint/anti-slop/            # vendored anti-slop lint rules (see its UPSTREAM.md); config in .oxlintrc.json
 ```
