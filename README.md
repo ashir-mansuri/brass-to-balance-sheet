@@ -180,7 +180,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
     │   ├── modules/               # My Home, Finance, Materials, Production, Sales, Treasury & FX, Decision log
     │   ├── Training.tsx (pre-game training), Briefing.tsx, Messages.tsx, DebriefModal.tsx, ClosingModal.tsx, DocFlow.tsx, charts.tsx, ui.tsx, icons.tsx
     └── lib/                       # ₹ formatting, downloads, typed id helpers (ids.ts)
-tools/oxlint/anti-slop/            # vendored anti-slop lint rules (see its UPSTREAM.md); config in .oxlintrc.json
+tools/oxlint/anti-slop/            # vendored anti-slop lint rules (see its UPSTREAM.md); config in oxlint.config.ts
 ```
 
 ---
