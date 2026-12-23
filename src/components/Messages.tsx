@@ -77,10 +77,10 @@ export function MessagesModal({ onClose, onGo }: { onClose: () => void; onGo: (m
   const nOpen = list.filter((m) => m.status === 'open').length;
 
   return (
-    <Modal open onClose={onClose} wide title={<span className="flex items-center gap-2"><Icon name="mail" /> Messages from customers & suppliers {nOpen > 0 && <Badge tone="warn">{nOpen} waiting for you</Badge>}</span>}>
+    <Modal open onClose={onClose} wide title={<span className="flex flex-wrap items-center gap-2"><Icon name="mail" /> Messages from customers & suppliers {nOpen > 0 && <Badge tone="warn">{nOpen} waiting for you</Badge>}</span>}>
       {list.length === 0 ? (
         <Empty>
-          No messages yet. Customers and suppliers write when something changes – a price rise, a competitor's offer, a late shipment or a request about payment. The game pauses when a message arrives.
+          No messages yet. Customers and suppliers write to you about price rises, competitors' offers, late shipments and payments. The game pauses when a message arrives.
         </Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
@@ -181,8 +181,8 @@ function MessageView({ m, onGo }: { m: InboxMessage; onGo: (nav: { module: Modul
             ))}
           </div>
           <p className="mt-2 text-[12px] text-muted">
-            {state.closing ? 'Finish the quarter-end close before replying. ' : state.finished ? 'The fiscal year is closed – replies are no longer possible. ' : ''}
-            If you do not reply by {dateLabel(m.deadline ?? state.day)}, {def ? <>this happens: <b>{def.label.toLowerCase()}</b>.</> : <>they will draw their own conclusions.</>} Not replying also costs a little goodwill.
+            {state.closing ? 'Finish the quarter-end close before replying. ' : state.finished ? 'The fiscal year is closed, so you can no longer reply. ' : ''}
+            If you do not reply by {dateLabel(m.deadline ?? state.day)}, {def ? <>this happens: <b>{def.label.toLowerCase()}</b>.</> : <>they may stop taking our orders.</>} You also lose a little goodwill.
           </p>
         </section>
       )}
@@ -190,7 +190,7 @@ function MessageView({ m, onGo }: { m: InboxMessage; onGo: (nav: { module: Modul
       {(m.status === 'answered' || m.status === 'expired') && (
         <div className={cx('mt-4 rounded-lg border px-4 py-3 text-[13px]', m.outcomeTone === 'positive' ? 'border-good/40 bg-good-soft' : m.outcomeTone === 'negative' ? 'border-bad/30 bg-bad-soft' : 'border-line bg-canvas')}>
           <div className="text-xs font-semibold text-muted">
-            {m.status === 'answered' ? `You replied on ${dateLabel(m.answeredDay ?? m.day)}` : `No reply – default applied on ${dateLabel(m.answeredDay ?? m.day)}`}
+            {m.status === 'answered' ? `You replied on ${dateLabel(m.answeredDay ?? m.day)}` : `No reply. The default was used on ${dateLabel(m.answeredDay ?? m.day)}`}
           </div>
           {answer && m.status === 'answered' && <div className="mt-1 font-semibold">{answer.label}</div>}
           <p className="mt-1">{m.outcome}</p>

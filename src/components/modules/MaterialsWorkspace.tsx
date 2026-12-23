@@ -77,7 +77,7 @@ export function MaterialsWorkspace() {
   );
 }
 
-// ── Stock & reorder ──────────────────────────────────────────
+// Stock & reorder
 function StockView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
   const { state } = useSim();
   const m = mrp(state);
@@ -196,7 +196,7 @@ function RuleEditor({ mat }: { mat: MaterialId }) {
   );
 }
 
-// ── Vendor comparison ────────────────────────────────────────
+// Vendor comparison
 function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
   const { state } = useSim();
   const [mat, setMat] = useState<MaterialId>('BRASS');
@@ -213,7 +213,7 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
     <div className="space-y-4">
       <Card guide="mm-vendors"
         title="Vendor comparison – landed cost per unit"
-        subtitle={`Live: uses today's FX, container-freight index, customs duty and defect risk.${mat === 'BRASS' ? ' Brass cores are re-priced on the 1st of each month with copper & zinc (≈45 % of the price).' : mat === 'ENCL' ? ' Enclosures are re-priced on the 1st of each month with aluminium (≈30 % of the price).' : ''}`}
+        subtitle={`Uses today's exchange rates, container freight, customs duty and defect rates.${mat === 'BRASS' ? ' Brass cores are re-priced on the 1st of each month with copper & zinc (≈45 % of the price).' : mat === 'ENCL' ? ' Enclosures are re-priced on the 1st of each month with aluminium (≈30 % of the price).' : ''}`}
         actions={
           <div className="flex flex-wrap items-end gap-2">
             <Field label="Material">
@@ -302,7 +302,7 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
                     const l = relLabel(rel);
 
                     return (
-                      <span title="Paying on time builds the relationship; late payments, credit holds and hard refusals erode it. It affects on-time delivery and how negotiations go.">
+                      <span title="The relationship gets better when you pay on time. It gets worse with late payments, credit holds and refused price rises. It affects on-time delivery and whether they come down in price.">
                         <Badge tone={l.tone}>{l.label} · {Math.round(rel)}</Badge>
                       </span>
                     );
@@ -330,22 +330,22 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
         <Card title="How landed cost is built">
           <ul className="list-disc space-y-1 pl-4 text-[13px] text-muted">
             <li>
-              <b className="text-ink">Domestic:</b> price + truck freight ({inr(DOM_INBOUND_FIXED)} per PO ÷ lot) + GST only if the credit is blocked. Same-state supplies carry CGST + SGST, inter-state supplies IGST; valid GST is recovered as ITC, so it is not a cost.
+              <b className="text-ink">Domestic:</b> price + truck freight ({inr(DOM_INBOUND_FIXED)} per PO ÷ lot) + GST only if the credit is blocked. A supplier in the same state charges CGST + SGST, one in another state charges IGST. You get valid GST back as ITC, so it is not a cost.
             </li>
             <li>
-              <b className="text-ink">Import:</b> FOB price × (spot + 0.25 % bank margin) + ocean freight (× freight index) + {inr(IMPORT_FIXED)} clearing charges ÷ lot + customs duty. Assessable value = FOB + freight + 1.125 % deemed insurance; duty = BCD + AIDC (on BCD) + 10 % SWS on (BCD + AIDC) + any anti-dumping duty. IGST at 18 % on the duty-paid value is paid at the port and claimable as ITC; RoDTEP e-scrips pay BCD automatically.
+              <b className="text-ink">Import:</b> FOB price × (spot + 0.25 % bank margin) + ocean freight (× freight index) + {inr(IMPORT_FIXED)} clearing charges ÷ lot + customs duty. Assessable value = FOB + freight + 1.125 % deemed insurance. Duty = BCD + AIDC (on BCD) + 10 % SWS on (BCD + AIDC) + any anti-dumping duty. IGST at 18 % on the duty-paid value is paid at the port, and you can claim it as ITC. RoDTEP e-scrips pay BCD automatically.
             </li>
             <li>
-              <b className="text-ink">Effective cost</b> spreads expected rejects over good units. Vetted vendors credit rejected parts (you lose only freight & duty on them); unvetted ones give no credit.
+              <b className="text-ink">Effective cost</b> is the cost per usable part after expected rejects. Vetted suppliers give credit for rejected parts, so you lose only the freight and duty on them. Unvetted suppliers give no credit.
             </li>
           </ul>
         </Card>
         <Card title="What the table does not show">
           <ul className="list-disc space-y-1 pl-4 text-[13px] text-muted">
-            <li>Cash timing: Ningbo wants 100 % advance and Shenzhen 30 %; domestic MSMEs give Net 30.</li>
-            <li>FX risk: the rupee price of an import changes until you pay the vendor – hedge with a forward buy.</li>
-            <li>Lead-time risk: 20–34 days from order to receipt (sea transit, customs ~3 days), exposed to Red Sea and port disruptions.</li>
-            <li>The relationship: vetted suppliers warn you before a delivery is late; any supplier serves good payers first.</li>
+            <li>Payment: Ningbo wants 100 % in advance and Shenzhen 30 %. Deccan and Kovai give you 30 days, Shree Ganesh 15.</li>
+            <li>FX risk: the rupee price of an import can change until you pay the supplier. You can hedge it with a forward buy.</li>
+            <li>Lead time: imports take 20–34 days, and longer when there is trouble in the Red Sea or at the port.</li>
+            <li>The relationship: suppliers serve customers who pay on time first. Vetted suppliers also warn you before a delivery is late.</li>
           </ul>
           <Button className="mt-3" variant="primary" onClick={() => onOrder(mat)}>
             <Icon name="cart" size={16} /> Create PO for {MATERIALS[mat].name}
@@ -356,7 +356,7 @@ function VendorsView({ onOrder }: { onOrder: (m: MaterialId) => void }) {
   );
 }
 
-// ── Create PO ────────────────────────────────────────────────
+// Create PO
 function CreatePO({ initialMat }: { initialMat: MaterialId }) {
   const { state, dispatch } = useSim();
   const [mat, setMat] = useState<MaterialId>(initialMat);
@@ -378,15 +378,15 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
 
   if (qty < v.moq) warnings.push({ tone: 'bad', text: `Below the minimum order quantity of ${num(v.moq)}.` });
 
-  if (state.vendorHold[v.id]) warnings.push({ tone: 'bad', text: 'Vendor has you on credit hold – pay overdue invoices first.' });
+  if (state.vendorHold[v.id]) warnings.push({ tone: 'bad', text: 'This supplier has you on credit hold. Pay the overdue invoices first.' });
 
   if (!v.gstValid) warnings.push({ tone: 'bad', text: `GSTIN suspended: ${inr(e.gst * qty)} of GST becomes a cost (no ITC).` });
 
   if (!v.vetted) warnings.push({ tone: 'warn', text: `Unvetted vendor: expected ${pct(e.defectRate)} rejects, no credit for defective parts.` });
 
-  if (storageAfter > HUBS[hub].storageUnits) warnings.push({ tone: 'warn', text: `${HUBS[hub].name} would hold ${num(storageAfter)} units (capacity ${num(HUBS[hub].storageUnits)}) – overflow goes to a 3PL at extra cost.` });
+  if (storageAfter > HUBS[hub].storageUnits) warnings.push({ tone: 'warn', text: `${HUBS[hub].name} would hold ${num(storageAfter)} units (capacity ${num(HUBS[hub].storageUnits)}). You pay extra for outside storage.` });
 
-  if (usage.coverOnHand < e.leadMin) warnings.push({ tone: 'warn', text: `Only ${usage.coverOnHand.toFixed(1)} days of stock on hand but this vendor needs ${e.leadMin}+ days – risk of a stock-out.` });
+  if (usage.coverOnHand < e.leadMin) warnings.push({ tone: 'warn', text: `Only ${usage.coverOnHand.toFixed(1)} days of stock on hand, but this supplier needs at least ${e.leadMin} days. You may run out.` });
 
   if (v.advancePct > 0 && state.balances.CASH - advance < -creditLimit(state)) warnings.push({ tone: 'bad', text: 'The advance would exceed your usable cash credit (drawing power).' });
 
@@ -394,7 +394,7 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <Card guide="mm-create-po" title={<span>New purchase order <TCode>ME21N</TCode></span>} subtitle="Prices are confirmed at order; FX for imports is fixed only when you pay">
+      <Card guide="mm-create-po" title={<span>New purchase order <TCode>ME21N</TCode></span>} subtitle="Indian suppliers bill their list price on the day of delivery. Import prices are fixed when you order, but the exchange rate only when you pay.">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Material">
             <Select
@@ -435,7 +435,7 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
           <Field label={`Quantity (${MATERIALS[mat].unit})`} hint={`MOQ ${num(v.moq)} · usage ≈ ${num(usage.usagePerDay)}/day → this lot lasts ~${usage.usagePerDay > 0 ? Math.round(qty / usage.usagePerDay) : '—'} days`}>
             <Input type="number" min={v.moq} step={100} value={qtyStr} onChange={(ev) => setQtyStr(ev.target.value)} />
           </Field>
-          <Field label="Deliver to plant / hub" hint={`Used at ${MATERIALS[mat].usedIn === 'VALVE' ? 'the valve line' : 'the controller line'}; production needs parts at the same plant`}>
+          <Field label="Deliver to plant / hub" hint={`Used at ${MATERIALS[mat].usedIn === 'VALVE' ? 'the valve line' : 'the controller line'}. Production needs the parts at the same plant.`}>
             <Select value={hub} onChange={(ev) => setHub(oneOf(HUB_IDS, ev.target.value, hub))}>
               {HUB_IDS.map((h) => (
                 <option key={h} value={h}>
@@ -500,7 +500,7 @@ function CreatePO({ initialMat }: { initialMat: MaterialId }) {
   );
 }
 
-// ── PO list ──────────────────────────────────────────────────
+// PO list
 function OrdersView() {
   const { state, dispatch } = useSim();
   const list = [...state.pos].sort((a, b) => (a.status === b.status ? b.day - a.day : a.status === 'open' ? -1 : 1)).slice(0, 80);
@@ -509,7 +509,7 @@ function OrdersView() {
   if (!list.length) return <Empty>No purchase orders yet. Create one from Stock or Vendor comparison.</Empty>;
 
   return (
-    <Card guide="mm-orders" title={<span>Purchase orders <TCode>ME2M</TCode></span>} subtitle="Open orders first · expediting switches imports to air freight (arrives in 4 days) or domestic to express trucks (−2 days)" bodyClass="p-0">
+    <Card guide="mm-orders" title={<span>Purchase orders <TCode>ME2M</TCode></span>} subtitle="Open orders first. If you expedite an import, it comes by air in 4 days. A domestic order comes by express truck, 2 days sooner." bodyClass="p-0">
       <Table className="rounded-none border-0">
         <thead>
           <tr>
@@ -576,7 +576,7 @@ function OrdersView() {
   );
 }
 
-// ── Invoice verification (MIRO) ─────────────────────────────
+// Invoice verification (MIRO)
 const INV_STATUS: Record<string, { tone: Tone; text: string }> = {
   expected: { tone: 'neutral', text: 'Awaited' },
   blocked: { tone: 'bad', text: 'Blocked' },
@@ -720,7 +720,7 @@ function InvoiceView() {
         )}
       </Card>
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card title={<span>Goods received, invoice awaited <TCode>MB5S</TCode></span>} subtitle="Domestic vendors bill a few days after delivery; import documents arrive with the goods" bodyClass="p-0">
+        <Card title={<span>Goods received, invoice awaited <TCode>MB5S</TCode></span>} subtitle="Indian suppliers bill a few days after delivery. Import documents arrive with the goods." bodyClass="p-0">
           {awaited.length ? (
             <Table className="rounded-none border-0">
               <thead>

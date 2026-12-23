@@ -1,6 +1,6 @@
-// Student briefing: the story, the company, the team, how the cockpit
-// works, how results are judged, a first-week checklist and a glossary.
-// Opens on a new game and from the "Briefing" button in the shell bar.
+// Student briefing: the story, the company, the team, how the game
+// works, how results are scored, a first-week checklist and a glossary.
+// Opens on a new game and from Help › Briefing.
 import { useMemo, useState, type ReactNode } from 'react';
 import { HUBS, MATERIALS, PRODUCT_IDS, PRODUCTS, REGION_IDS, REGIONS, VENDORS } from '../data/masterData';
 import { BOARD_TARGETS, FIRST_WEEK, GLOSSARY, MD, TEAM, TIMELINE, WELCOME_LETTER, type GlossaryTerm, type Person } from '../data/story';
@@ -17,8 +17,8 @@ const SECTIONS = [
   { id: 'welcome', label: 'Welcome' },
   { id: 'company', label: 'The company' },
   { id: 'team', label: 'Your team' },
-  { id: 'how', label: 'How the cockpit works' },
-  { id: 'judged', label: 'How you are judged' },
+  { id: 'how', label: 'How the game works' },
+  { id: 'judged', label: 'How you are scored' },
   { id: 'start', label: 'Your first week' },
   { id: 'glossary', label: 'Glossary' },
 ] as const;
@@ -73,7 +73,7 @@ export function BriefingModal({ onClose, onGo, first }: { onClose: () => void; o
           {sec === 'start' ? (
             <>
               <Button variant="secondary" onClick={() => finish(false)}>
-                I’ll explore on my own
+                Start without the guide
               </Button>
               <Button variant="primary" onClick={() => finish(true)}>
                 Start in guided mode <Icon name="arrowRight" size={16} />
@@ -81,7 +81,7 @@ export function BriefingModal({ onClose, onGo, first }: { onClose: () => void; o
             </>
           ) : sec === 'glossary' ? (
             <Button variant="primary" onClick={close}>
-              Go to the cockpit
+              Go to My Home
             </Button>
           ) : (
             <>
@@ -147,7 +147,7 @@ export function Avatar({ p, size = 44 }: { p: Person; size?: number }) {
   );
 }
 
-// ── 1. Welcome ──────────────────────────────────────────────
+// 1. Welcome
 function Welcome() {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -163,11 +163,11 @@ function Welcome() {
           {WELCOME_LETTER.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
-          <p className="pt-1 font-medium">– {MD.name}</p>
+          <p className="pt-1 font-medium">{MD.name}</p>
         </div>
       </article>
       <div>
-        <div className="mb-2 text-[12px] font-semibold text-muted">How we got here</div>
+        <div className="mb-2 text-[12px] font-semibold text-muted">The company so far</div>
         <ol className="relative space-y-3 border-l-2 border-line pl-4">
           {TIMELINE.map((t) => (
             <li key={t.year} className="relative">
@@ -182,7 +182,7 @@ function Welcome() {
   );
 }
 
-// ── 2. The company ──────────────────────────────────────────
+// 2. The company
 function Company() {
   const { state } = useSim();
   const open = useMemo(() => createInitialState(state.seed), [state.seed]);
@@ -192,10 +192,10 @@ function Company() {
 
   return (
     <div className="space-y-5">
-      <H sub="Everything below is live master data from the system. Click through the modules later to see it in action.">Malabar Precision & Exports Ltd. on one page</H>
+      <H sub="These figures come from the game’s own data.">Malabar Precision & Exports Ltd. on one page</H>
 
       <section>
-        <Label>Two products</Label>
+        <Label>Products</Label>
         <div className="grid gap-3 sm:grid-cols-2">
           {PRODUCT_IDS.map((pid, i) => {
             const p = PRODUCTS[pid];
@@ -206,7 +206,7 @@ function Company() {
                   <div className="font-semibold">{p.name}</div>
                   <span className="text-[12px] text-muted">HSN {p.hsn}</span>
                 </div>
-                <div className="mt-1 text-[12px] text-muted">{pid === 'VALVE' ? 'Brass process valve for chemical, food and water plants – built mainly in Kochi.' : 'Electronic controller for power-grid equipment – built mainly in Pune.'}</div>
+                <div className="mt-1 text-[12px] text-muted">{pid === 'VALVE' ? 'Brass process valve for chemical, food and water plants. Built mainly in Kochi.' : 'Electronic controller for power-grid equipment. Built mainly in Pune.'}</div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
                   <span className="text-muted">Bill of materials:</span>
                   {p.bom.map((x) => (
@@ -226,7 +226,7 @@ function Company() {
       </section>
 
       <section>
-        <Label>Three customers, three currencies</Label>
+        <Label>Customers</Label>
         <div className="overflow-x-auto rounded-lg border border-line">
           <table className="w-full text-[13px]">
             <thead className="bg-subtle text-[12px] text-muted">
@@ -279,7 +279,7 @@ function Company() {
       </section>
 
       <section>
-        <Label>Six suppliers</Label>
+        <Label>Suppliers</Label>
         <div className="overflow-x-auto rounded-lg border border-line">
           <table className="w-full text-[13px]">
             <thead className="bg-subtle text-[12px] text-muted">
@@ -306,7 +306,7 @@ function Company() {
                   </td>
                   <td className="px-3 py-2 text-[12px]">{v.termsLabel}</td>
                   <td className="px-3 py-2 text-[12px] text-muted">
-                    {!v.gstValid ? 'GSTIN suspended – no GST credit' : !v.vetted ? 'Not vetted – more defects, no credit memos' : v.advancePct > 0 ? `${Math.round(v.advancePct * 100)} % advance payment` : v.msme ? 'MSME – pay within 45 days' : 'FX risk, customs duty'}
+                    {!v.gstValid ? 'GSTIN suspended, so no GST credit' : !v.vetted ? 'Not vetted. More defects, no credit memos' : v.advancePct > 0 ? `${Math.round(v.advancePct * 100)} % advance payment` : v.msme ? 'MSME, pay within 45 days' : 'FX risk, customs duty'}
                   </td>
                 </tr>
               ))}
@@ -323,7 +323,7 @@ function Company() {
           <Fact label="We owe suppliers" value={inrShort(-b.AP)} />
           <Fact label="Cash credit (sanctioned)" value={inrShort(open.market.odLimit)} sub={`usable today ${inrShort(open.market.drawingPower)}`} />
         </div>
-        <p className="mt-2 text-[12px] text-muted">Parts on hand cover roughly two weeks of production, finished goods only a few days. There are no open orders yet – the first customer orders arrive on day 1.</p>
+        <p className="mt-2 text-[12px] text-muted">You have parts for about two weeks of production but finished goods for only a few days. The first customer orders come in on day 1.</p>
       </section>
     </div>
   );
@@ -343,11 +343,11 @@ function Fact({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-// ── 3. Team ─────────────────────────────────────────────────
+// 3. Team
 function Team({ onGo }: { onGo: (m: ModuleId) => void }) {
   return (
     <div>
-      <H sub="Each of them looks after one part of the cockpit. Their worries are your starting points.">The people you will work with</H>
+      <H sub="Each of them looks after one area of the game.">The people you will work with</H>
       <div className="grid gap-3 sm:grid-cols-2">
         {[MD, ...TEAM].map((p) => {
           const mod = MODULES.find((m) => m.id === p.module);
@@ -364,7 +364,7 @@ function Team({ onGo }: { onGo: (m: ModuleId) => void }) {
                 </p>
                 {mod && (
                   <button onClick={() => onGo(mod.id)} className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline">
-                    Open {mod.code} – {mod.label} <Icon name="arrowRight" size={13} />
+                    Open {mod.label} ({mod.code}) <Icon name="arrowRight" size={13} />
                   </button>
                 )}
               </div>
@@ -376,43 +376,43 @@ function Team({ onGo }: { onGo: (m: ModuleId) => void }) {
   );
 }
 
-// ── 4. How it works ─────────────────────────────────────────
+// 4. How it works
 const DAY = [
-  ['Markets move', 'Exchange rates, container freight and – on the 1st – metal prices.'],
-  ['Suppliers deliver', 'Goods arrive, are inspected and posted to stock; invoices follow.'],
-  ['Plants build', 'Production orders use parts and labour hours to make finished goods.'],
-  ['Customers order', 'New sales orders arrive – credit-checked against each customer’s limit.'],
-  ['Trucks leave', 'Orders whose ship date has come are delivered and invoiced, if stock allows.'],
-  ['Money moves', 'On bank days customers pay, the payment run pays suppliers, the bank charges interest.'],
-  ['Things happen', 'Scheduled events – strikes, port delays, demand swings – may change the plan.'],
+  ['Market prices', 'Exchange rates and container freight change. Metal prices change on the 1st of the month.'],
+  ['Deliveries in', 'Goods arrive, are inspected and go into stock. The invoice follows.'],
+  ['Production', 'Production orders use parts and labour hours to make finished goods.'],
+  ['New orders', 'Sales orders come in and are checked against the customer’s credit limit.'],
+  ['Deliveries out', 'Orders that are due are shipped and invoiced if there is stock.'],
+  ['Payments', 'On bank days customers pay and the payment run pays suppliers. The bank charges interest.'],
+  ['Events', 'A strike, a port delay or a jump in demand may change your plan.'],
 ];
 
 const FLOWS: { title: string; steps: [string, string, string][] }[] = [
   {
-    title: 'Buying: procure-to-pay',
+    title: 'Buying (procure to pay)',
     steps: [
-      ['ME21N', 'Purchase order', 'Commitment – no money yet (except advances)'],
+      ['ME21N', 'Purchase order', 'No money moves yet, except advances'],
       ['MIGO', 'Goods receipt', 'Stock ↑, GR/IR liability ↑'],
-      ['MIRO', 'Supplier invoice', 'Checked against PO and receipt; payable ↑'],
+      ['MIRO', 'Supplier invoice', 'Checked against PO and receipt, payable ↑'],
       ['F110', 'Payment', 'Cash ↓ on the due date'],
     ],
   },
   {
-    title: 'Making: plan-to-produce',
+    title: 'Making (plan to produce)',
     steps: [
-      ['MD04', 'Requirements', 'Forecast vs stock: what to build'],
+      ['MD04', 'Requirements', 'What to build, from forecast and stock'],
       ['CO01', 'Production order', 'Parts and labour hours reserved'],
       ['', 'Production', 'Parts + labour → finished goods'],
       ['ME21N UB', 'Stock transfer', 'Move goods between Kochi and Pune'],
     ],
   },
   {
-    title: 'Selling: order-to-cash',
+    title: 'Selling (order to cash)',
     steps: [
       ['VA01', 'Sales order', 'Credit check against the limit'],
       ['VL02N', 'Delivery & goods issue', 'Stock ↓, cost of goods sold ↑'],
       ['VF01', 'Billing', 'Revenue and receivable ↑ (GST if domestic)'],
-      ['F-28', 'Customer payment', 'Cash ↑ – in ₹, € or $'],
+      ['F-28', 'Customer payment', 'Cash ↑ in ₹, € or $'],
     ],
   },
 ];
@@ -420,9 +420,9 @@ const FLOWS: { title: string; steps: [string, string, string][] }[] = [
 function How() {
   return (
     <div className="space-y-5">
-      <H sub="Time runs one day at a time. You decide; the system records; the market answers.">How the cockpit works</H>
+      <H sub="The game runs one day at a time.">How the game works</H>
       <section>
-        <Label>What happens every simulated day</Label>
+        <Label>What happens each day</Label>
         <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {DAY.map(([t, d], i) => (
             <li key={t} className="flex gap-2.5 rounded-md border border-line px-3 py-2">
@@ -435,14 +435,14 @@ function How() {
           ))}
         </ol>
         <p className="mt-2 text-[12px] text-muted">
-          Use the control bar at the bottom of the screen: <b>Play</b>, <b>Step +1d</b>, or the speed menu (1×–8×, or skip 7 days). Keyboard: Space plays or pauses, → moves one day. The clock pauses by itself for big events and at every quarter end. Decisions cannot be undone – just like real life – but every one is logged with the date and your cash position.
+          Move the clock with the bar at the bottom of the screen: <b>Step +1d</b>, <b>Play</b>, or the speed menu (1× to 8×, or skip 7 days). On the keyboard, Space plays or pauses and → moves one day. The clock stops by itself for big events and at the end of each quarter. You can’t undo a decision. Each one is logged with the date and your cash on that day.
         </p>
         <p className="mt-2 rounded-md border border-brand/25 bg-brand-soft/50 px-3 py-2 text-[12px] text-brand-ink">
-          <b>Messages.</b> Customers and suppliers write to you when something changes: a supplier raises its price, a rival undercuts you, a customer pays less than the invoice, asks for more time or cuts an order, a shipment will be late. The clock pauses and Messages opens; a colleague adds the numbers. Each reply has a trade-off – and if you stay silent past the deadline, they decide for you. Suppliers you pay on time deliver more reliably and give way more often in a negotiation.
+          <b>Messages.</b> Customers and suppliers write to you, for example when a supplier raises its price, a customer pays less than the invoice or a shipment will be late. The clock stops and Messages opens. A colleague adds a note with the figures. Every reply costs you something. If you don’t answer by the deadline, a default reply is used. Suppliers you pay on time deliver more reliably and are easier to negotiate with.
         </p>
       </section>
       <section className="space-y-3">
-        <Label>Three processes connect everything</Label>
+        <Label>The three main processes</Label>
         {FLOWS.map((f) => (
           <div key={f.title}>
             <div className="mb-1 text-[13px] font-semibold">{f.title}</div>
@@ -462,18 +462,18 @@ function How() {
             </ol>
           </div>
         ))}
-        <p className="text-[12px] text-muted">Every step posts a double-entry journal entry. Click any purchase-order or sales-order number in the cockpit to see its full document flow and the accounting behind each step.</p>
+        <p className="text-[12px] text-muted">Goods and money movements are posted as double-entry journal entries. Click any purchase order or sales order number to see its document flow and the entry behind each step.</p>
       </section>
       <section>
-        <Label>Where you decide what</Label>
+        <Label>What you do on each screen</Label>
         <div className="grid gap-2 sm:grid-cols-2">
           {[
-            ['overview', 'To-dos, cash and demand charts, app tiles, the market today, news.'],
-            ['fico', 'P&L, balance sheet, cash flow, bank limit, payment run, FX hedging, GST, journal, closing.'],
-            ['mm', 'Stock and reorder points, supplier comparison on landed cost, purchase orders, invoice checks.'],
-            ['pp', 'Material requirements, production orders, capacity & overtime, stock transfers, shipments.'],
-            ['sd', 'Prices, payment terms, credit limits, delivery priorities, open orders, customer requests.'],
-            ['log', 'Every decision you made, and the report you hand in.'],
+            ['overview', 'To-dos, cash and demand charts, app tiles, market prices and news.'],
+            ['fico', 'P&L, balance sheet, cash flow, bank limit, payment run, GST and journal.'],
+            ['mm', 'Stock and reorder points, supplier comparison, purchase orders and supplier invoices.'],
+            ['pp', 'Material requirements, production orders, overtime, stock transfers and shipments.'],
+            ['sd', 'Prices, payment terms, credit limits, delivery rules, open orders and customer requests.'],
+            ['log', 'Your decisions, and the report you hand in.'],
           ].map(([id, text]) => {
             const m = MODULES.find((x) => x.id === id)!;
 
@@ -495,11 +495,11 @@ function How() {
   );
 }
 
-// ── 5. Judged ───────────────────────────────────────────────
+// 5. Judged
 function Judged() {
   return (
     <div className="space-y-5">
-      <H sub="Every quarter ends with a board review. The score is out of 100.">How the board judges your work</H>
+      <H sub="The board gives you a score out of 100 at the end of each quarter.">How you are scored</H>
       <div className="grid gap-3 sm:grid-cols-2">
         {BOARD_TARGETS.map((t) => (
           <div key={t.title} className="rounded-lg border border-line p-3">
@@ -515,7 +515,7 @@ function Judged() {
         ))}
       </div>
       <section>
-        <Label>The rhythm of the year</Label>
+        <Label>The four quarters</Label>
         <ol className="grid gap-2 sm:grid-cols-4">
           {[
             ['Q1', '1 Apr – 30 Jun'],
@@ -530,21 +530,21 @@ function Judged() {
           ))}
         </ol>
         <p className="mt-2 text-[13px] text-muted">
-          On the last day of each quarter the clock stops. You close the books yourself in four steps – clear goods-received-not-invoiced, revalue foreign currency, provide for tax, check the trial balance – and then read the board’s debrief: the score, the reasons behind it and a memo from {MD.name} about the quarter ahead.
+          On the last day of each quarter the clock stops and you close the books in four steps: clear GR/IR, revalue foreign currency, provide for tax and check the trial balance. After that you get the board’s debrief with your score and the reasons for it, and a memo from {MD.name} about the next quarter.
         </p>
         <p className="mt-2 text-[13px] text-muted">
-          Grades: A 80+, B 65+, C 50+, D 35+. Your teacher receives the session report you download from the Decision log – fill in your name and roll number there.
+          An A needs 80, a B 65, a C 50 and a D 35. At the end, download your session report from the Decision Log and hand it in. Check that your name and roll number are filled in there.
         </p>
       </section>
     </div>
   );
 }
 
-// ── 6. First week ───────────────────────────────────────────
+// 6. First week
 function FirstWeek({ onGo }: { onGo: (m: ModuleId) => void }) {
   return (
     <div>
-      <H sub="A sensible order for your first sessions. Guided mode walks you through the whole first quarter step by step, and your team asks questions when something needs attention.">Your first week</H>
+      <H sub="Do these in order. Guided mode takes you through the whole first quarter step by step.">Your first week</H>
       <ol className="space-y-2">
         {FIRST_WEEK.map((f, i) => {
           const m = MODULES.find((x) => x.id === f.module)!;
@@ -561,13 +561,13 @@ function FirstWeek({ onGo }: { onGo: (m: ModuleId) => void }) {
         })}
       </ol>
       <div className="mt-4 rounded-lg border border-brand/25 bg-brand-soft px-4 py-3 text-[13px] text-brand-ink">
-        <b>Tip:</b> you can reopen this briefing at any time from the <b>Briefing</b> button at the top. The glossary explains every term used in the cockpit.
+        You can open this briefing again from <b>Help (?) › Briefing</b>. The terms used in the game are explained in the glossary.
       </div>
     </div>
   );
 }
 
-// ── 7. Glossary ─────────────────────────────────────────────
+// 7. Glossary
 const AREAS: GlossaryTerm['area'][] = ['General', 'Finance', 'Purchasing', 'Production', 'Sales', 'India tax & trade'];
 
 function Glossary() {
@@ -578,7 +578,7 @@ function Glossary() {
 
   return (
     <div>
-      <H sub={`${GLOSSARY.length} terms used in the cockpit, in plain language.`}>Glossary</H>
+      <H sub={`${GLOSSARY.length} terms used in the game.`}>Glossary</H>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Input className="h-9 w-full sm:w-64" placeholder="Search, e.g. GR/IR or drawing power" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the glossary" />
         <div className="flex flex-wrap gap-1">

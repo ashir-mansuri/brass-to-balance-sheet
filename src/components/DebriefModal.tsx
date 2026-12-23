@@ -45,7 +45,7 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
       open
       wide
       onClose={onClose}
-      title={final ? `FY 2027-28 complete – Q4 debrief & final results` : `Quarter ${quarter} debrief – post-mortem (days ${q.fromDay}–${q.toDay})`}
+      title={final ? `FY 2027-28 complete: Q4 debrief & final results` : `Quarter ${quarter} debrief (days ${q.fromDay}–${q.toDay})`}
       footer={
         <>
           <div className="mr-auto">
@@ -135,7 +135,7 @@ export function DebriefModal({ quarter, onClose }: { quarter: number; onClose: (
         <div className="rounded-lg border border-line p-4">
           <h3 className="mb-2 text-sm font-semibold">Your decisions this quarter</h3>
           {dec.length === 0 ? (
-            <p className="text-[13px] text-muted">No decisions recorded – the company ran on autopilot.</p>
+            <p className="text-[13px] text-muted">You made no decisions this quarter.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {dec.map(([m, n]) => (

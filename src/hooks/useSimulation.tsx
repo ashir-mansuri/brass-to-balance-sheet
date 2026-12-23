@@ -55,9 +55,15 @@ function loadSaved(): SimState | null {
   }
 }
 
+/** last state written, so closing a tab with nothing new cannot overwrite a newer save from another tab */
+let written: SimState | null = null;
+
 function save(s: SimState) {
+  if (s === written) return;
+
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    written = s;
   } catch {
     /* storage full or unavailable – the game still works */
   }
@@ -113,12 +119,27 @@ export function useSimulationController(): SimController {
     if (state.finished || state.pendingDebrief !== null || state.closing) setRunningRaw(false);
   }, [state.finished, state.pendingDebrief, state.closing]);
 
-  // autosave (throttled while the clock runs)
+  // autosave shortly after a change. A fast clock keeps restarting that timer and closing the tab cancels it,
+  // so also save every 2.5 s and when the tab is hidden or closed (save skips a state it has already written)
+  const latest = useRef(state);
+  latest.current = state;
   useEffect(() => {
-    const id = window.setTimeout(() => save(state), running ? 2500 : 250);
+    const id = window.setTimeout(() => save(state), 250);
 
     return () => window.clearTimeout(id);
-  }, [state, running]);
+  }, [state]);
+  useEffect(() => {
+    const flush = () => save(latest.current);
+    const id = window.setInterval(flush, 2500);
+    document.addEventListener('visibilitychange', flush);
+    window.addEventListener('pagehide', flush);
+
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', flush);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, []);
 
   // toasts disappear on their own
   useEffect(() => {

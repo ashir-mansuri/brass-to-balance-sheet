@@ -33,12 +33,12 @@ function CardTitle({ children, note }: { children: ReactNode; note?: ReactNode }
 const QUARTER_YEAR = ['', '2027', '2027', '2027', '2028'];
 
 const PRACTISE: { module: ModuleId; icon: string; title: string; text: string }[] = [
-  { module: 'mm', icon: 'cart', title: 'Purchasing', text: 'Compare suppliers on landed cost, order before you run out, match every invoice to its order and receipt.' },
-  { module: 'pp', icon: 'factory', title: 'Production planning', text: 'Turn demand into production orders with MRP, balance two plants, decide on overtime and stock transfers.' },
-  { module: 'sd', icon: 'globe', title: 'Sales & credit', text: 'Set prices against demand, choose payment terms, manage credit limits and deliver on time.' },
-  { module: 'fico', icon: 'coins', title: 'Finance & closing', text: 'Watch cash against the bank limit, file GST, pay suppliers on time and close each quarter.' },
-  { module: 'fx', icon: 'chart', title: 'Treasury & FX', text: 'Measure euro and dollar exposure and decide when to lock rates with forward contracts.' },
-  { module: 'log', icon: 'receipt', title: 'Reading the accounts', text: 'See every decision as a journal entry and explain the P&L, balance sheet and cash flow it produces.' },
+  { module: 'mm', icon: 'cart', title: 'Purchasing', text: 'Find out what each supplier really costs, order parts in time and check every invoice before it is paid.' },
+  { module: 'pp', icon: 'factory', title: 'Production planning', text: 'Use MRP to see what to build, and share the work between two plants.' },
+  { module: 'sd', icon: 'globe', title: 'Sales & credit', text: 'Set prices and payment terms, and decide how much each customer may owe you.' },
+  { module: 'fico', icon: 'coins', title: 'Finance & closing', text: 'Stay inside the bank limit, keep cash ready for GST and suppliers, and close the books every quarter.' },
+  { module: 'fx', icon: 'chart', title: 'Treasury & FX', text: 'See how much you are owed in euros and dollars, and decide when to fix the rate with a forward contract.' },
+  { module: 'log', icon: 'receipt', title: 'Reading the accounts', text: 'Open the journal entry behind a decision and see what it does to the P&L, the balance sheet and cash.' },
 ];
 
 const APPEARANCES: { id: Appearance; label: string }[] = [
@@ -130,7 +130,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
           </span>
           <h1 className="mt-4 max-w-[34rem] text-[28px] font-semibold leading-[1.15] sm:text-[34px]">Run a precision-engineering exporter for one year</h1>
           <p className="mt-3 max-w-[36rem] text-[15px] leading-relaxed text-ink-2">
-            You join Malabar Precision & Exports as its new Planning & Finance Lead. Each day you decide what to buy, what to build, what to charge and how to protect the cash – and every decision posts straight into the accounts.
+            You join Malabar Precision & Exports as its new Planning & Finance Lead. Each day you decide what to buy, what to build, what to charge and how to keep enough cash. The accounts show the effect of each decision.
           </p>
           <div className="mt-6 grid max-w-[36rem] grid-cols-2 gap-2 sm:grid-cols-4">
             {[
@@ -227,13 +227,13 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
                 Random
               </button>
             </span>
-            <span className="font-normal text-muted">If your class has a scenario number, enter it here – the same number gives everyone the same year.</span>
+            <span className="font-normal text-muted">If your class has a scenario number, enter it here. Everyone with the same number gets the same year.</span>
           </label>
 
           <div className="mt-4 flex items-start justify-between gap-3 rounded-lg px-4 py-3 ring-1 ring-inset ring-line">
             <span>
               <span className="block text-[14px] font-semibold text-ink">Guided mode</span>
-              <span className="block text-[12px] leading-snug text-muted">A step-by-step guide for the first weeks, and hints that ask questions instead of giving answers.</span>
+              <span className="block text-[12px] leading-snug text-muted">A step-by-step guide for the first quarter, and hints when something needs your attention.</span>
             </span>
             <Toggle checked={guided} onChange={setGuided} />
           </div>
@@ -241,7 +241,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
           <ol className="mt-5 space-y-2 border-l-2 border-line pl-4 text-[13px] text-ink-2" aria-label="What happens next">
             <li className="relative">
               <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />
-              {state.training?.passedAt ? `Pre-game training – passed with ${state.training.best} / ${state.training.of}; review it or go straight on` : `Pre-game training: seven short lessons and a knowledge check (about ${TRAINING_MINUTES} minutes, ${PASS_MARK} of 10 to start)`}
+              {state.training?.passedAt ? `Pre-game training: passed with ${state.training.best} / ${state.training.of}. You can review it or go straight on.` : `Pre-game training: seven short lessons and a knowledge check (about ${TRAINING_MINUTES} minutes, ${PASS_MARK} of 10 to start)`}
             </li>
             <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />A short briefing from {MD.name}, the managing director</li>
             <li className="relative"><span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-muted" />Your first week, with the step-by-step guide if it is on</li>
@@ -359,7 +359,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
 
         {/* the year */}
         <section className={cx(card, 'col-span-12 lg:col-span-7')}>
-          <CardTitle note="A real calendar: weekends, bank holidays, GST returns on the 20th and advance-tax dates. The clock pauses for big disruptions, messages that need a reply and every quarter end.">
+          <CardTitle note="The game follows a real calendar with weekends, bank holidays, GST returns on the 20th and advance-tax dates. The clock stops for big events, for messages that need a reply and at the end of each quarter.">
             Your year, quarter by quarter
           </CardTitle>
           <ol className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -389,9 +389,9 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
           <ol className="mt-2 grid gap-2 sm:grid-cols-3">
             {(
               [
-                ['book', 'Close the books', 'Clear open goods receipts, revalue foreign currency, provide for tax and close the period.'],
+                ['book', 'Close the books', 'Clear open goods receipts, revalue foreign currency, book the tax and close the period.'],
                 ['flag', 'Board debrief', 'Your score out of 100 and a grade, with what went well and what did not.'],
-                ['mail', 'Memo from the MD', 'Leela Menon reacts to your grade and flags what lies ahead.'],
+                ['mail', 'Memo from the MD', 'Leela Menon comments on your results and tells you what to expect next.'],
               ] as const
             ).map(([icon, title, text], i) => (
               <li key={title} className="flex gap-2.5 rounded-lg p-3 ring-1 ring-inset ring-line">
@@ -429,10 +429,10 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
           <ul className="space-y-3">
             {(
               [
-                ['download', 'Your progress saves automatically – but only in this browser on this device. Use the same one to continue.'],
+                ['download', 'The game saves by itself, but only in this browser on this device. Use the same one to continue.'],
                 ['receipt', 'To submit your work, open the Decision Log and download your session report (CSV).'],
-                ['home', 'Best on a laptop or desktop. A phone works for checking in.'],
-                ['lightbulb', 'Hints ask you questions and point you to the right screen – they never make the decision for you.'],
+                ['home', 'The game also works on a phone, but it is easier on a laptop.'],
+                ['lightbulb', 'Hints tell you where to look. You decide what to do.'],
               ] as const
             ).map(([icon, text]) => (
               <li key={icon} className="flex gap-3 text-[13px] leading-snug text-ink-2">
@@ -455,7 +455,7 @@ export function Home({ onContinue, onStarted }: { onContinue: (module?: ModuleId
       </main>
 
       <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted">
-        <span>Educational simulation with fictional companies and data. ERP processes modelled on SAP-style transactions; not affiliated with or endorsed by SAP SE.</span>
+        <span>Educational simulation with fictional companies and data. The processes are modelled on SAP-style transactions. The game is not affiliated with or endorsed by SAP SE.</span>
         <span>
           Created by Ashir Mansuri · MIT licence · version {APP_VERSION}
         </span>

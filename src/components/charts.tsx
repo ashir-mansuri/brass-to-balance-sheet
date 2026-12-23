@@ -256,23 +256,6 @@ export function LineChart({
   );
 }
 
-export function Sparkline({ values, color = SERIES[0], height = 34, width = 120 }: { values: number[]; color?: string; height?: number; width?: number }) {
-  if (values.length < 2) return <svg width={width} height={height} aria-hidden="true" />;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const sx = (i: number) => 2 + (i / (values.length - 1)) * (width - 6);
-  const sy = (v: number) => 3 + (height - 6) * (1 - (v - min) / (max - min || 1));
-  const d = values.map((v, i) => `${i ? 'L' : 'M'}${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join('');
-  const last = values[values.length - 1];
-
-  return (
-    <svg width={width} height={height} aria-hidden="true">
-      <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={sx(values.length - 1)} cy={sy(last)} r="3" fill={color} style={{ stroke: 'var(--color-surface)' }} strokeWidth="1.5" />
-    </svg>
-  );
-}
-
 /** Horizontal bar row (HTML) – used for aging buckets and score parts */
 export function BarRow({ label, value, max, display, color = SERIES[0] }: { label: string; value: number; max: number; display: string; color?: string }) {
   return (

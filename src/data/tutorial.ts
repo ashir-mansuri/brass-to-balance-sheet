@@ -4,31 +4,31 @@ import type { ModuleId } from '../engine/types';
 
 export const MODULE_HINTS: Record<ModuleId, string[]> = {
   overview: [
-    'Each card shows one number. Click a card to open its details on the right; the top navigation and the app tiles take you to the full screens. The To-Dos list what needs attention today – start there every few days.',
-    'Cash below zero means you are drawing cash credit: the usable limit is the lower of ₹1.5 Cr and drawing power (75 % of paid stock + 60 % of receivables under 90 days). Going beyond it freezes vendor payments.',
+    'Click a card to see its details on the right. The menu at the top and the app tiles open the full screens. Check the to-dos first, because they list what needs attention today.',
+    'When cash is below zero you are using the cash credit. The usable limit is ₹1.5 Cr or the drawing power (75 % of paid stock + 60 % of receivables under 90 days), whichever is lower. Above it, supplier payments stop.',
   ],
   fico: [
-    'The balance sheet always balances because every transaction is a double entry – open Journal & Trial Balance to see the postings behind each number.',
-    'Each state GSTIN files GSTR-3B on the 20th, and the bank lends only up to drawing power – not the full sanctioned limit. Currency hedging has its own page: Treasury & FX.',
-    'The F110 payment run pays vendors every bank day, but never an invoice with a payment block. Choosing “take cash discounts” pays Deccan and Kovai early for 1.5–2 % off. Click any PO or sales-order number to see its document flow and the journal entry behind each step.',
+    'Every transaction is a double entry, so the balance sheet always balances. You can see the postings in Journal & trial balance.',
+    'GSTR-3B is filed on the 20th for each state. The bank lends only up to the drawing power, which can be less than the sanctioned limit. Currency hedging is under Treasury & FX.',
+    'The payment run (F110) pays suppliers every bank day and skips blocked invoices. With “Take cash discounts” it pays Deccan and Kovai early for 1.5–2 % off. Click any order number to see its document flow and journal entries.',
   ],
   mm: [
-    'Effective cost per good unit = landed cost adjusted for expected rejects. Shree Ganesh (Rajkot) looks cheap, but its suspended GSTIN blocks your 18 % input credit.',
-    'Import lots carry a fixed ₹38,000 clearing charge, so tiny import POs are expensive – but big lots tie up cash and storage (Kochi 9,000 / Pune 8,000 units).',
-    'Goods receipt (MIGO) puts stock in at the PO price against the GR/IR clearing account; the vendor invoice (MIRO) clears it. If the invoice price is more than 1 % off or bills more than you received, it is blocked for payment – request a credit memo or accept it in Invoice verification.',
+    'The effective cost per good unit is the landed cost with expected rejects added. Shree Ganesh (Rajkot) has a low price, but its GSTIN is suspended and you lose the 18 % GST credit.',
+    'Every import order has a fixed clearing charge of ₹38,000, so small imports are expensive. Large ones need cash and storage space (Kochi 9,000 units, Pune 8,000).',
+    'The goods receipt (MIGO) books the stock at the PO price against GR/IR, and the supplier’s invoice (MIRO) clears it. An invoice is blocked if the price is more than 1 % off or it bills more than you received. You decide those in Invoice verification.',
   ],
   pp: [
-    'Plants work Monday–Saturday; regular labour is paid whether or not the plant works (holidays too), and unused hours become “idle labour”. Overtime is paid at twice the normal rate and capped at 144 h per worker per quarter.',
-    'Components must be at the same plant as the production order. Kochi ⇄ Pune transfers take 3 days and, because each plant has its own GSTIN, carry IGST (credited in the receiving state).',
+    'The plants work Monday to Saturday. Workers are paid even on holidays and when there is no work, and those hours are booked as idle labour. Overtime costs double and is limited to 144 hours per worker per quarter.',
+    'A production order needs its parts at the same plant. A transfer between Kochi and Pune takes 3 days. It carries IGST, because each plant has its own GSTIN, and the receiving state gets the credit.',
   ],
   sd: [
-    'Price elasticity: India 1.8, Gulf 1.4, EU 1.1. A 5 % price rise in India cuts volume ~9 %; in the EU only ~5 %.',
-    'Orders ship automatically when stock is available (priority rule decides who gets scarce stock). Customer requests from events need a reply within 3 days.',
-    'Each customer has a credit limit. An order that would push open receivables + open orders above it is credit-blocked and not delivered until the customer pays, you release it (UKM_CASE) or you raise the limit (UKM_BP).',
+    'Price elasticity is 1.8 in India, 1.4 in the Gulf and 1.1 in the EU. If you raise a price by 5 %, orders fall by about 8 % in India and about 5 % in the EU.',
+    'Orders ship by themselves when there is stock. If there isn’t enough, the priority rule decides who gets it. Urgent customer requests need a reply within 3 days.',
+    'Each customer has a credit limit for unpaid invoices and open orders together. An order that goes over it is blocked until the customer pays, you release it (UKM_CASE) or you raise the limit (UKM_BP).',
   ],
   fx: [
-    'Exposure = what you will receive in EUR or USD (receivables, open export orders, EEFC balance) minus what you will pay (import invoices, open purchase orders) minus forwards already booked. Its rupee value changes every trading day.',
-    'A forward contract fixes the rate for part of the exposure; under FEMA you may hedge only real business. EEFC accounts keep export receipts in currency to pay imports without converting twice.',
+    'Exposure is what you will receive in EUR or USD, minus what you will pay for imports, minus the forwards you have booked. Its rupee value changes every trading day.',
+    'A forward contract fixes the rate for the amount you choose. Under FEMA you may hedge only real business. In an EEFC account you can keep euros or dollars and pay for imports without converting twice.',
   ],
-  log: ['Fill in your name and roll number, then download the CSV or JSON report to submit. The fingerprint helps your faculty check the file was not edited.'],
+  log: ['Fill in your name and roll number, then download the CSV or JSON report and hand it in. The fingerprint helps your lecturer check that the file was not edited.'],
 };

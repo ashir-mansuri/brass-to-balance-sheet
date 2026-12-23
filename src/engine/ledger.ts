@@ -1,9 +1,7 @@
-// ─────────────────────────────────────────────────────────────
 // Double-entry general ledger. Every business event in the game is
 // posted as a balanced journal entry (Σ debits = Σ credits). Balances
 // are stored debit-positive: assets/expenses > 0, liabilities/
 // equity/income < 0.
-// ─────────────────────────────────────────────────────────────
 import type { AccountId, CashCategory, JournalLine, SimState } from './types';
 import { keysOf, recordOf } from '../lib/ids';
 
@@ -57,7 +55,6 @@ export const ACCOUNTS: Record<AccountId, { name: string; type: AccountType; gl: 
 };
 
 export const ACCOUNT_IDS = keysOf(ACCOUNTS);
-export const PL_ACCOUNTS = ACCOUNT_IDS.filter((a) => ['income', 'expense'].includes(ACCOUNTS[a].type));
 
 export const JOURNAL_CAP = 1400;
 export const ledgerConfig = { strict: false };
@@ -118,9 +115,4 @@ export function post(s: SimState, je: JE): number {
   if (s.journal.length > JOURNAL_CAP) s.journal.splice(0, s.journal.length - JOURNAL_CAP);
 
   return id;
-}
-
-/** Σ of all balances must be 0 in a double-entry system */
-export function trialBalanceDiff(b: Record<AccountId, number>): number {
-  return r2(ACCOUNT_IDS.reduce((a, k) => a + b[k], 0));
 }

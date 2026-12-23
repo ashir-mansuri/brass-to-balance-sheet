@@ -42,7 +42,7 @@ export function SalesWorkspace() {
       <SalesHeadlines onTab={setT} />
       {pending > 0 && tab !== 'requests' && (
         <button onClick={() => setT('requests')} className="mb-4 flex w-full items-center gap-3 rounded-lg border border-bad/40 bg-bad-soft px-4 py-3 text-left text-sm text-bad">
-          <Icon name="alert" /> <b>{pending} urgent customer request{pending > 1 ? 's' : ''}</b> waiting for your decision – open Customer requests
+          <Icon name="alert" /> <b>{pending} urgent customer request{pending > 1 ? 's' : ''}</b> waiting for your decision. Open Customer requests.
         </button>
       )}
       <Tabs<Tab>
@@ -93,13 +93,13 @@ function PricingView() {
               </div>
             </div>
             <Progress value={rep / 100} tone={rep < 60 ? 'bad' : rep < 75 ? 'warn' : 'good'} />
-            <p className="mb-3 mt-1 text-[12px] text-muted">On-time, in-full deliveries build reputation; late and cancelled orders erode it, cut future demand and make customers pay later.</p>
+            <p className="mb-3 mt-1 text-[12px] text-muted">Your reputation goes up with complete, on-time deliveries and down with late and cancelled orders. With a poor reputation, customers order less and pay later.</p>
             {PRODUCT_IDS.map((p) => {
               const rv = activeRival(state, rid, p, day);
 
               return rv ? (
                 <div key={p} className="mb-3 rounded-md border border-warn/40 bg-warn-soft px-3 py-2 text-[12px] text-warn-ink">
-                  <b>{rv.rival}</b> sells {PRODUCTS[p].short}s at {pct(rv.priceIdx - 1)} vs our list until {dateLabel(rv.until)}. Customers compare our price with theirs – loyal ones (high reputation) switch less.
+                  <b>{rv.rival}</b> sells {PRODUCTS[p].short}s at {pct(rv.priceIdx - 1)} vs our list until {dateLabel(rv.until)}. Customers compare our price with theirs. Fewer of them switch if our reputation is good.
                 </div>
               ) : null;
             })}
@@ -205,7 +205,7 @@ function TermsView() {
           </Field>
           <div className="flex flex-col justify-end gap-1">
             <Toggle checked={state.settings.partial} disabled={state.finished} onChange={(v) => dispatch({ type: 'SET_PARTIAL', on: v })} label="Allow partial deliveries" />
-            <span className="text-xs text-muted">Partial shipments keep customers supplied but an order only counts as OTIF when it is complete by the due date. Urgent customer requests always allow partials.</span>
+            <span className="text-xs text-muted">The customer gets part of the order sooner, but it counts as OTIF only when it is complete by the due date. Urgent requests always allow partial deliveries.</span>
           </div>
         </div>
         <Table className="mt-4">
@@ -387,7 +387,7 @@ function RequestsView() {
   const { state, dispatch } = useSim();
   const offers = [...state.offers].reverse();
 
-  if (!offers.length) return <Empty>No special customer requests yet. They arrive with market events – watch for notifications in the top-right corner.</Empty>;
+  if (!offers.length) return <Empty>No special customer requests yet. You will see a notification at the top right when one arrives.</Empty>;
 
   return (
     <div className="space-y-4">
@@ -416,7 +416,7 @@ function RequestsView() {
               <Stat label="Extra labour needed" value={`${num(hoursNeeded)} h`} sub={`≈ ${(hoursNeeded / Math.max(1, daily)).toFixed(1)} days of total capacity`} tone={hoursNeeded / Math.max(1, daily) > o.dueInDays * 0.6 ? 'warn' : undefined} />
             </div>
             <p className="mt-3 text-xs text-muted">
-              Late delivery costs {pct(r.ldPerDay)} per day (max {pct(r.ldCap, 0)}) and hurts reputation; declining costs a little goodwill. Check components for {p.bom.map((b) => `${num(b.qty * o.qty)} ${b.material}`).join(' + ')} before you commit.
+              Late delivery costs {pct(r.ldPerDay)} per day (max {pct(r.ldCap, 0)}) and your reputation. Declining costs a little goodwill. Check that you have {p.bom.map((b) => `${num(b.qty * o.qty)} ${b.material}`).join(' + ')} before you commit.
             </p>
             {o.status === 'pending' ? (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -440,7 +440,7 @@ function RequestsView() {
   );
 }
 
-// ── Credit management (UKM_BP / UKM_CASE) ─────────────────────────
+// Credit management (UKM_BP / UKM_CASE)
 function CreditView() {
   const { state, dispatch } = useSim();
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -450,7 +450,7 @@ function CreditView() {
     <div className="space-y-4">
       <div className="rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-muted">
         Every new sales order runs an <b className="text-ink">automatic credit check</b>: credit exposure = open receivables + open, unblocked orders (domestic incl. 18 % GST). If the order would push the customer above its limit, it is <b className="text-ink">blocked</b> and will not be delivered.
-        Blocks lift automatically when the customer pays, or you can release an order yourself (UKM_CASE) or change the limit (UKM_BP). A higher limit wins sales but raises the loss if the customer pays late or defaults.
+        The block goes away when the customer pays. You can also release an order yourself (UKM_CASE) or change the limit (UKM_BP). With a higher limit you can sell more, but you lose more if the customer does not pay.
       </div>
       <div className="grid gap-4 xl:grid-cols-3">
         {rows.map((c) => {

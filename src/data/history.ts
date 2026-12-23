@@ -1,11 +1,9 @@
-// ─────────────────────────────────────────────────────────────
 // Real market history for FY 2025-26 (1 Apr 2025 – 31 Mar 2026),
 // used by the "Replay real market" mode and to calibrate the
 // simulated market. Day 1 of the game (1 Apr 2027) is mapped to
 // 1 Apr 2025, day 2 to 2 Apr 2025, and so on. Moves are applied
 // as percentage changes to the game's own opening levels.
 // Sources are listed in docs/calibration.md.
-// ─────────────────────────────────────────────────────────────
 
 export const HISTORY_YEAR = 'FY 2025-26';
 export const HISTORY_START = '2025-04-01';
@@ -377,7 +375,7 @@ export const REPO_DECISIONS: { date: string; delta: number; label: string }[] = 
   { date: '2025-12-05', delta: -0.0025, label: 'RBI MPC cuts the repo rate by 25 bps (real decision of 5 Dec 2025)' },
 ];
 
-// ── helpers ─────────────────────────────────────────────────
+// helpers
 const DAY_MS = 86_400_000;
 const startMs = Date.parse(`${HISTORY_START}T00:00:00Z`);
 

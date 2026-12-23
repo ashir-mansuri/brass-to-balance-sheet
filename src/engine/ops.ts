@@ -1,16 +1,14 @@
 // Business transactions shared by the daily engine (tick.ts) and the
 // player's actions (actions.ts). All functions mutate a draft state.
-import { DRAWBACK_DAYS, GST_RATE, HUB_IDS, HUBS, MATERIALS, PRODUCTS, REGIONS, RODTEP_DAYS, TOTAL_DAYS, VENDORS } from '../data/masterData';
+import { DRAWBACK_DAYS, GST_RATE, HUB_IDS, MATERIALS, PRODUCTS, REGIONS, RODTEP_DAYS, TOTAL_DAYS, VENDORS } from '../data/masterData';
 import {
   agreedExtraDays,
   creditLimit,
   effectiveReliability,
   fxOf,
   hubState,
-  isProduct,
   isQuarterEnd,
   isVendorSlow,
-  nextWorkingDay,
   payDelayAdd,
   paymentRunDay,
   quarterOf,
@@ -72,7 +70,7 @@ export function logDecision(s: SimState, module: ModuleId, action: string, detai
   } else s.decisions.push(entry);
 }
 
-// ── Stock helpers ────────────────────────────────────────────
+// Stock helpers
 export function onHand(s: SimState, item: ItemId, hub?: HubId): number {
   if (hub) return s.inventory[hub][item];
 
@@ -92,7 +90,7 @@ export function onOrder(s: SimState, m: MaterialId): number {
   return s.pos.filter((p) => p.status === 'open' && p.materialId === m).reduce((a, p) => a + p.qty, 0);
 }
 
-// ── Open items ───────────────────────────────────────────────
+// Open items
 export function addOpenItem(s: SimState, item: Omit<OpenItem, 'id' | 'status' | 'fcOpen'>) {
   const full: OpenItem = { ...item, id: `${item.kind}-${++s.counters.item}`, fcOpen: item.fcAmount, status: 'open' };
   (item.kind === 'AR' ? s.arItems : s.apItems).push(full);
@@ -100,7 +98,7 @@ export function addOpenItem(s: SimState, item: Omit<OpenItem, 'id' | 'status' | 
   return full;
 }
 
-// ── Purchasing ───────────────────────────────────────────────
+// Purchasing
 export interface PoArgs {
   vendorId: string;
   materialId: MaterialId;
@@ -120,7 +118,7 @@ export function createPurchaseOrder(s: SimState, rng: Rng, a: PoArgs, auto = fal
 
   if (qty > 60_000) return { ok: false, error: 'Quantity too large for one PO (max 60,000)' };
 
-  if (s.vendorHold[v.id]) return { ok: false, error: `${v.name} has you on credit hold – clear overdue invoices first` };
+  if (s.vendorHold[v.id]) return { ok: false, error: `${v.name} has you on credit hold. Pay the overdue invoices first.` };
 
   if (s.day >= TOTAL_DAYS) return { ok: false, error: 'The fiscal year has ended' };
   const price = vendorPrice(s, v, a.materialId);
@@ -181,7 +179,7 @@ export function createPurchaseOrder(s: SimState, rng: Rng, a: PoArgs, auto = fal
   return { ok: true, po };
 }
 
-// ── Production ───────────────────────────────────────────────
+// Production
 export function canRelease(s: SimState, o: ProductionOrder): boolean {
   return PRODUCTS[o.productId].bom.every((b) => s.inventory[o.hub][b.material] >= b.qty * o.qty);
 }
@@ -207,7 +205,7 @@ export function tryRelease(s: SimState, o: ProductionOrder): boolean {
   return true;
 }
 
-// ── Sales ────────────────────────────────────────────────────
+// Sales
 export function closeOrder(s: SimState, o: SalesOrder, cancelled: boolean) {
   o.status = cancelled ? 'cancelled' : 'closed';
   const onTimeFull = !cancelled && o.shippedOnTime >= o.qty;
@@ -356,18 +354,7 @@ export function allocate(s: SimState, o: SalesOrder, partial: boolean): { hub: H
   ].filter((x) => x.qty > 0);
 }
 
-/** Due dates fall on working days */
-export const dueOn = (day: number) => nextWorkingDay(day);
-
-export function hubName(h: HubId) {
-  return HUBS[h].name;
-}
-
-export function isItemProduct(id: ItemId) {
-  return isProduct(id);
-}
-
-// ── Credit management (UKM_BP limit, automatic credit check) ───
+// Credit management (UKM_BP limit, automatic credit check)
 /** Value of the open part of an order in ₹ (incl. GST for domestic orders) */
 export function orderValueINR(s: SimState, o: SalesOrder): number {
   const v = (o.qty - o.shipped) * o.priceFC * fxOf(s, o.currency);

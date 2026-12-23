@@ -1,10 +1,8 @@
-// ─────────────────────────────────────────────────────────────
 // Scenario timeline. Events are FIXED by day so every student in a
 // class faces the same disruptions (fair assessment). Market noise
 // (demand, FX random walk, vendor delays) depends on the seed.
 // Dates are real calendar dates in FY 2027-28. All events are fictional
 // teaching scenarios (inspired by the kinds of shocks Indian exporters face).
-// ─────────────────────────────────────────────────────────────
 import type { ScenarioEvent } from '../engine/types';
 import { dayOfDate } from './calendar';
 
@@ -15,7 +13,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'system',
     severity: 'info',
     headline: 'Board approves FY 2027-28 plan: grow exports, keep OTIF ≥ 95 %, stay inside the ₹1.5 Cr cash-credit limit',
-    detail: 'Leela Menon, MD: “You are our new Planning & Finance Lead. Every PO, production batch, price and hedge you set flows straight into the books.” Reopen the Briefing at the top at any time.',
+    detail: 'Leela Menon, MD: “Please keep the bank limit in mind when you place the first orders.” You can read the briefing again under Help (?).',
     ops: [],
   },
   {
@@ -24,7 +22,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'policy',
     severity: 'info',
     headline: 'Export incentives continue for FY 2027-28: RoDTEP e-scrips and All-Industry-Rate duty drawback on every export shipment',
-    detail: 'Drawback reaches your bank about a week after shipment; RoDTEP arrives as transferable e-scrips that pay Basic Customs Duty on imports or can be sold. See Finance › GST & export incentives.',
+    detail: 'Drawback reaches your bank about a week after shipment. RoDTEP comes as e-scrips, which you can use to pay Basic Customs Duty on imports or sell. See Finance › GST & export incentives.',
     ops: [],
   },
   {
@@ -32,8 +30,8 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     date: '2027-04-09',
     category: 'demand',
     severity: 'info',
-    headline: 'IMD forecasts a normal monsoon; domestic industrial capex outlook steady',
-    detail: 'No change to demand assumptions for now.',
+    headline: 'IMD forecasts a normal monsoon, and industrial investment in India stays steady',
+    detail: 'Demand stays as planned for now.',
     ops: [],
   },
   {
@@ -43,7 +41,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'fx',
     severity: 'warning',
     headline: 'RBI / FX market shift moves USD/INR by +1.6 % (EUR/INR +1.1 %)',
-    detail: 'FPI outflows and a strong dollar weaken the rupee. Open USD/EUR receivables gain; open import payables cost more.',
+    detail: 'Foreign investors are selling and the dollar is strong, so the rupee has fallen. Your open USD and EUR receivables are worth more, and imports you still have to pay for cost more.',
     ops: [
       { op: 'fx', currency: 'USD', pct: 1.6 },
       { op: 'fx', currency: 'EUR', pct: 1.1 },
@@ -55,7 +53,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'quality',
     severity: 'critical',
     headline: 'Vendor quality audit flags a 15 % defect spike on unvetted cheap components (Ningbo QuickParts)',
-    detail: 'Third-party audit finds sub-standard lots. Defect rate on Ningbo shipments +15 pts for 45 days. Unvetted vendors give no credit for rejected parts.',
+    detail: 'An outside audit found bad lots. The defect rate on Ningbo shipments is 15 points higher for 45 days. Unvetted suppliers give no credit for rejected parts.',
     ops: [{ op: 'effect', effect: { kind: 'defect', vendorId: 'V220', add: 0.15 }, duration: 45, label: 'Ningbo defect rate +15 pts' }],
   },
   {
@@ -65,7 +63,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'logistics',
     severity: 'critical',
     headline: 'Suez / Red Sea rerouting adds +9 days to European import transit and +22 % ocean freight',
-    detail: 'Carriers divert services via the Cape of Good Hope. Applies to Rotterdam shipments already on the water and to new bookings for ~75 days. Check Materials › Purchase Orders.',
+    detail: 'Ships are going around the Cape of Good Hope. This affects shipments from Rotterdam that are already on the way and new orders for about 75 days. Check Materials › Purchase orders.',
     ops: [
       { op: 'effect', effect: { kind: 'transitDelay', lanes: ['EU_IN'], days: 9 }, duration: 75, applyToTransit: true, label: 'Red Sea: EU transit +9 days' },
       { op: 'effect', effect: { kind: 'freight', lanes: ['EU_IN'], factor: 1.22 }, duration: 75, label: 'Red Sea: EU freight +22 %' },
@@ -79,7 +77,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'cost',
     severity: 'warning',
     headline: 'LME copper & zinc rally: domestic brass core prices +7 %, European suppliers +4 %',
-    detail: 'Permanent price revision on all new purchase orders for CNC Brass Cores.',
+    detail: 'The new prices apply to all new purchase orders for CNC Brass Cores and stay in force.',
     ops: [
       { op: 'price', material: 'BRASS', scope: 'domestic', pct: 7 },
       { op: 'price', material: 'BRASS', scope: 'import', pct: 4 },
@@ -91,7 +89,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'demand',
     severity: 'positive',
     headline: 'German grid-modernisation tenders: EU demand for Smart Grid Controllers +25 % for 30 days',
-    detail: 'Plan MCU modules and enclosures early – Pune ships EU orders via JNPT.',
+    detail: 'Order microcontrollers and enclosures early.',
     ops: [{ op: 'effect', effect: { kind: 'demand', region: 'EU', product: 'SGC', factor: 1.25 }, duration: 30, label: 'EU controller demand +25 %' }],
   },
   {
@@ -100,7 +98,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'credit',
     severity: 'warning',
     headline: 'Bharat Industrial Distributors delays payments citing working-capital stress',
-    detail: 'Open domestic receivables will arrive ~20 days late; new domestic invoices for the next 30 days slip a further 10 days.',
+    detail: 'They will pay their open invoices about 20 days late. New invoices in the next 30 days will be paid 10 days later than usual.',
     ops: [
       { op: 'delayOpenAR', region: 'IN', days: 20 },
       { op: 'effect', effect: { kind: 'payDelay', region: 'IN', days: 10 }, duration: 30, label: 'Domestic payments +10 days' },
@@ -112,7 +110,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'ops',
     severity: 'warning',
     headline: 'Heavy monsoon in the Western Ghats: Pune–Kochi transfers +2 days, Kochi plant capacity −25 % for 6 days',
-    detail: 'Power cuts at Kakkanad. Regular payroll is still paid, so lost hours show up as idle-capacity cost.',
+    detail: 'There are power cuts at Kakkanad. The workers are paid anyway, so the lost hours are booked as idle labour.',
     ops: [
       { op: 'effect', effect: { kind: 'stoDelay', days: 2 }, duration: 14, label: 'Inter-hub transfers +2 days' },
       { op: 'effect', effect: { kind: 'capacity', hub: 'KOCHI', factor: 0.75 }, duration: 6, label: 'Kochi capacity −25 %' },
@@ -125,7 +123,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'fx',
     severity: 'warning',
     headline: 'ECB hawkish surprise lifts the euro: EUR/INR +2.1 %',
-    detail: 'Euro receivables gain; euro payables to Rotterdam become more expensive.',
+    detail: 'Your euro receivables are worth more, and euro invoices from Rotterdam cost more.',
     ops: [{ op: 'fx', currency: 'EUR', pct: 2.1 }],
   },
   {
@@ -134,7 +132,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'logistics',
     severity: 'warning',
     headline: "Nationwide transporters' strike: domestic vendor deliveries +4 days for 8 days",
-    detail: 'Applies to domestic POs already in transit and new ones.',
+    detail: 'This affects orders from Indian suppliers that are already on the way and new ones.',
     ops: [{ op: 'effect', effect: { kind: 'transitDelay', lanes: ['DOM'], days: 4 }, duration: 8, applyToTransit: true, label: 'Domestic deliveries +4 days' }],
   },
   {
@@ -143,7 +141,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'policy',
     severity: 'warning',
     headline: 'Provisional anti-dumping duty of 18 % imposed on aluminium enclosures of Chinese origin',
-    detail: 'Applies to enclosures from Shenzhen and Ningbo cleared from today (on top of BCD; IGST is charged on the duty-paid value). Domestic Kovai enclosures are unaffected.',
+    detail: 'This applies to enclosures from Shenzhen and Ningbo cleared from today. It comes on top of customs duty, and IGST is charged on the total. Enclosures from Kovai are not affected.',
     ops: [{ op: 'antiDumping', material: 'ENCL', country: 'China', rate: 0.18 }],
   },
   {
@@ -152,7 +150,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'demand',
     severity: 'critical',
     headline: 'Key EU buyer requests urgent delivery ahead of Q4 holiday stocking',
-    detail: 'Südwerk asks for 1,200 Smart Grid Controllers within 21 days at a 10 % price premium. Late delivery attracts 1 %/day LD. Respond in Sales › Customer Requests within 3 days.',
+    detail: 'Südwerk asks for 1,200 Smart Grid Controllers within 21 days at a 10 % price premium. If you deliver late, you pay a penalty of 1 % a day. Reply in Sales › Customer requests within 3 days.',
     ops: [{ op: 'offer', region: 'EU', product: 'SGC', qty: 1200, premiumPct: 10, dueInDays: 21, expiresIn: 3 }],
     pause: true,
   },
@@ -162,7 +160,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'demand',
     severity: 'positive',
     headline: 'Navratri–Diwali festive season: India demand +22 % for 45 days',
-    detail: 'Distributors build stock for festive-season capex. Watch Pune FG levels.',
+    detail: 'Distributors are stocking up for the festive season. Watch the finished goods in Pune.',
     ops: [{ op: 'effect', effect: { kind: 'demand', region: 'IN', product: 'ALL', factor: 1.22 }, duration: 45, label: 'India festive demand +22 %' }],
   },
   {
@@ -170,8 +168,8 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     date: '2027-09-24',
     category: 'policy',
     severity: 'info',
-    headline: 'GST Council keeps rates on industrial goods unchanged; reminds exporters to file LUT and refund claims on time',
-    detail: 'Exports under LUT are zero-rated – accumulated ITC can be claimed as a refund (Finance › GST).',
+    headline: 'GST Council keeps rates on industrial goods unchanged and reminds exporters to file LUT and refund claims on time',
+    detail: 'Exports under LUT are zero-rated, so you can claim unused input credit as a refund in Finance › GST & export incentives.',
     ops: [],
   },
   {
@@ -181,7 +179,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'logistics',
     severity: 'positive',
     headline: 'Container overcapacity: ocean freight on all import lanes −12 % for 60 days',
-    detail: 'A good window to place larger import orders – if you have the cash and the storage.',
+    detail: 'This is a good time for larger import orders if you have the cash and the space.',
     ops: [{ op: 'effect', effect: { kind: 'freight', lanes: ['EU_IN', 'CN_IN'], factor: 0.88 }, duration: 60, label: 'Ocean freight −12 %' }],
   },
   {
@@ -191,7 +189,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'fx',
     severity: 'warning',
     headline: 'Rupee strengthens on strong FPI inflows: USD/INR −1.8 %, EUR/INR −1.4 %',
-    detail: 'Unhedged exporters lose on open receivables; forward-sold positions are protected.',
+    detail: 'Your open USD and EUR receivables are worth less, except for the part you have hedged.',
     ops: [
       { op: 'fx', currency: 'USD', pct: -1.8 },
       { op: 'fx', currency: 'EUR', pct: -1.4 },
@@ -203,7 +201,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'demand',
     severity: 'warning',
     headline: 'Saurashtra Valve Works (Jamnagar) launches a low-cost valve in India at 7.5 % below our list price for about seven weeks',
-    detail: 'Bharat Industrial Distributors asks whether we will match – see Messages. Loyal customers switch less; a price cut only reverses when you change it back.',
+    detail: 'Bharat Industrial Distributors asks whether we will match the price. See Messages.',
     ops: [{ op: 'competitor', rival: 'Saurashtra Valve Works (Jamnagar)', region: 'IN', product: 'VALVE', pct: -0.075, duration: 49 }],
   },
   {
@@ -212,7 +210,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'credit',
     severity: 'critical',
     headline: 'Sub-distributor Konkan Industrial Supplies admitted to insolvency (IBC): 12 % of open domestic receivables written off',
-    detail: 'The bigger your outstanding domestic credit, the bigger the hit. Long credit terms magnify counter-party risk.',
+    detail: 'The more your customers in India owe you, the more you lose. Long payment terms make this worse.',
     ops: [{ op: 'writeOff', region: 'IN', pct: 12 }],
   },
   {
@@ -221,7 +219,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'quality',
     severity: 'warning',
     headline: 'Shenzhen HexaTech reports a solder-paste batch issue: defect rate +8 pts for 30 days',
-    detail: 'Vetted vendor – rejected parts are credited, but you lose the good-part quantity and duty paid.',
+    detail: 'They are a vetted supplier and give credit for rejected parts. You still get fewer good parts and don’t get the duty back.',
     ops: [{ op: 'effect', effect: { kind: 'defect', vendorId: 'V210', add: 0.08 }, duration: 30, label: 'Shenzhen defect rate +8 pts' }],
   },
   {
@@ -230,7 +228,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'logistics',
     severity: 'warning',
     headline: 'Cochin port congestion: imports into the Kochi hub +5 days for 20 days',
-    detail: 'Affects import POs delivered to Kochi, including those already on the water. Pune (JNPT) unaffected.',
+    detail: 'This affects imports delivered to Kochi, including those already on the way. Pune (JNPT) is not affected.',
     ops: [{ op: 'effect', effect: { kind: 'transitDelay', lanes: ['EU_IN', 'CN_IN'], days: 5, hub: 'KOCHI' }, duration: 20, applyToTransit: true, label: 'Cochin port +5 days' }],
   },
   {
@@ -238,8 +236,8 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     date: '2028-01-06',
     category: 'demand',
     severity: 'positive',
-    headline: 'UAE grid & infrastructure push: Gulf demand +30 % for 40 days – Al Noor requests 800 valves in 14 days',
-    detail: 'Al Noor Trading offers an 8 % premium for 800 Apex Valves due in 14 days. Respond in Sales › Customer Requests within 3 days.',
+    headline: 'UAE grid & infrastructure push: Gulf demand +30 % for 40 days, and Al Noor asks for 800 valves in 14 days',
+    detail: 'Al Noor Trading offers an 8 % premium for 800 Apex Valves due in 14 days. Reply in Sales › Customer requests within 3 days.',
     ops: [
       { op: 'effect', effect: { kind: 'demand', region: 'GCC', product: 'ALL', factor: 1.3 }, duration: 40, label: 'Gulf demand +30 %' },
       { op: 'offer', region: 'GCC', product: 'VALVE', qty: 800, premiumPct: 8, dueInDays: 14, expiresIn: 3 },
@@ -252,7 +250,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'policy',
     severity: 'warning',
     headline: 'Union Budget: Basic Customs Duty on microcontroller modules raised from 7.5 % to 15 %',
-    detail: 'Applies to all MCU imports cleared from today. Re-check landed cost in Materials › Vendor Comparison.',
+    detail: 'This applies to all microcontroller imports cleared from today. Check the landed cost again in Materials › Vendor comparison.',
     ops: [{ op: 'bcd', material: 'MCU', rate: 0.15 }],
   },
   {
@@ -262,7 +260,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'policy',
     severity: 'warning',
     headline: 'RBI hikes the repo rate by 25 bps to 5.75 %: repo-linked cash credit rises to 10.75 %, Bank Rate to 6.00 %',
-    detail: 'Overdraft balances become more expensive – and so does MSMED Act interest (3× Bank Rate) on late payments to MSME suppliers.',
+    detail: 'The cash credit costs more. So does the interest on late payments to MSME suppliers (3× Bank Rate).',
     ops: [{ op: 'rates', repoDelta: 0.0025 }],
   },
   {
@@ -272,7 +270,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'fx',
     severity: 'warning',
     headline: 'Year-end dollar demand from oil importers: USD/INR +1.1 %',
-    detail: 'USD payables to Shenzhen / Ningbo cost more; USD receivables from the Gulf gain.',
+    detail: 'Dollar invoices from Shenzhen and Ningbo cost more, and dollar receivables from the Gulf are worth more.',
     ops: [{ op: 'fx', currency: 'USD', pct: 1.1 }],
   },
   {
@@ -281,7 +279,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'demand',
     severity: 'positive',
     headline: 'EU distributors restock ahead of the spring trade-fair season: EU demand +18 % for 15 days',
-    detail: 'Final push before the books close on 31 March.',
+    detail: 'The year ends on 31 March.',
     ops: [{ op: 'effect', effect: { kind: 'demand', region: 'EU', product: 'ALL', factor: 1.18 }, duration: 15, label: 'EU demand +18 %' }],
   },
   {
@@ -290,7 +288,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'cost',
     severity: 'warning',
     headline: 'Kovai Electro Components announces a 6 % price rise on microcontroller modules from 1 June',
-    detail: 'Global chip supply is tight. Kovai is our only domestic source of microcontrollers – see Messages for their letter.',
+    detail: 'Global chip supply is tight. Kovai is our only Indian supplier of microcontrollers. See their letter in Messages.',
     ops: [{ op: 'vendorPrice', vendorId: 'V110', materials: ['MCU'], pct: 0.06, from: '2027-06-01', reason: 'Global microcontroller supply is tight and our chip costs have risen sharply.' }],
   },
   {
@@ -299,7 +297,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'credit',
     severity: 'info',
     headline: 'Al Noor Trading asks for longer payment terms while a utility project pays slowly',
-    detail: 'See Messages. Longer terms win goodwill but slow the cash cycle.',
+    detail: 'See their request in Messages.',
     ops: [{ op: 'termsRequest', region: 'GCC', extraDays: 15, duration: 60, reason: 'A large utility project in Abu Dhabi is paying its contractors slowly.' }],
   },
   {
@@ -308,7 +306,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'cost',
     severity: 'warning',
     headline: 'Deccan Precision Castings announces +4 % on brass cores and seal kits from 1 August',
-    detail: 'A higher industrial power tariff and wage revision raise their conversion costs (on top of the monthly metal-linked revision). See Messages.',
+    detail: 'They give higher electricity prices and wages as the reason. This comes on top of the monthly change with metal prices. See Messages.',
     ops: [{ op: 'vendorPrice', vendorId: 'V100', materials: ['BRASS', 'SEAL'], pct: 0.04, from: '2027-08-01', reason: 'The new industrial power tariff and this year’s wage revision have raised our conversion costs.' }],
   },
   {
@@ -317,7 +315,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'demand',
     severity: 'warning',
     headline: 'Turkish valve maker Anatolia Vana undercuts European prices by 5 % for eight weeks',
-    detail: 'Südwerk asks whether we will match – see Messages.',
+    detail: 'Südwerk asks whether we will match the price. See Messages.',
     ops: [{ op: 'competitor', rival: 'Anatolia Vana A.Ş. (Izmir)', region: 'EU', product: 'VALVE', pct: -0.05, duration: 56 }],
   },
   {
@@ -326,7 +324,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'cost',
     severity: 'warning',
     headline: 'Shenzhen HexaTech raises dollar prices on microcontrollers and enclosures by 5 % from 15 November',
-    detail: 'Higher wages in Guangdong and a stronger renminbi. See Messages.',
+    detail: 'They give higher wages in Guangdong and a stronger renminbi as the reason. See Messages.',
     ops: [{ op: 'vendorPrice', vendorId: 'V210', materials: ['MCU', 'ENCL'], pct: 0.05, from: '2027-11-15', reason: 'Higher wages in Guangdong and a stronger renminbi have raised our costs.' }],
   },
   {
@@ -335,7 +333,7 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     category: 'demand',
     severity: 'warning',
     headline: 'A Chinese controller brand enters the UAE through a Dubai agent at 5 % below our price',
-    detail: 'Al Noor asks whether we will match on Smart Grid Controllers – see Messages.',
+    detail: 'Al Noor asks whether we will match the price for Smart Grid Controllers. See Messages.',
     ops: [{ op: 'competitor', rival: 'Huanan Grid Tech (via a Dubai agent)', region: 'GCC', product: 'SGC', pct: -0.05, duration: 42 }],
   },
   {
@@ -343,8 +341,8 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     date: '2028-01-28',
     category: 'credit',
     severity: 'info',
-    headline: 'Ramadan begins: shorter working hours in the UAE – Al Noor’s payments slow down until Eid',
-    detail: 'Gulf receipts arrive about a week later than usual for the next month. Plan cash accordingly.',
+    headline: 'Ramadan begins: shorter working hours in the UAE, and Al Noor pays later until Eid',
+    detail: 'Payments from the Gulf arrive about a week later than usual for the next month.',
     ops: [
       { op: 'delayOpenAR', region: 'GCC', days: 5 },
       { op: 'effect', effect: { kind: 'payDelay', region: 'GCC', days: 7 }, duration: 30, label: 'Gulf payments +7 days (Ramadan)' },
@@ -355,8 +353,8 @@ const RAW: Omit<ScenarioEvent, 'day'>[] = [
     date: '2028-03-03',
     category: 'credit',
     severity: 'info',
-    headline: 'Bharat Industrial Distributors offers to clear its open invoices early – for a discount',
-    detail: 'See Messages. Compare the discount with what the cash credit costs.',
+    headline: 'Bharat Industrial Distributors offers to pay its open invoices early for a discount',
+    detail: 'See their offer in Messages.',
     ops: [{ op: 'earlyPayOffer', region: 'IN', pct: 0.02 }],
   },
 ];

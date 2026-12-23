@@ -153,7 +153,7 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
     toast: null,
   };
 
-  // ── Opening journal (balancing figure = retained earnings) ──
+  // Opening journal (balancing figure = retained earnings)
   const je = new JE('Opening balances carried forward from FY 2026-27', 'OPENING');
   je.dr('CASH', OPENING.cash);
   je.dr('FIXED_ASSETS', FIXED_ASSETS_OPENING);
@@ -210,8 +210,8 @@ export function createInitialState(seed = 2027, marketMode: MarketMode = 'SIM'):
   s.history.push({ day: 0, cash: s.balances.CASH, usd: s.fx.USD, eur: s.fx.EUR, inv: rm + fg, demand: 0, shipped: 0, otif30: 1, limit: Math.min(OD_LIMIT, s.market.drawingPower) });
   s.news.push({
     id: s.nextNews++, day: 0, category: 'system', severity: 'info',
-    headline: 'Welcome to Brass to Balance Sheet – press ▶ Play (or Step +1d) in the control bar at the bottom to start FY 2027-28 on Thu 1 Apr 2027',
-    detail: 'Tip: turn on the Guided First Quarter in the top bar for step-by-step hints.',
+    headline: 'Welcome to Brass to Balance Sheet. Press ▶ Play or Step +1d in the bar at the bottom to start FY 2027-28 on Thu 1 Apr 2027',
+    detail: 'Tip: you can switch the step-by-step guide on and off under Help (?) › Guided mode.',
   });
 
   return s;

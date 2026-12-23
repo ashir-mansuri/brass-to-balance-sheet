@@ -178,7 +178,7 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
       <ModuleHint module="overview" />
       <HomeSection title="To-dos" count={al.length} guide="inbox">
         {al.length === 0 ? (
-          <div className="rounded-card bg-surface px-4 py-6 text-center text-[14px] text-muted shadow-card">All clear – nothing urgent today.</div>
+          <div className="rounded-card bg-surface px-4 py-6 text-center text-[14px] text-muted shadow-card">Nothing urgent today.</div>
         ) : (
           <>
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -225,7 +225,7 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
                 <span className="text-[15px] font-semibold text-ink">Cash balance</span>
                 <span className="ml-auto text-[14px] font-semibold text-brand-ink group-hover:underline">Details</span>
               </div>
-              <div className="mt-0.5 text-[13px] text-muted">Bank balance; below ₹0 you are borrowing on cash credit</div>
+              <div className="mt-0.5 text-[13px] text-muted">Bank balance. Below ₹0 you are using the cash credit.</div>
               <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3">
                 <div className="flex items-end gap-3">
                   <div className={cx('tabular text-[40px] font-light leading-none', k.cash < 0 ? 'text-bad' : 'text-ink')}><Count value={k.cash} format={inrShort} /></div>
@@ -314,9 +314,9 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
           <Bento className="col-span-6 lg:col-span-3" title="Working capital" hero={<Count value={wc} format={inrShort} />} pill={<Pill>Current ratio {cl > 0 ? (ca / cl).toFixed(1) : '—'}×</Pill>} onClick={() => setIns('wc')} />
           <Bento className="col-span-6 lg:col-span-3" title="Inventory" hero={<Count value={k.inventory} format={inrShort} />} pill={<Pill>{k.inventory > 0 ? `${pct(stages[0].v / k.inventory, 0)} ${stages[0].l}` : 'No stock'}</Pill>} onClick={() => setIns('inv')} />
           <Bento className="col-span-6 lg:col-span-3" title={yr ? 'On-time delivery · year' : 'On-time delivery'} hero={k.otif === null ? 'No deliveries yet' : <Count value={k.otif * 100} format={(n) => `${Math.round(n)} %`} />} heroQuiet={k.otif === null} caption={k.otif === null ? 'Shows the share of orders delivered on time and in full' : `${num(st.ordersOTIF)} of ${num(st.ordersClosed)} delivered orders on time and in full`} pill={late ? <Pill tone="bad">{late} open order{late === 1 ? '' : 's'} already late</Pill> : <Pill tone={otifTone}>{k.otif === null ? 'Nothing late so far' : otifTone === 'good' ? 'Healthy' : otifTone === 'warn' ? 'Watch' : 'At risk'}</Pill>} onClick={() => setIns('otif')} />
-          <Bento className="col-span-6 lg:col-span-3" title={earlyMargin ? 'Operating profit so far' : yr ? 'Operating margin · year' : 'Operating margin'} hero={earlyMargin ? <Count value={plq.ebit} format={signedShort} /> : pct(k.opMargin ?? 0)} heroTone={earlyMargin ? undefined : (k.opMargin ?? 0) < 0 ? 'bad' : undefined} caption={earlyMargin ? `Too early for a margin – it appears once sales pass ${inrShort(MARGIN_FROM)} (now ${inrShort(plq.netRevenue)})` : undefined} pill={earlyMargin ? <Pill>Board target 18 % margin</Pill> : <Pill tone={marginTone}>Board target 18 %</Pill>} onClick={() => setIns('margin')} />
+          <Bento className="col-span-6 lg:col-span-3" title={earlyMargin ? 'Operating profit so far' : yr ? 'Operating margin · year' : 'Operating margin'} hero={earlyMargin ? <Count value={plq.ebit} format={signedShort} /> : pct(k.opMargin ?? 0)} heroTone={earlyMargin ? undefined : (k.opMargin ?? 0) < 0 ? 'bad' : undefined} caption={earlyMargin ? `The margin appears once sales pass ${inrShort(MARGIN_FROM)} (now ${inrShort(plq.netRevenue)})` : undefined} pill={earlyMargin ? <Pill>Board target 18 % margin</Pill> : <Pill tone={marginTone}>Board target 18 %</Pill>} onClick={() => setIns('margin')} />
 
-          <Card className="col-span-12 lg:col-span-8" title="Customer demand vs shipments" subtitle="Units per day, 7-day average – a widening gap means a growing backlog">
+          <Card className="col-span-12 lg:col-span-8" title="Customer demand vs shipments" subtitle="Units per day, 7-day average. If the gap grows, so does the backlog.">
             <LineChart
               series={[
                 { name: 'Ordered', color: '#8396a8', values: rolling(state.history.map((h) => h.demand), 7).slice(-hist60.length) },
@@ -377,7 +377,7 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
         <div className="grid grid-cols-12 gap-3 sm:gap-4">
           <Card guide="market" className="col-span-12 lg:col-span-6" title="Active disruptions & market" subtitle="Effects stay until their end day">
             {state.effects.length === 0 ? (
-              <Empty>No active disruptions. Enjoy it while it lasts.</Empty>
+              <Empty>No active disruptions.</Empty>
             ) : (
               <ul className="space-y-2">
                 {state.effects.map((e) => (
@@ -441,7 +441,7 @@ export function Overview({ onGo }: { onGo: (m: ModuleId) => void; onMessages?: (
   );
 }
 
-// ── Inspector sheets ─────────────────────────────────────────
+// Inspector sheets
 function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; onGo: (m: ModuleId) => void }) {
   const { state } = useSim();
 
@@ -505,10 +505,10 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
       return (
         <Sheet title="Board score this quarter" subtitle="The same rules the board uses at the quarter-end debrief" icon="flag" onClose={onClose} footer={open('log', undefined, undefined, 'See past debriefs in the Decision log')}>
           <Section title={`Score so far: ${sc.started ? `${sc.score} / 100 · grade ${sc.grade}` : 'starts on day 1'}`} note="Grades: A ≥ 80 · B ≥ 65 · C ≥ 50 · D ≥ 35.">
-            <Row label="Profit (35)" sub={`Operating margin ${pct(sc.opMargin)} – full marks at 18 %`} value={`${sc.parts.profit} / 35`} strong />
-            <Row label="Service (30)" sub={`On time ${sc.otif === null ? '—' : pct(sc.otif, 0)} – scored from 70 % to 98 %`} value={`${sc.parts.service} / 30`} strong />
+            <Row label="Profit (35)" sub={`Operating margin ${pct(sc.opMargin)}, full marks at 18 %`} value={`${sc.parts.profit} / 35`} strong />
+            <Row label="Service (30)" sub={`On time ${sc.otif === null ? '—' : pct(sc.otif, 0)}, scored from 70 % to 98 %`} value={`${sc.parts.service} / 30`} strong />
             <Row label="Liquidity (20)" sub={`${st.daysInOD} days on cash credit · ${st.daysOverLimit} days over the limit${st.msmeInterest > 1000 ? ' · MSME interest paid' : ''}`} value={`${sc.parts.liquidity} / 20`} strong />
-            <Row label="Working capital (15)" sub={`Cash conversion cycle ${num(sc.ccc)} days – full marks at 45 or less`} value={`${sc.parts.efficiency} / 15`} strong />
+            <Row label="Working capital (15)" sub={`Cash conversion cycle ${num(sc.ccc)} days, full marks at 45 or less`} value={`${sc.parts.efficiency} / 15`} strong />
           </Section>
         </Sheet>
       );
@@ -571,7 +571,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
             <Row label="Fill rate (units on time)" value={k.fill === null ? '—' : pct(k.fill, 0)} />
             <Row label="Rolling 30 days" value={pct(k.otif30, 0)} />
           </Section>
-          <Section title="Open orders by customer" note="Late orders cost late-delivery penalties (LD), reputation and future demand.">
+          <Section title="Open orders by customer" note="For late orders you pay a penalty (LD) and lose reputation, so customers order less.">
             <MiniTable
               head={['Customer', 'Open', 'Late', 'Credit-blocked', 'Reputation']}
               rows={REGION_IDS.map((r) => {
@@ -587,7 +587,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
 
     case 'gst': {
       return (
-        <Sheet title="GST position" subtitle="Each state registration (GSTIN) has its own ledgers; GSTR-3B is filed on the 20th" icon="receipt" onClose={onClose} footer={open('fico', 'gst', 'fi-gst', 'Open GST & export incentives')}>
+        <Sheet title="GST position" subtitle="Each state registration (GSTIN) has its own ledgers. GSTR-3B is filed on the 20th." icon="receipt" onClose={onClose} footer={open('fico', 'gst', 'fi-gst', 'Open GST & export incentives')}>
           {REGS.map((reg) => {
             const L = state.gst.reg[reg];
             const sim = settle(L.out, L.itc);
@@ -624,7 +624,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
             const orders = state.prodOrders.filter((o) => o.hub === h && o.status !== 'done');
 
             return (
-              <Section key={h} title={HUBS[h].name} note="Paid hours that are not used become idle-labour cost.">
+              <Section key={h} title={HUBS[h].name} note="Hours you pay for but don’t use are booked as idle labour.">
                 <Row label="Regular hours per working day" value={num(c.regular)} />
                 <Row label="Overtime hours per day" value={state.settings.overtime[h] ? num(c.ot) : 'off'} />
                 <Row label="Released work (hours)" value={num(c.running)} />
@@ -667,7 +667,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
 
       return (
         <Sheet title="Parts and purchase orders" subtitle="Stock on hand against daily use, with what is already on order" icon="cart" onClose={onClose} footer={open('mm', 'stock', 'mm-stock', 'Open stock & reorder points')}>
-          <Section title="Cover" note="Domestic suppliers deliver in 4–6 days; imports take 20–34 days.">
+          <Section title="Cover" note="Indian suppliers deliver in 4–7 days, imports take 20–34 days.">
             <MiniTable head={['Part', 'On hand', 'On order', 'Use / day', 'Days on hand']} rows={plan.materials.map((x) => [MATERIALS[x.material].name, num(x.stock), num(x.ordered), num(x.usagePerDay), x.coverOnHand >= 99 ? '99+' : x.coverOnHand.toFixed(1)])} />
           </Section>
           <Section title="Open purchase orders">
@@ -685,7 +685,7 @@ function Inspector({ id, onClose, onGo }: { id: InspectId; onClose: () => void; 
 
       return (
         <Sheet title="Currency exposure" subtitle={`EUR/INR ${state.fx.EUR.toFixed(2)} · USD/INR ${state.fx.USD.toFixed(2)}`} icon="chart" onClose={onClose} footer={open('fx', undefined, 'fi-forward', 'Open Treasury & FX')}>
-          <Section title="Open exposure" note="Positive net = you will receive foreign currency; a stronger rupee would cost you money. Forwards fix the rate for part of it.">
+          <Section title="Open exposure" note="If the net is positive, you will receive foreign currency and lose money when the rupee gets stronger. A forward fixes the rate for the amount you choose.">
             <MiniTable
               head={['', 'EUR', 'USD']}
               rows={[

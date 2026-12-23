@@ -1,10 +1,8 @@
-// ─────────────────────────────────────────────────────────────
 // Procure-to-pay document flow, SAP style:
 //   ME21N purchase order → MIGO goods receipt (Dr stock / Cr GR/IR)
 //   → MIRO invoice verification, three-way match PO ↔ GR ↔ invoice
 //     (Dr GR/IR + GST credit / Cr vendor; mismatches = payment block)
 //   → credit memo or release (MRBR) → F110 payment run (tick.ts)
-// ─────────────────────────────────────────────────────────────
 import { BENCHMARK_VENDOR, CREDIT_MEMO_DAYS, DOM_INBOUND_FIXED, HUBS, IMPORT_FIXED, MATERIALS, PRICE_TOLERANCE, VENDORS } from '../data/masterData';
 import { inrShort, money, num } from '../lib/format';
 import { clamp, customsDuty, defectAdd, freightFactor, fxOf, hubState, nextWorkingDay, vendorPrice } from './calc';
@@ -29,7 +27,7 @@ function revalueMap(s: SimState, m: MaterialId, value: number) {
   if (q > 0) s.map[m] = r2(s.map[m] + value / q);
 }
 
-// ── MIGO: goods receipt (movement type 101) ─────────────────
+// MIGO: goods receipt (movement type 101)
 export function goodsReceipt(s: SimState, rng: Rng, po: PurchaseOrder) {
   const v = VENDORS[po.vendorId];
   const m = MATERIALS[po.materialId];
@@ -79,7 +77,7 @@ export function goodsReceipt(s: SimState, rng: Rng, po: PurchaseOrder) {
       `Import ${po.id} cleared at ${HUBS[po.hub].port}: ${num(accept)} ${m.name} · duty ${inrShort(duty)}${c.add ? ` (incl. anti-dumping ${inrShort(c.add)})` : ''} · IGST ${inrShort(igst)} (ITC)${scripUse ? ` · ${inrShort(scripUse)} paid by RoDTEP scrips` : ''}`,
       'logistics',
       defectQty / po.qty >= 0.05 ? 'warning' : 'info',
-      defectQty ? `${num(defectQty)} parts rejected at incoming inspection${v.vetted ? ' – returned, the supplier will bill only good parts' : ' – unvetted supplier, scrapped at our cost'}.` : undefined,
+      defectQty ? `${num(defectQty)} parts rejected at incoming inspection${v.vetted ? '. They go back, and the supplier bills only the good parts' : '. The supplier is not vetted, so we scrap them at our cost'}.` : undefined,
     );
   }
 
@@ -109,7 +107,7 @@ export function goodsReceipt(s: SimState, rng: Rng, po: PurchaseOrder) {
   s.stats.qualityLoss += scrap;
 
   if (v.type === 'domestic' && defectQty / po.qty >= 0.04)
-    addNews(s, `Quality: ${num(defectQty)} of ${num(po.qty)} ${m.name} rejected on ${po.id} (${v.name})`, 'quality', 'warning', v.vetted ? 'Returned to the supplier (movement 122).' : 'Unvetted supplier – scrapped at our cost (movement 551).');
+    addNews(s, `Quality: ${num(defectQty)} of ${num(po.qty)} ${m.name} rejected on ${po.id} (${v.name})`, 'quality', 'warning', v.vetted ? 'Returned to the supplier (movement 122).' : 'The supplier is not vetted, so we scrap them at our cost (movement 551).');
 
   // The vendor's invoice: domestic invoices reach AP a few days later; import documents travel with the goods.
   let qty = accept;
@@ -127,7 +125,7 @@ export function goodsReceipt(s: SimState, rng: Rng, po: PurchaseOrder) {
   po.invoice = { doc: `${v.invPrefix}/27-28/${++s.counters.vinv}`, arrival: v.type === 'domestic' ? nextWorkingDay(s.day + lag) : s.day, qty, price, status: 'expected' };
 }
 
-// ── MIRO: invoice verification with three-way match ─────────
+// MIRO: invoice verification with three-way match
 export function postInvoice(s: SimState, po: PurchaseOrder) {
   const inv = po.invoice!;
   const v = VENDORS[po.vendorId];
@@ -214,11 +212,11 @@ export function postInvoice(s: SimState, po: PurchaseOrder) {
 
   if (block && ap) {
     s.stats.invoicesBlocked++;
-    addNews(s, `MIRO: invoice ${inv.doc} from ${v.name} blocked for payment – ${reasons.join('; ')}`, 'ops', 'warning', 'Three-way match failed (PO ↔ goods receipt ↔ invoice). Resolve in Materials › Invoice verification: request a credit memo or accept and release (MRBR).');
+    addNews(s, `MIRO: invoice ${inv.doc} from ${v.name} blocked for payment (${reasons.join('; ')})`, 'ops', 'warning', 'It does not match the purchase order and the goods receipt. In Materials › Invoice verification you can request a credit memo or accept and release it (MRBR).');
   }
 }
 
-// ── Resolution of blocked invoices ──────────────────────────
+// Resolution of blocked invoices
 export function acceptInvoice(s: SimState, po: PurchaseOrder) {
   const inv = po.invoice!;
   const ap = s.apItems.find((i) => i.id === inv.apId);
@@ -253,7 +251,7 @@ export function processCreditMemo(s: SimState, po: PurchaseOrder) {
   if (!v.vetted) {
     inv.creditRejected = true;
     inv.status = 'blocked';
-    addNews(s, `${v.name} rejects the credit-memo request for ${inv.doc} – unvetted supplier, no recourse`, 'ops', 'warning', 'Accept and release the invoice to pay it, or leave it blocked and risk a credit hold.');
+    addNews(s, `${v.name} refuses a credit memo for ${inv.doc}`, 'ops', 'warning', 'Unvetted suppliers don’t give credit memos. Release the invoice to pay it, or leave it blocked and risk a credit hold.');
 
     return;
   }
@@ -317,6 +315,6 @@ export function processCreditMemo(s: SimState, po: PurchaseOrder) {
   inv.status = 'credited';
   inv.creditINR = creditINR;
   s.stats.creditMemos += creditINR;
-  addNews(s, `Credit memo of ${inrShort(creditINR)} received from ${v.name} for ${inv.doc} – payment block lifted`, 'ops', 'positive');
+  addNews(s, `Credit memo of ${inrShort(creditINR)} received from ${v.name} for ${inv.doc}. The invoice is no longer blocked.`, 'ops', 'positive');
 }
 

@@ -204,10 +204,6 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
   );
 }
 
-export function Money({ v, short, className }: { v: number; short?: (n: number) => string; className?: string }) {
-  return <span className={cx('tabular', v < 0 && 'text-bad', className)}>{short ? short(v) : v}</span>;
-}
-
 /** SAP transaction code chip shown next to a title */
 export function TCode({ children }: { children: ReactNode }) {
   return <span className="ml-1.5 rounded-[0.25rem] border border-line-strong px-1.5 py-px align-middle font-mono text-[12px] font-semibold text-muted">{children}</span>;

@@ -1,9 +1,7 @@
-// ─────────────────────────────────────────────────────────────
 // Real calendar for FY 2027-28 (1 Apr 2027 – 31 Mar 2028, 366 days:
 // 2028 is a leap year). Day 1 = 1 Apr 2027; day 0 = opening position.
 // Plants work Monday–Saturday; banks close on Sundays, 2nd & 4th
 // Saturdays and national holidays; the FX market trades Mon–Fri.
-// ─────────────────────────────────────────────────────────────
 export type HubCode = 'KOCHI' | 'PUNE';
 
 const DAY_MS = 86_400_000;
@@ -131,10 +129,10 @@ export function longDate(day: number): string {
 export function dayNote(day: number): string | null {
   if (day <= 0) return null;
 
-  if (weekday(day) === 0) return 'Sunday – plants & banks closed';
+  if (weekday(day) === 0) return 'Sunday, plants & banks closed';
   const h = HOLIDAY_DAYS.filter((x) => x.day === day);
 
-  if (h.length) return `${h[0].name} – ${h[0].national ? 'holiday' : `holiday at ${h[0].hubs.map((x) => (x === 'KOCHI' ? 'Kochi' : 'Pune')).join(' & ')}`}`;
+  if (h.length) return `${h[0].name}, ${h[0].national ? 'holiday' : `holiday in ${h[0].hubs.map((x) => (x === 'KOCHI' ? 'Kochi' : 'Pune')).join(' & ')}`}`;
 
   if (!isBankDay(day)) return 'Bank holiday (2nd/4th Saturday)';
 

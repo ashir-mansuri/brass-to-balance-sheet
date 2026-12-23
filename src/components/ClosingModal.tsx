@@ -39,12 +39,12 @@ export function ClosingModal({ onClose }: { onClose: () => void }) {
       }
       footer={
         <Button variant="ghost" onClick={onClose}>
-          Minimise – resolve open items first
+          Minimise and resolve open items first
         </Button>
       }
     >
       <p className="mb-3 text-[13px] text-muted">
-        The quarter has ended and the clock is frozen. Close the books in the order a finance team would. You can minimise this window to clear blocked invoices or check reports, then reopen it from the <b>Close Q{c.quarter}</b> button.
+        The quarter is over and the clock has stopped. Run the four steps in order to close the books. If you want to check something first, minimise this window and open it again with the <b>Close Q{c.quarter}</b> button.
       </p>
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <ol className="space-y-2">
@@ -109,11 +109,11 @@ function GrirStep() {
       <div className="grid gap-2 sm:grid-cols-3">
         <Box label="Goods received, not invoiced (liability)" value={inrShort(split.grni)} />
         <Box label="Invoiced, not received (asset)" value={inrShort(split.irnr)} />
-        <Box label="MR11 write-off – profit effect" value={signedShort(clear)} sub={clear > 0 ? 'gain (accrual no longer needed)' : clear < 0 ? 'expense (paid for goods not received)' : 'nothing to clear'} />
+        <Box label="MR11 write-off: effect on profit" value={signedShort(clear)} sub={clear > 0 ? 'gain (accrual no longer needed)' : clear < 0 ? 'expense (paid for goods not received)' : 'nothing to clear'} />
       </div>
       {disputed > 0 && (
         <div className="rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-[12px]">
-          {disputed} invoice{disputed > 1 ? 's are' : ' is'} still blocked or awaiting a credit memo. Its GR/IR stays open – resolve it in Materials › Invoice verification, or carry it into the next quarter.
+          {disputed} invoice{disputed > 1 ? 's are' : ' is'} still blocked or awaiting a credit memo. Decide what to do with {disputed > 1 ? 'them' : 'it'} in Materials › Invoice verification. You can also do that next quarter.
         </div>
       )}
       {rows.length ? (
@@ -142,7 +142,7 @@ function GrirStep() {
           </tbody>
         </Table>
       ) : (
-        <p className="text-[13px] text-muted">The GR/IR account is empty – every goods receipt has been matched by its invoice.</p>
+        <p className="text-[13px] text-muted">The GR/IR account is empty.</p>
       )}
     </div>
   );
@@ -219,7 +219,7 @@ function TaxStep() {
         </tbody>
       </Table>
       <p className="text-xs text-muted">
-        Advance tax paid so far: {inrShort(state.advanceTaxPaid)}. The provision is netted against it on the balance sheet. A loss year-to-date gives no provision (and no deferred-tax asset in this simulation).
+        Advance tax paid so far: {inrShort(state.advanceTaxPaid)}. The balance sheet shows the provision less this advance tax. If you have made a loss so far this year, there is no provision. The game does not book deferred tax.
       </p>
     </div>
   );
@@ -257,7 +257,7 @@ function TbStep() {
           ))}
         </tbody>
       </Table>
-      <p className="text-xs text-muted">Closing the period (OB52) locks Q{state.closing!.quarter} postings, rolls the P&L counters and opens the quarter debrief. Next posting date: {dateLabel(state.day + 1)}.</p>
+      <p className="text-xs text-muted">After you close the period (OB52), nothing more can be posted to Q{state.closing!.quarter}, and the quarter debrief opens. The next posting date is {dateLabel(state.day + 1)}.</p>
     </div>
   );
 }

@@ -1,10 +1,8 @@
-// ─────────────────────────────────────────────────────────────
 // Quarter-end closing cockpit, run by the student step by step:
 //   1. MR11 / F.19  GR/IR clearing & regrouping
 //   2. FAGL_FCV     foreign-currency revaluation + forward MTM
 //   3. Tax          income-tax provision (incl. s.43B(h))
 //   4. OB52         trial balance check & close the posting period
-// ─────────────────────────────────────────────────────────────
 import { TAX_RATE, TOTAL_DAYS, VENDORS } from '../data/masterData';
 import { num } from '../lib/format';
 import { fxOf, quarterOf } from './calc';
@@ -16,22 +14,22 @@ import { buildBalanceSheet, forwardMTM, msmeDisallowance, plYTD } from './select
 import type { AccountId, CloseTask, FxCurrency, PurchaseOrder, SimState } from './types';
 
 export const CLOSE_STEPS: { id: CloseTask; tcode: string; title: string; what: string }[] = [
-  { id: 'GRIR', tcode: 'MR11 · F.19', title: 'GR/IR clearing & regrouping', what: 'Write off GR/IR residues on purchase orders whose invoice is final, then split the remaining balance into goods received but not invoiced (an accrued liability) and invoiced but not received.' },
+  { id: 'GRIR', tcode: 'MR11 · F.19', title: 'GR/IR clearing & regrouping', what: 'Write off the small GR/IR differences left on orders with a final invoice. The rest is split into goods received but not invoiced (an accrued liability) and goods invoiced but not received.' },
   { id: 'FX', tcode: 'FAGL_FCV', title: 'Foreign-currency revaluation', what: 'Revalue open EUR/USD receivables, payables and EEFC balances at the closing rate (Ind AS 21) and mark forward contracts to market (Ind AS 109).' },
-  { id: 'TAX', tcode: 'F-02', title: 'Income-tax provision', what: 'Provide current tax at 25.17 % (s.115BAA) on year-to-date taxable profit, adding back MSME dues unpaid beyond the agreed date (s.43B(h)).' },
-  { id: 'TB', tcode: 'OB52', title: 'Trial balance & close period', what: 'Check that debits equal credits and the balance sheet balances, then close the posting period. The quarter debrief follows.' },
+  { id: 'TAX', tcode: 'F-02', title: 'Income-tax provision', what: 'Book income tax at 25.17 % (s.115BAA) on the taxable profit for the year so far. Overdue MSME invoices are added back (s.43B(h)).' },
+  { id: 'TB', tcode: 'OB52', title: 'Trial balance & close period', what: 'Check that debits equal credits and that the balance sheet balances, then close the period. After that you get the quarter debrief.' },
 ];
 
 export function startClosing(s: SimState) {
   const q = quarterOf(s.day);
   s.closing = { quarter: q, done: [], je: {} };
   s.pauseToken++;
-  addNews(s, `Period-end: Q${q} closing cockpit is open – run the four closing steps to close the books`, 'system', 'info', 'GR/IR clearing → FX revaluation → tax provision → trial balance & period close.');
+  addNews(s, `Period-end: Q${q} is over. Run the four closing steps to close the books`, 'system', 'info', 'GR/IR clearing → FX revaluation → tax provision → trial balance & period close.');
 }
 
 export const nextStep = (s: SimState): CloseTask | null => (s.closing ? (CLOSE_STEPS.find((c) => !s.closing!.done.includes(c.id))?.id ?? null) : null);
 
-// ── 1. GR/IR ────────────────────────────────────────────────
+// 1. GR/IR
 export interface GrirRow {
   po: PurchaseOrder;
   vendor: string;
@@ -49,12 +47,12 @@ export function grirRows(s: SimState): GrirRow[] {
       const final = !!inv && (inv.status === 'posted' || inv.status === 'credited');
 
       const note = !inv || inv.status === 'expected'
-        ? 'Invoice not yet received – accrual stays open'
+        ? 'Invoice not received yet, accrual stays open'
         : inv.status === 'blocked' || inv.status === 'creditRequested'
-          ? 'Invoice in dispute – resolve before clearing'
+          ? 'Invoice in dispute, resolve it before clearing'
           : p.grir < 0
-            ? 'Invoiced quantity above goods received, accepted – write off'
-            : 'Residual after final invoice – write off';
+            ? 'Invoiced quantity above goods received, accepted: write off'
+            : 'Difference left after final invoice: write off';
 
       return { po: p, vendor: VENDORS[p.vendorId].name, balance: p.grir, kind: p.grir > 0 ? 'GRNI' : 'IRNR', clearable: final, note } satisfies GrirRow;
     })
@@ -91,7 +89,7 @@ function runGrir(s: SimState): number {
   return post(s, je);
 }
 
-// ── 2. FX revaluation ───────────────────────────────────────
+// 2. FX revaluation
 export interface FxRow {
   label: string;
   account: AccountId;
@@ -187,7 +185,7 @@ function runFx(s: SimState): number {
   return post(s, je);
 }
 
-// ── 3. Tax ──────────────────────────────────────────────────
+// 3. Tax
 export function taxPreview(s: SimState) {
   const disallow = msmeDisallowance(s);
   const pbt = plYTD(s).pbt;
@@ -207,7 +205,7 @@ function runTax(s: SimState): number {
   return id;
 }
 
-// ── 4. Trial balance & period close ─────────────────────────
+// 4. Trial balance & period close
 export function trialBalance(s: SimState) {
   let dr = 0;
   let cr = 0;
@@ -242,8 +240,8 @@ function finalize(s: SimState) {
 
   if (s.day >= TOTAL_DAYS) {
     s.finished = true;
-    addNews(s, `FY 2027-28 closed. Final score: ${Math.round(s.quarters.reduce((a, x) => a + x.score, 0) / s.quarters.length)} / 100 – download your session report`, 'system', 'positive');
-  } else addNews(s, `OB52: period Q${q} closed – read the debrief, then plan Q${q + 1}`, 'system', 'info');
+    addNews(s, `FY 2027-28 closed. Final score: ${Math.round(s.quarters.reduce((a, x) => a + x.score, 0) / s.quarters.length)} / 100. Download your session report.`, 'system', 'positive');
+  } else addNews(s, `OB52: period Q${q} closed. Read the debrief, then plan Q${q + 1}.`, 'system', 'info');
 }
 
 /** Run one closing step; returns an error message if it is out of order. */
@@ -251,7 +249,7 @@ export function runCloseStep(s: SimState, step: CloseTask): string | null {
   if (!s.closing) return 'No period-end close is in progress';
   const next = nextStep(s);
 
-  if (step !== next) return next ? `Run the steps in order – next is ${CLOSE_STEPS.find((c) => c.id === next)!.title}` : 'All steps done';
+  if (step !== next) return next ? `Run the steps in order. The next one is ${CLOSE_STEPS.find((c) => c.id === next)!.title}` : 'All steps done';
 
   if (step === 'GRIR') s.closing.je.GRIR = runGrir(s);
   else if (step === 'FX') s.closing.je.FX = runFx(s);
@@ -259,7 +257,7 @@ export function runCloseStep(s: SimState, step: CloseTask): string | null {
   else {
     const tb = trialBalance(s);
 
-    if (Math.abs(tb.diff) > 1 || Math.abs(tb.bsDiff) > 1) return `Trial balance does not balance (difference ${num(tb.diff)}) – contact your instructor`;
+    if (Math.abs(tb.diff) > 1 || Math.abs(tb.bsDiff) > 1) return `Trial balance does not balance (difference ${num(tb.diff)}). Contact your instructor.`;
     s.closing.done.push('TB');
     finalize(s);
 

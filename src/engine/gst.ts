@@ -1,18 +1,14 @@
-// ─────────────────────────────────────────────────────────────
 // GST sub-ledgers. Malabar has two registrations – Kerala (Kochi)
 // and Maharashtra (Pune) – each with its own electronic liability
 // and credit ledgers split into IGST / CGST / SGST. The general
 // ledger keeps the totals (GST_OUT, GST_ITC); this module keeps the
 // split and applies the credit-utilisation order (s.49, Rule 88A).
-// ─────────────────────────────────────────────────────────────
 import { GST_RATE, HUBS } from '../data/masterData';
 import { r2 } from './ledger';
 import type { GstLedger, HubId, RegCode, SimState, StateCode, TaxHead } from './types';
 
 export const REGS: RegCode[] = ['KL', 'MH'];
 export const HEADS: TaxHead[] = ['IGST', 'CGST', 'SGST'];
-export const zeroHeads = (): Record<TaxHead, number> => ({ IGST: 0, CGST: 0, SGST: 0 });
-export const emptyLedger = (): GstLedger => ({ out: zeroHeads(), itc: zeroHeads() });
 export const regOf = (hub: HubId): RegCode => HUBS[hub].state;
 export const sumHeads = (h: Record<TaxHead, number>) => r2(h.IGST + h.CGST + h.SGST);
 

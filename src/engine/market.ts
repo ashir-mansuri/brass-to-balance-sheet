@@ -1,9 +1,7 @@
-// ─────────────────────────────────────────────────────────────
 // External markets: exchange rates, container freight, metal prices
 // and RBI rate decisions. Two modes:
 //   SIM      – random paths from the seed, calibrated to real data
 //   HISTORY  – the real FY 2025-26 market replayed day by day
-// ─────────────────────────────────────────────────────────────
 import { dayOfMonth } from '../data/calendar';
 import { FX_DAILY, FX_MONTHLY, fxOnDay, historyDate, historyDay, HISTORY_YEAR, METALS_MONTHLY, prevMonthKey, REPO_DECISIONS, wciOnDay } from '../data/history';
 import { FREIGHT_DAILY_VOL, FREIGHT_REVERSION, FX_DRIFT, FX_OPEN, FX_VOL, MATERIAL_IDS, MATERIALS, METAL_LINK, METALS_MONTHLY_VOL, METALS_OPEN } from '../data/masterData';
@@ -33,7 +31,7 @@ export function initialMarketFields(mode: MarketMode) {
   };
 }
 
-// ── FX ──────────────────────────────────────────────────────
+// FX
 export function stepFx(s: SimState, rng: Rng) {
   if (s.marketMode === 'HISTORY') {
     const o = fxOnDay(s.day);
@@ -51,7 +49,7 @@ export function stepFx(s: SimState, rng: Rng) {
   }
 }
 
-// ── Container freight ───────────────────────────────────────
+// Container freight
 export function stepFreight(s: SimState, rng: Rng) {
   const f = s.market.freightIndex;
 
@@ -73,16 +71,16 @@ export function stepFreight(s: SimState, rng: Rng) {
     if (Math.abs(chg) >= 0.08)
       addNews(
         s,
-        `Container freight China → India ${chg > 0 ? 'up' : 'down'} ${Math.abs(chg * 100).toFixed(0)} % this week – index ${f.CN_IN.toFixed(2)}× the April level`,
+        `Container freight China → India ${chg > 0 ? 'up' : 'down'} ${Math.abs(chg * 100).toFixed(0)} % this week, index ${f.CN_IN.toFixed(2)}× the April level`,
         'logistics',
         chg > 0 ? 'warning' : 'positive',
-        s.marketMode === 'HISTORY' ? `Real Drewry World Container Index path, week of ${historyDate(s.day)}. Sea freight is part of the landed cost and of the customs value.` : 'Sea freight on new import orders moves with the index; it is also part of the customs value.',
+        s.marketMode === 'HISTORY' ? `Real Drewry World Container Index path, week of ${historyDate(s.day)}. Sea freight is part of the landed cost and of the customs value.` : 'Sea freight on new import orders follows this index. It is also part of the customs value.',
       );
     s.market.freightRef = f.CN_IN;
   }
 }
 
-// ── Metal prices & monthly vendor price revision ─────────────
+// Metal prices & monthly vendor price revision
 function metalIndex(metals: Record<MetalId, number>, base: Record<MetalId, number>, mix: Partial<Record<MetalId, number>>) {
   let num = 0;
   let den = 0;
@@ -151,11 +149,11 @@ export function reviseMetalPrices(s: SimState, rng: Rng) {
       `Monthly metal-linked price revision: ${moves.join(', ')} (domestic list prices)`,
       'cost',
       moves.some((x) => x.includes('+')) ? 'warning' : 'positive',
-      `Copper $${mt.cu.toLocaleString('en-IN')}/t, zinc $${mt.zn.toLocaleString('en-IN')}/t, aluminium $${mt.al.toLocaleString('en-IN')}/t (${label}${s.marketMode === 'HISTORY' ? ', IMF/LME' : ''}). New purchase orders use the new prices; open orders keep the PO price, but domestic vendors bill their current list price – watch MIRO for price blocks.`,
+      `Copper $${mt.cu.toLocaleString('en-IN')}/t, zinc $${mt.zn.toLocaleString('en-IN')}/t, aluminium $${mt.al.toLocaleString('en-IN')}/t (${label}${s.marketMode === 'HISTORY' ? ', IMF/LME' : ''}). New purchase orders use the new prices. Open orders keep the PO price, but Indian suppliers bill their current list price. Those invoices can be blocked in MIRO.`,
     );
 }
 
-// ── RBI decisions (history mode) ────────────────────────────
+// RBI decisions (history mode)
 export function historyRateDecisions(s: SimState) {
   if (s.marketMode !== 'HISTORY') return;
 
@@ -164,7 +162,7 @@ export function historyRateDecisions(s: SimState) {
     s.market.repoRate = r4(s.market.repoRate + d.delta);
     s.market.bankRate = r4(s.market.bankRate + d.delta);
     s.market.odRate = r4(s.market.odRate + d.delta);
-    addNews(s, `${d.label}: repo ${(s.market.repoRate * 100).toFixed(2)} %, your cash-credit rate ${(s.market.odRate * 100).toFixed(2)} %`, 'credit', 'positive', `The cash credit is linked to the repo rate (EBLR), so interest changes at once. The MSMED Act rate (3× Bank Rate) also moves – now ${(s.market.bankRate * 3 * 100).toFixed(2)} %.`);
+    addNews(s, `${d.label}: repo ${(s.market.repoRate * 100).toFixed(2)} %, your cash-credit rate ${(s.market.odRate * 100).toFixed(2)} %`, 'credit', 'positive', `The cash credit is linked to the repo rate (EBLR), so interest changes at once. The MSMED Act rate (3× Bank Rate) also changes and is now ${(s.market.bankRate * 3 * 100).toFixed(2)} %.`);
   }
 }
 

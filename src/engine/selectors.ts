@@ -2,12 +2,12 @@
 // MRP and alerts. Pure functions – safe to call from React render.
 import { HUB_IDS, HUBS, MATERIAL_IDS, MATERIALS, OT_CAP_PER_WORKER_QUARTER, OT_HOURS_PER_WORKER_DAY, PRODUCT_IDS, PRODUCTS, REGION_IDS, REGIONS, TOTAL_DAYS, VENDORS } from '../data/masterData';
 import { capacityFactor, creditLimit, dayOfMonth, expectedDemand, forwardRate, fxOf, nextBankDay } from './calc';
-import { bookQty, inTransitSTO, onHand, onOrder, orderValueINR } from './ops';
-import type { AccountId, FxCurrency, HubId, MaterialId, OpenItem, PLLine, ProductId, SimState } from './types';
+import { bookQty, onOrder, orderValueINR } from './ops';
+import type { AccountId, FxCurrency, HubId, OpenItem, PLLine, ProductId, SimState } from './types';
 
 type Bal = Record<AccountId, number>;
 
-// ── Profit & loss ────────────────────────────────────────────
+// Profit & loss
 export interface PL {
   lines: PLLine[];
   revDom: number;
@@ -97,7 +97,7 @@ export function buildPL(cur: Bal, open: Bal | null): PL {
 export const plQTD = (s: SimState) => buildPL(s.balances, s.quarterOpening);
 export const plYTD = (s: SimState) => buildPL(s.balances, null);
 
-// ── Balance sheet ────────────────────────────────────────────
+// Balance sheet
 export interface BSLine { label: string; value: number; indent?: boolean; strong?: boolean }
 
 export function buildBalanceSheet(s: SimState) {
@@ -189,7 +189,7 @@ export function kpis(s: SimState) {
   };
 }
 
-// ── Receivables / payables aging ────────────────────────────
+// Receivables / payables aging
 export const AGING_BUCKETS = ['Not yet due', '1–30 days', '31–60 days', '61–90 days', '> 90 days'];
 
 export function itemINR(s: SimState, it: OpenItem) {
@@ -215,7 +215,7 @@ export function aging(s: SimState, items: OpenItem[]) {
   return { buckets, rows, total: buckets.reduce((a, b) => a + b.amount, 0) };
 }
 
-// ── FX exposure & hedges ─────────────────────────────────────
+// FX exposure & hedges
 export function forwardMTM(s: SimState, f: { currency: FxCurrency; direction: 'sell' | 'buy'; amountFC: number; rate: number; maturity: number }) {
   const fNow = forwardRate(s, f.currency, Math.max(0, f.maturity - s.day));
 
@@ -244,7 +244,7 @@ export function fxExposure(s: SimState, c: FxCurrency) {
   return { currency: c, ar, backlog, eefc, ap, po, sold, bought, net, netINR: net * s.fx[c], hedgeRatio: ar + backlog > 0 ? sold / (ar + backlog) : 0 };
 }
 
-// ── Demand forecast & MRP ────────────────────────────────────
+// Demand forecast & MRP
 export function forecastUnits(s: SimState, p: ProductId, horizon: number, region?: (typeof REGION_IDS)[number]): number {
   let t = 0;
 
@@ -302,7 +302,7 @@ export function mrp(s: SimState, horizon = 21) {
   return { horizon, products, materials };
 }
 
-// ── Capacity ─────────────────────────────────────────────────
+// Capacity
 export function capacityView(s: SimState, hub: HubId) {
   const h = HUBS[hub];
   const f = capacityFactor(s, hub);
@@ -337,7 +337,7 @@ export function hubUnits(s: SimState, hub: HubId): number {
   return Object.values(s.inventory[hub]).reduce((a, q) => a + q, 0);
 }
 
-// ── Alerts (Fiori "situation" inbox) ────────────────────────
+// Alerts (Fiori "situation" inbox)
 export interface Alert {
   severity: 'critical' | 'warning' | 'info';
   text: string;
@@ -356,9 +356,9 @@ export function alerts(s: SimState): Alert[] {
   const cash = s.balances.CASH;
   const limit = creditLimit(s);
 
-  if (cash < -limit) out.push({ severity: 'critical', module: 'fico', key: 'cash-over', action: 'Review cash & bank limit', tab: 'cash', target: 'fi-credit', text: 'Cash credit above drawing power – penal interest, and vendor payments are being deferred.' });
-  else if (cash < -0.7 * limit) out.push({ severity: 'critical', module: 'fico', key: 'cash-crunch', action: 'Review cash & bank limit', tab: 'cash', target: 'fi-credit', text: `Cash credit ${Math.round((-cash / Math.max(1, limit)) * 100)} % of drawing power utilised – liquidity crunch risk.` });
-  else if (cash < 0) out.push({ severity: 'warning', module: 'fico', text: 'Running on bank overdraft (cash credit) – interest accrues daily at ' + (s.market.odRate * 100).toFixed(2) + ' %.' });
+  if (cash < -limit) out.push({ severity: 'critical', module: 'fico', key: 'cash-over', action: 'Review cash & bank limit', tab: 'cash', target: 'fi-credit', text: 'You are over the bank limit (drawing power). Supplier payments are being postponed and the bank charges penal interest.' });
+  else if (cash < -0.7 * limit) out.push({ severity: 'critical', module: 'fico', key: 'cash-crunch', action: 'Review cash & bank limit', tab: 'cash', target: 'fi-credit', text: `You are using ${Math.round((-cash / Math.max(1, limit)) * 100)} % of the drawing power.` });
+  else if (cash < 0) out.push({ severity: 'warning', module: 'fico', text: 'You are using the cash credit. The interest rate is ' + (s.market.odRate * 100).toFixed(2) + ' % a year.' });
 
   const m = mrp(s);
 
@@ -369,11 +369,11 @@ export function alerts(s: SimState): Alert[] {
     else if (rule.enabled && r.stock + r.ordered <= rule.rop) out.push({ severity: 'info', module: 'mm', text: `${MATERIALS[r.material].name} is at its reorder point.` });
   }
 
-  for (const p of m.products) if (p.cover < 3) out.push({ severity: 'warning', module: 'pp', text: `${PRODUCTS[p.product].short}: finished-goods cover ${Math.max(0, p.cover).toFixed(1)} days – schedule production.` });
+  for (const p of m.products) if (p.cover < 3) out.push({ severity: 'warning', module: 'pp', text: `${PRODUCTS[p.product].short}: finished goods for ${Math.max(0, p.cover).toFixed(1)} days. Plan production.` });
 
   const late = s.salesOrders.filter((o) => o.status === 'open' && o.dueDay < s.day);
 
-  if (late.length) out.push({ severity: late.length > 5 ? 'critical' : 'warning', module: 'sd', text: `${late.length} sales order${late.length > 1 ? 's are' : ' is'} past due – LD penalties accruing.` });
+  if (late.length) out.push({ severity: late.length > 5 ? 'critical' : 'warning', module: 'sd', text: `${late.length} sales order${late.length > 1 ? 's are' : ' is'} past due. You pay a penalty (LD) for every late day.` });
   const offers = s.offers.filter((o) => o.status === 'pending');
 
   for (const o of offers) out.push({ severity: 'critical', module: 'sd', text: `Customer request from ${REGIONS[o.region].customer} awaits your decision (expires ${o.expires - s.day <= 0 ? 'today' : `in ${o.expires - s.day} d`}).` });
@@ -390,22 +390,22 @@ export function alerts(s: SimState): Alert[] {
   for (const h of HUB_IDS) {
     const u = hubUnits(s, h);
 
-    if (u > HUBS[h].storageUnits) out.push({ severity: 'warning', module: 'pp', text: `${HUBS[h].name} is over storage capacity (${u.toLocaleString('en-IN')} / ${HUBS[h].storageUnits.toLocaleString('en-IN')} units) – paying 3PL overflow.` });
+    if (u > HUBS[h].storageUnits) out.push({ severity: 'warning', module: 'pp', text: `${HUBS[h].name} is over storage capacity (${u.toLocaleString('en-IN')} / ${HUBS[h].storageUnits.toLocaleString('en-IN')} units). You are paying for outside storage.` });
     const cv = capacityView(s, h);
 
-    if (s.day > 0 && cv.running < cv.regular) out.push({ severity: 'info', module: 'pp', text: `${HUBS[h].name} has less than one day of released work – idle labour cost ahead.` });
+    if (s.day > 0 && cv.running < cv.regular) out.push({ severity: 'info', module: 'pp', text: `${HUBS[h].name} has less than one day of released work.` });
   }
 
   for (const c of (['EUR', 'USD'] satisfies FxCurrency[])) {
     const e = fxExposure(s, c);
 
-    if (Math.abs(e.netINR) > 50_00_000) out.push({ severity: 'info', module: 'fx', key: `fx-${c}`, action: 'Review FX exposure', target: 'fi-exposure', text: `Unhedged ${c} exposure ≈ ₹${(Math.abs(e.netINR) / 1e5).toFixed(1)} L – a 1 % move = ₹${Math.round(Math.abs(e.netINR) / 100).toLocaleString('en-IN')}.` });
+    if (Math.abs(e.netINR) > 50_00_000) out.push({ severity: 'info', module: 'fx', key: `fx-${c}`, action: 'Review FX exposure', target: 'fi-exposure', text: `About ₹${(Math.abs(e.netINR) / 1e5).toFixed(1)} L in ${c} is not hedged. If the rate moves by 1 %, that changes by ₹${Math.round(Math.abs(e.netINR) / 100).toLocaleString('en-IN')}.` });
   }
 
-  if (s.gst.pending && dayOfMonth(Math.max(1, s.day)) >= 16 && dayOfMonth(Math.max(1, s.day)) < 20) out.push({ severity: 'info', module: 'fico', text: 'GSTR-3B for last month is filed on the 20th – keep cash for net GST payable in each state.' });
+  if (s.gst.pending && dayOfMonth(Math.max(1, s.day)) >= 16 && dayOfMonth(Math.max(1, s.day)) < 20) out.push({ severity: 'info', module: 'fico', text: 'GSTR-3B for last month is filed on the 20th. Keep enough cash for the GST due in each state.' });
   const dis = msmeDisallowance(s);
 
-  if (dis > 0) out.push({ severity: 'warning', module: 'fico', key: 'msme', action: 'Pay MSME suppliers', tab: 'aging', target: 'fi-ap', text: `₹${Math.round(dis / 1e5 * 10) / 10} L owed to MSME suppliers is past the agreed date – MSMED interest accrues and s.43B(h) disallows the expense until paid.` });
+  if (dis > 0) out.push({ severity: 'warning', module: 'fico', key: 'msme', action: 'Pay MSME suppliers', tab: 'aging', target: 'fi-ap', text: `₹${Math.round(dis / 1e5 * 10) / 10} L to MSME suppliers is overdue. You pay interest on it and can’t deduct it for tax until you pay (s.43B(h)).` });
 
   for (const h of HUB_IDS) {
     const c = capacityView(s, h);
@@ -413,16 +413,16 @@ export function alerts(s: SimState): Alert[] {
     if (s.settings.overtime[h] && c.otLeft < c.otCap * 0.15) out.push({ severity: 'warning', module: 'pp', text: `${HUBS[h].name}: only ${Math.round(c.otLeft)} overtime hours left this quarter (legal cap 144 h per worker).` });
   }
 
-  if (s.closing) out.unshift({ severity: 'critical', module: 'fico', text: `Q${s.closing.quarter} period-end close is open – run the closing cockpit (the clock stays frozen until the period is closed).` });
+  if (s.closing) out.unshift({ severity: 'critical', module: 'fico', text: `Q${s.closing.quarter} period-end close is open. The clock stays stopped until you have closed the period.` });
   const blockedInv = s.pos.filter((p) => p.invoice?.status === 'blocked');
 
   if (blockedInv.length) {
     const v = blockedInv.reduce((a, p) => a + (s.apItems.find((i) => i.id === p.invoice!.apId)?.bookedINR ?? 0), 0);
-    out.push({ severity: 'warning', module: 'mm', text: `${blockedInv.length} vendor invoice${blockedInv.length > 1 ? 's' : ''} (₹${(v / 1e5).toFixed(1)} L) blocked for payment – resolve in Materials › Invoice verification (MIRO).` });
+    out.push({ severity: 'warning', module: 'mm', text: `${blockedInv.length} vendor invoice${blockedInv.length > 1 ? 's' : ''} (₹${(v / 1e5).toFixed(1)} L) blocked for payment. Decide what to do in Materials › Invoice verification (MIRO).` });
   }
 
   for (const c of creditView(s)) {
-    if (c.blockedCount) out.push({ severity: 'warning', module: 'sd', key: `cblock-${c.region}`, action: 'Review credit blocks', tab: 'credit', target: 'sd-credit', text: `${c.blockedCount} order${c.blockedCount > 1 ? 's' : ''} for ${REGIONS[c.region].customer} (₹${(c.blockedValue / 1e5).toFixed(1)} L) on credit block – exposure ${Math.round(c.utilisation * 100)} % of limit.` });
+    if (c.blockedCount) out.push({ severity: 'warning', module: 'sd', key: `cblock-${c.region}`, action: 'Review credit blocks', tab: 'credit', target: 'sd-credit', text: `${c.blockedCount} order${c.blockedCount > 1 ? 's' : ''} for ${REGIONS[c.region].customer} (₹${(c.blockedValue / 1e5).toFixed(1)} L) on credit block. They are at ${Math.round(c.utilisation * 100)} % of their limit.` });
   }
 
   const order = { critical: 0, warning: 1, info: 2 };
@@ -446,14 +446,6 @@ export function creditView(s: SimState) {
       blockedCount: blocked.length, blockedValue: blocked.reduce((a, o) => a + orderValueINR(s, o), 0), blocked,
     };
   });
-}
-
-export function stockByHub(s: SimState) {
-  return HUB_IDS.map((h) => ({ hub: h, units: hubUnits(s, h), capacity: HUBS[h].storageUnits }));
-}
-
-export function materialStatus(s: SimState, m: MaterialId) {
-  return { onHand: onHand(s, m), transit: inTransitSTO(s, m), ordered: onOrder(s, m) };
 }
 
 /** s.43B(h): purchases from MSME suppliers unpaid beyond the agreed (≤ 45-day) date are disallowed for tax until paid. */

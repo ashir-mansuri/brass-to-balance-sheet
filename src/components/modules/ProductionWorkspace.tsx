@@ -57,7 +57,7 @@ export function ProductionWorkspace() {
   );
 }
 
-// ── MRP ──────────────────────────────────────────────────────
+// MRP
 function MrpView() {
   const { state, dispatch } = useSim();
   const [h, setH] = useState(21);
@@ -85,7 +85,7 @@ function MrpView() {
     <div className="space-y-4">
       <Card guide="pp-mrp"
         title={<span>Finished goods – net requirements <TCode>MD04</TCode></span>}
-        subtitle="Gross requirement = forecast for the horizon + open order backlog + safety stock (5 days); net = gross − FG stock − work in process"
+        subtitle="Gross requirement = forecast for the horizon + open order backlog + safety stock (5 days). Net = gross − FG stock − work in process"
         actions={
           <Field label="Planning horizon">
             <Select value={h} onChange={(e) => setH(Number(e.target.value))}>
@@ -211,7 +211,7 @@ function MrpView() {
           </tbody>
         </Table>
       </Card>
-      <Card title="Demand: actual orders vs forecast" subtitle="All products, units per day. Forecast uses today's prices, terms, reputation, seasonality and known disruptions – not events that have not happened yet.">
+      <Card title="Demand: actual orders vs forecast" subtitle="All products, units per day. Forecast uses today's prices, terms, reputation, seasonality and known disruptions. It can’t know events that have not happened yet.">
         <LineChart
           series={[
             { name: 'Actual orders (7-day avg)', color: SERIES[0], values: [...past, ...fut.map(() => null)] },
@@ -226,7 +226,7 @@ function MrpView() {
   );
 }
 
-// ── Production orders & capacity ─────────────────────────────
+// Production orders & capacity
 function ProdView() {
   const { state, dispatch } = useSim();
   const [product, setProduct] = useState<ProductId>('VALVE');
@@ -393,7 +393,7 @@ function ProdView() {
   );
 }
 
-// ── Warehouses & transfers ───────────────────────────────────
+// Warehouses & transfers
 const ITEMS: ItemId[] = [...MATERIAL_IDS, ...PRODUCT_IDS];
 
 function WarehouseView() {
@@ -514,7 +514,7 @@ function WarehouseView() {
   );
 }
 
-// ── Shipment tracker ─────────────────────────────────────────
+// Shipment tracker
 function TrackerView() {
   const { state } = useSim();
   const redSea = state.effects.some((e) => e.eventId === 'RED_SEA');
@@ -535,7 +535,7 @@ function TrackerView() {
     <div className="space-y-4">
       <Card title="Inbound shipments" subtitle={`${inbound.length} purchase orders on the way`}>
         {inbound.length === 0 ? (
-          <Empty>Nothing in transit. Is that intentional?</Empty>
+          <Empty>Nothing in transit.</Empty>
         ) : (
           <ul className="space-y-3">
             {inbound.map((p) => {
@@ -575,7 +575,7 @@ function TrackerView() {
           </ul>
         )}
       </Card>
-      <Card title="Outbound export shipments" subtitle="FOB Indian port – ownership and freight pass to the buyer at loading; shown for visibility" bodyClass="p-0">
+      <Card title="Outbound export shipments" subtitle="FOB Indian port: the buyer owns the goods and pays the freight from loading. For information only." bodyClass="p-0">
         {exportsShipped.length === 0 ? (
           <div className="p-4">
             <Empty>No export shipments yet.</Empty>

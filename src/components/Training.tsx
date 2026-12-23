@@ -21,6 +21,7 @@ import { Icon } from './icons';
 import { Badge, Button, cx, Modal, TCode } from './ui';
 
 type PageId = 'intro' | LessonId | 'check';
+
 const PAGES: PageId[] = ['intro', ...LESSONS.map((l) => l.id), 'check'];
 const isLesson = (p: PageId): p is LessonId => p !== 'intro' && p !== 'check';
 const lessonOf = (id: LessonId) => LESSONS.find((l) => l.id === id) ?? LESSONS[0];
@@ -182,7 +183,7 @@ export function TrainingModal({ gate, onDone, onExit }: { gate: boolean; onDone:
                   {done && p !== 'intro' ? <Icon name="check" size={12} /> : p === 'intro' ? '·' : p === 'check' ? '?' : i}
                 </span>
                 <span className="leading-snug">
-                  {p === 'intro' ? 'Before you start' : p === 'check' ? 'Knowledge check' : lessonOf(p).title}
+                  {p === 'intro' ? 'Overview' : p === 'check' ? 'Knowledge check' : lessonOf(p).title}
                   {locked && <span className="block text-[11px] font-normal">Read every lesson first</span>}
                 </span>
               </button>
@@ -205,7 +206,7 @@ export function TrainingModal({ gate, onDone, onExit }: { gate: boolean; onDone:
   );
 }
 
-// ── building blocks ─────────────────────────────────────────
+// building blocks
 function H({ children, sub, n }: { children: ReactNode; sub?: string; n?: number }) {
   return (
     <div className="mb-4">
@@ -220,7 +221,7 @@ function LessonHead({ id }: { id: LessonId }) {
   const l = lessonOf(id);
 
   return (
-    <H n={LESSONS.indexOf(l) + 1} sub={`About ${l.minutes} minutes · After this lesson you can: ${l.goal.charAt(0).toLowerCase()}${l.goal.slice(1)}`}>
+    <H n={LESSONS.indexOf(l) + 1} sub={`About ${l.minutes} minutes. ${l.goal}`}>
       {l.title}
     </H>
   );
@@ -234,7 +235,7 @@ function KeyIdea({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-lg border border-brand/30 bg-brand-soft/60 px-4 py-3 text-[14px] leading-relaxed text-ink">
       <div className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-brand-ink">
-        <Icon name="lightbulb" size={14} /> Key idea
+        <Icon name="lightbulb" size={14} /> Main point
       </div>
       {children}
     </div>
@@ -245,7 +246,7 @@ function Watch({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-lg border border-warn/40 bg-warn-soft px-4 py-3 text-[13px] leading-relaxed text-ink">
       <div className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-warn-ink">
-        <Icon name="alert" size={14} /> Watch out
+        <Icon name="alert" size={14} /> Note
       </div>
       {children}
     </div>
@@ -255,7 +256,7 @@ function Watch({ children }: { children: ReactNode }) {
 function Where({ items }: { items: [string, string?][] }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-subtle px-3 py-2 text-[12px] text-ink-2 ring-1 ring-inset ring-line">
-      <span className="font-semibold text-ink">In the cockpit:</span>
+      <span className="font-semibold text-ink">In the game:</span>
       {items.map(([path, code]) => (
         <span key={path} className="inline-flex items-center gap-1.5">
           {path}
@@ -318,7 +319,7 @@ function TryIt({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// ── questions ───────────────────────────────────────────────
+// questions
 /** reveal: show right and wrong; hideAnswer: on a failed attempt, mark a wrong choice without showing the right one */
 function Options({ q, order, chosen, reveal, onPick, name, hideAnswer = false }: { q: Question; order: number[]; chosen: number | null; reveal: boolean; onPick: (i: number) => void; name: string; hideAnswer?: boolean }) {
   return (
@@ -368,7 +369,7 @@ function QuickCheck({ q }: { q: Question }) {
       <Options q={q} order={order} chosen={chosen} reveal={chosen !== null} onPick={setChosen} name={q.id} />
       {chosen !== null && (
         <p className={cx('mt-2 rounded-md px-3 py-2 text-[13px] leading-snug', ok ? 'bg-good-soft text-ink' : 'bg-bad-soft text-ink')} role="status">
-          <b className="font-semibold">{ok ? 'Right. ' : 'Not quite – try another answer. '}</b>
+          <b className="font-semibold">{ok ? 'Correct. ' : 'Not correct. Try another answer. '}</b>
           {ok && q.explain}
         </p>
       )}
@@ -403,21 +404,21 @@ function Check({ questions, attempt, answers, setAnswers, result, gate, onReview
 
   return (
     <div className="space-y-4">
-      <H sub={`${questions.length} questions on the seven lessons. You need ${PASS_MARK} right${gate ? ' to start the year' : ''}; you can try as often as you like. Your best result goes into the session report.`}>Knowledge check</H>
+      <H sub={`${questions.length} questions on the seven lessons. You need ${PASS_MARK} right${gate ? ' to start the year' : ''}, and you can try as often as you like. Your best result goes into the session report.`}>Knowledge check</H>
       {result !== null && (
         <div className={cx('rounded-lg px-4 py-3 ring-1 ring-inset', pass ? 'bg-good-soft ring-good/40' : 'bg-warn-soft ring-warn/40')} role="status">
           <div className="flex flex-wrap items-baseline gap-x-3">
             <span className="tabular text-[28px] font-light leading-none">
               {result} / {questions.length}
             </span>
-            <span className={cx('text-[15px] font-semibold', pass ? 'text-good' : 'text-warn-ink')}>{pass ? 'Passed' : `Not yet – you need ${PASS_MARK}`}</span>
+            <span className={cx('text-[15px] font-semibold', pass ? 'text-good' : 'text-warn-ink')}>{pass ? 'Passed' : `Not passed yet. You need ${PASS_MARK}`}</span>
           </div>
           <p className="mt-1.5 text-[13px] text-ink-2">
             {pass
               ? gate
-                ? `Well done. Next comes the managing director’s briefing, then the year starts.${state.tutorial.enabled ? ' Guided mode will walk you through the first quarter.' : ''}`
-                : 'Well done. The explanations below are worth a read even for the questions you got right.'
-              : 'The questions marked red point to the lesson to review. The right answers stay hidden until you pass – try again when you are ready; the options are shuffled each time.'}
+                ? `Next is the briefing from the managing director, and then the year starts.${state.tutorial.enabled ? ' Guided mode will take you through the first quarter.' : ''}`
+                : 'The explanation for each answer is below.'
+              : 'Each question you got wrong is marked in red, with a link to its lesson. You will see the correct answers after you pass. The options are in a different order each time.'}
           </p>
           {weak.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
@@ -429,7 +430,7 @@ function Check({ questions, attempt, answers, setAnswers, result, gate, onReview
               ))}
             </div>
           )}
-          {rec && rec.attempts > 0 && <p className="mt-2 text-[12px] text-muted">Attempts so far: {rec.attempts} · best {rec.best} / {rec.of}</p>}
+          {rec && rec.attempts > 0 && <p className="mt-2 text-[12px] text-muted">Attempts: {rec.attempts}. Best result: {rec.best} / {rec.of}</p>}
         </div>
       )}
       <ol className="space-y-3">
@@ -468,7 +469,7 @@ function Check({ questions, attempt, answers, setAnswers, result, gate, onReview
                           {q.explain}{' '}
                         </>
                       ) : (
-                        <b className="font-semibold text-bad">Not right. Review the lesson, then try again: </b>
+                        <b className="font-semibold text-bad">Not correct. Read the lesson again: </b>
                       )}
                       <button onClick={() => onReview(q.lesson)} className="font-semibold text-brand hover:underline">
                         Lesson: {lessonOf(q.lesson).title}
@@ -485,7 +486,7 @@ function Check({ questions, attempt, answers, setAnswers, result, gate, onReview
   );
 }
 
-// ── intro ───────────────────────────────────────────────────
+// intro
 function Intro({ gate, read, onOpen }: { gate: boolean; read: Set<string>; onOpen: (p: PageId) => void }) {
   const { state } = useSim();
   const rec = state.training;
@@ -493,14 +494,14 @@ function Intro({ gate, read, onOpen }: { gate: boolean; read: Set<string>; onOpe
 
   return (
     <div className="space-y-5">
-      <H sub={`About ${TRAINING_MINUTES} minutes · seven short lessons and a ten-question knowledge check`}>Before you run the company</H>
+      <H sub={`Seven short lessons and a ten-question knowledge check. About ${TRAINING_MINUTES} minutes.`}>Training before the game</H>
       {when ? (
         <div className="rounded-lg bg-good-soft px-4 py-3 text-[14px] ring-1 ring-inset ring-good/40">
-          <b className="font-semibold">You passed the knowledge check on {when}</b> with {rec?.best} / {rec?.of}. Review any lesson you like{gate ? ', or continue to the briefing' : ''}.
+          <b className="font-semibold">You passed the knowledge check on {when}</b> with {rec?.best} / {rec?.of}. You can read any lesson again{gate ? ', or continue to the briefing' : ''}.
         </div>
       ) : (
         <p className="max-w-[46rem] text-[14px] leading-relaxed text-ink">
-          For one year you will decide what Malabar buys, builds, charges and borrows. Every decision is posted to the accounts, and every quarter the board scores the result. This training explains the business ideas behind those decisions, using the game’s own numbers, so that you can plan rather than guess.
+          You will run Malabar for one year and the board will score you every quarter. These lessons explain what you need for that: where the profit comes from, how to plan production and purchasing, and how to keep enough cash. All the numbers are from the game.
         </p>
       )}
       <ol className="grid gap-2 sm:grid-cols-2">
@@ -523,9 +524,9 @@ function Intro({ gate, read, onOpen }: { gate: boolean; read: Set<string>; onOpe
       </ol>
       <section className="grid gap-3 sm:grid-cols-3">
         {[
-          ['lightbulb', 'Worked examples', 'Every figure comes from the game: the same suppliers, prices, plants and bank.'],
-          ['chart', 'Try it yourself', 'Calculators for reorder points, prices, the cash cycle and the board score.'],
-          ['check', `Pass mark ${PASS_MARK} of 10`, gate ? 'Pass the check to start the year. Try as often as you need; your best result goes into your report.' : 'Your best result goes into the session report your lecturer receives.'],
+          ['lightbulb', 'Examples', 'They use the suppliers, prices, plants and bank from the game.'],
+          ['chart', 'Calculators', 'For reorder points, prices, the cash conversion cycle and the board score.'],
+          ['check', `Pass mark ${PASS_MARK} of 10`, gate ? 'You need this to start the year. You can try as often as you like, and your best result goes into your report.' : 'Your best result goes into the session report your lecturer receives.'],
         ].map(([icon, t, d]) => (
           <div key={t} className="rounded-lg bg-subtle px-3 py-2.5 ring-1 ring-inset ring-line">
             <div className="flex items-center gap-1.5 text-[13px] font-semibold">
@@ -535,14 +536,15 @@ function Intro({ gate, read, onOpen }: { gate: boolean; read: Set<string>; onOpe
           </div>
         ))}
       </section>
-      {gate && !when && <p className="text-[12px] text-muted">Your progress is saved as you go. Close this window to return to the start screen and pick up later.</p>}
+      {gate && !when && <p className="text-[12px] text-muted">Your progress is saved. If you close this window you go back to the start screen and can continue later.</p>}
     </div>
   );
 }
 
-// ── 1. money ────────────────────────────────────────────────
+// 1. money
 function MoneyLesson() {
   const rows = PRODUCT_IDS.flatMap((p) => REGION_IDS.map((r) => ({ p, r, ...unitContribution(r, p) })));
+
   const week = rows.reduce(
     (a, x) => {
       const units = REGIONS[x.r].baseDemand[x.p] * 7;
@@ -551,6 +553,7 @@ function MoneyLesson() {
     },
     { revenue: 0, variable: 0 },
   );
+
   const payroll = HUB_IDS.reduce((a, h) => a + HUBS[h].capacityHours * LABOUR_RATE * 6, 0);
   const overhead = OVERHEAD_PER_DAY * 7;
   const depreciation = DEPRECIATION_PER_DAY * 7;
@@ -562,9 +565,9 @@ function MoneyLesson() {
     <div className="space-y-5">
       <LessonHead id="money" />
       <KeyIdea>
-        What a customer pays, minus the parts and the freight to deliver, is the unit’s <b>contribution</b>. Wages, overheads and depreciation are paid every day whatever you sell. Contribution pays for them first; only what is left over is <b>operating profit</b>.
+        Take the price, subtract the parts and the freight to the customer, and you have the <b>contribution</b> of one unit. Wages, overheads and depreciation are the same every day, whatever you sell. The contribution has to cover them first. What is left is the <b>operating profit</b>.
       </KeyIdea>
-      <Section title="What one unit contributes (list price, opening exchange rates)">
+      <Section title="Contribution of one unit (list price, opening exchange rates)">
         <TableBox>
           <table className={tbl}>
             <thead className="bg-subtle text-[12px] text-muted">
@@ -597,7 +600,7 @@ function MoneyLesson() {
           </table>
         </TableBox>
         <p className="mt-2 text-[12px] text-muted">
-          Parts at the Indian suppliers’ prices. A valve needs {PRODUCTS.VALVE.bom.map((b) => `${b.qty} × ${MATERIALS[b.material].name}`).join(' + ')}; a controller {PRODUCTS.SGC.bom.map((b) => `${b.qty} × ${MATERIALS[b.material].name}`).join(' + ')}. Exports also earn about 2 % in export incentives.
+          Parts at the Indian suppliers’ prices. A valve needs {PRODUCTS.VALVE.bom.map((b) => `${b.qty} × ${MATERIALS[b.material].name}`).join(' + ')} and a controller needs {PRODUCTS.SGC.bom.map((b) => `${b.qty} × ${MATERIALS[b.material].name}`).join(' + ')}. Exports also earn about 2 % in export incentives.
         </p>
       </Section>
       <Section title="One normal week, at list prices">
@@ -609,18 +612,18 @@ function MoneyLesson() {
           <Out label="= Operating profit" value={inrShort(profit)} sub={`margin ${pct(profit / week.revenue)}`} tone={profit > 0 ? 'good' : 'bad'} />
         </div>
         <p className="mt-2 text-[13px] leading-relaxed text-ink">
-          At list prices and normal demand Malabar earns roughly <b>{pct(profit / week.revenue, 0)}</b> – short of the <b>18 %</b> the board wants for full profit marks. You close the gap by filling the plants in busy months, pricing where customers accept it, and stopping the leaks below.
+          At list prices and normal demand Malabar earns roughly <b>{pct(profit / week.revenue, 0)}</b>. The board gives full points for profit at <b>18 %</b>. To get there, keep the plants busy, raise prices where customers accept it, and avoid the costs listed below.
         </p>
       </Section>
-      <Section title="Where profit leaks away">
+      <Section title="Costs you can avoid">
         <ul className="grid gap-2 sm:grid-cols-2">
           {[
             ['Idle hours', `A paid hour with no released work still costs ${inr(LABOUR_RATE)}. Wages are paid on holidays too.`],
-            ['Overtime', `${inr(OT_RATE)} an hour – twice the normal rate. Worth it to save a late order, not as a habit.`],
+            ['Overtime', `${inr(OT_RATE)} an hour, twice the normal rate. Use it when an order would be late.`],
             ['Late deliveries', 'Penalties of 0.5–1 % of the order value per day late, then cancellations and lower demand.'],
-            ['Expediting', 'Air freight or rush trucks when parts were ordered too late.'],
-            ['Holding stock', `About ${pct(HOLDING_RATE, 0)} of its value a year for storage, insurance and ageing – plus storage overflow if a warehouse is full.`],
-            ['Cheap, unvetted suppliers', 'More rejected parts, no credit memos, and sometimes GST you cannot claim back.'],
+            ['Expediting', 'Air freight or an express truck, because the parts were ordered too late.'],
+            ['Holding stock', `About ${pct(HOLDING_RATE, 0)} of its value a year for storage, insurance and ageing. Overflow storage costs extra when a warehouse is full.`],
+            ['Suppliers that are not vetted', 'More rejected parts and no credit memos. With one of them you also lose the GST credit.'],
           ].map(([t, d]) => (
             <li key={t} className="rounded-md border border-line px-3 py-2">
               <div className="text-[13px] font-semibold">{t}</div>
@@ -635,7 +638,7 @@ function MoneyLesson() {
   );
 }
 
-// ── 2. plan ─────────────────────────────────────────────────
+// 2. plan
 const HUB_FOR: Record<ProductId, 'KOCHI' | 'PUNE'> = { VALVE: 'KOCHI', SGC: 'PUNE' };
 
 function PlanLesson() {
@@ -651,7 +654,7 @@ function PlanLesson() {
     <div className="space-y-5">
       <LessonHead id="plan" />
       <KeyIdea>
-        Each plant has a fixed number of paid hours a day. Keep them busy on the product they are set up for, a few days ahead of the orders – but do not build so far ahead that stock piles up and ties up cash.
+        Each plant has a fixed number of paid hours a day. Use them to build a few days ahead of the orders. If you build much further ahead, you pay for storage and your cash is tied up in stock.
       </KeyIdea>
       <Section title="Normal demand against plant capacity, per week">
         <TableBox>
@@ -686,21 +689,21 @@ function PlanLesson() {
           </table>
         </TableBox>
         <p className="mt-2 text-[12px] text-muted">
-          Valves use brass cores and seal kits, which are stocked in Kochi; controllers use microcontrollers and enclosures, stocked in Pune. Building a product in the other plant first needs a stock transfer (about 3 days and freight).
+          The parts for valves are kept in Kochi and the parts for controllers in Pune. To build a product in the other plant you first have to transfer the parts, which takes about 3 days and costs freight.
         </p>
       </Section>
       <Section title="Demand changes through the year (100 = normal)">
         <Seasons />
         <p className="mt-2 text-[13px] leading-relaxed text-ink">
-          On top of the seasons, events move demand: India’s festive season (late September to November) adds about a fifth, a rival’s price cut takes some away. A peak above capacity cannot be built day by day – build stock in the weeks before it.
+          Events also change demand. India’s festive season, from late September to November, adds about a fifth. A rival’s price cut takes some away. When a peak is higher than your capacity, you have to build the stock in the weeks before it.
         </p>
       </Section>
-      <Section title="Three planning rules">
+      <Section title="How to plan">
         <ol className="space-y-2">
           {[
-            ['How much to build', 'Forecast demand for the next one or two weeks − (finished stock + units already in production − open orders). That gap, rounded to a sensible batch, is your next production order.'],
-            ['When to release', `A production order reserves the parts and the hours. A batch of 300 valves keeps Kochi busy for about ${num(300 / HUBS.KOCHI.capacityHours, 1)} working days. Keep each plant three to six days ahead – the Factory load card shows the days of released work.`],
-            ['When to add overtime', `Up to ${OT_HOURS_PER_WORKER_DAY} hours per worker a day at ${inr(OT_RATE)} an hour – about a quarter more output – and no more than ${OT_CAP_PER_WORKER_QUARTER} hours per worker a quarter. Use it for peaks and to rescue late orders.`],
+            ['How much to build', 'Take the forecast for the next one or two weeks and add the open orders. Subtract finished stock and units already in production. Round the result to a batch, and that is your next production order.'],
+            ['When to release', `A production order reserves the parts and the hours. A batch of 300 valves keeps Kochi busy for about ${num(300 / HUBS.KOCHI.capacityHours, 1)} working days. Keep three to six days of released work at each plant. You can see it on the Factory load card.`],
+            ['When to add overtime', `Up to ${OT_HOURS_PER_WORKER_DAY} hours per worker a day at ${inr(OT_RATE)} an hour, which gives about a quarter more output. The limit is ${OT_CAP_PER_WORKER_QUARTER} hours per worker a quarter. Use it for peaks and late orders.`],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-3 rounded-md border border-line px-3 py-2.5">
               <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand text-[12px] font-semibold text-white">{i + 1}</span>
@@ -712,7 +715,7 @@ function PlanLesson() {
           ))}
         </ol>
       </Section>
-      <Watch>The plants close on public holidays such as Diwali, and the workers are still paid. Plan the hours you lose, and build ahead of them.</Watch>
+      <Watch>The plants close on public holidays such as Diwali, and the workers are still paid. Build a little extra in the days before.</Watch>
       <Where items={[['Production › MRP & demand forecast', 'MD04'], ['Production orders & capacity', 'CO01'], ['Warehouses & transfers', 'ME21N UB']]} />
       <QuickCheck q={quickChecks().plan} />
     </div>
@@ -747,9 +750,10 @@ function Seasons() {
   );
 }
 
-// ── 3. buy ──────────────────────────────────────────────────
+// 3. buy
 function BuyLesson() {
   const s0 = useMemo(() => createInitialState(2027, 'SIM'), []);
+
   const offers = Object.values(VENDORS)
     .filter((v) => v.prices.BRASS !== undefined)
     .map((v) => ({ v, e: landedEstimate(s0, v.id, 'BRASS', 2000, 'KOCHI') }));
@@ -758,10 +762,10 @@ function BuyLesson() {
     <div className="space-y-5">
       <LessonHead id="buy" />
       <KeyIdea>
-        Order again when the parts you have <b>plus the parts already on the way</b> will not last until a new delivery can arrive. Compare suppliers on <b>landed cost</b> – what a usable part really costs in your warehouse – not on the price they quote.
+        Order again when the parts you have <b>plus the parts on the way</b> will not last until the next delivery. Compare suppliers by <b>landed cost</b>, which is what a usable part costs by the time it is in your warehouse.
       </KeyIdea>
       <RopCalc cost={(id) => Math.round(offers.find((o) => o.v.id === id)?.e.effective ?? 0)} />
-      <Section title="Brass cores for Kochi, 2,000 pieces – what the quotes really cost">
+      <Section title="Landed cost of 2,000 brass cores for Kochi">
         <TableBox>
           <table className={tbl}>
             <thead className="bg-subtle text-[12px] text-muted">
@@ -771,7 +775,7 @@ function BuyLesson() {
                 <th className={thn}>Landed</th>
                 <th className={thn}>After rejects</th>
                 <th className={thn}>Lead time</th>
-                <th className={thc}>Watch out</th>
+                <th className={thc}>Note</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -793,7 +797,7 @@ function BuyLesson() {
                     {e.leadMin}–{e.leadMax} d
                   </td>
                   <td className={cx(tdc, 'text-[12px] text-muted')}>
-                    {!v.gstValid ? 'GSTIN suspended – GST cannot be claimed back' : !v.vetted ? `Not vetted – ${pct(v.defectRate, 0)} rejects, ${pct(v.advancePct, 0)} paid in advance` : v.type === 'import' ? 'Long lead time, customs duty, freight swings, currency risk' : v.msme ? 'MSME – pay within 45 days' : '—'}
+                    {!v.gstValid ? 'GSTIN suspended, so the GST can’t be claimed back' : !v.vetted ? `Not vetted. ${pct(v.defectRate, 0)} rejects, ${pct(v.advancePct, 0)} paid in advance` : v.type === 'import' ? 'Long lead time, customs duty, changing freight rates, currency risk' : v.msme ? 'MSME, pay within 45 days' : '—'}
                   </td>
                 </tr>
               ))}
@@ -801,15 +805,15 @@ function BuyLesson() {
           </table>
         </TableBox>
         <p className="mt-2 text-[13px] leading-relaxed text-ink">
-          Landed cost = price + freight + customs duty + the bank’s currency margin (+ GST you cannot recover). “After rejects” adds the parts you will throw away. A cheaper import also means more stock on the water, cash paid earlier, and a longer wait if something goes wrong.
+          Landed cost = price + freight + customs duty + the bank’s currency margin (+ GST you cannot recover). The “After rejects” column adds the cost of parts that fail inspection. With an import you also wait longer, and you may have to pay part of it in advance.
         </p>
       </Section>
-      <Section title="Three-way match: why some invoices are blocked">
+      <Section title="Three-way match, and why some invoices are blocked">
         <ol className="flex flex-col gap-1.5 sm:flex-row sm:items-stretch">
           {[
             ['Purchase order', 'ME21N', 'Price and quantity agreed'],
             ['Goods receipt', 'MIGO', 'Quantity that arrived and passed inspection'],
-            ['Supplier invoice', 'MIRO', 'Must match both – or it is blocked for payment'],
+            ['Supplier invoice', 'MIRO', 'Has to match both, otherwise it is blocked for payment'],
           ].map(([t, c, d], i) => (
             <li key={t} className="flex items-stretch gap-1.5 sm:flex-1">
               <div className="flex-1 rounded-md border border-line bg-subtle px-2.5 py-2">
@@ -823,7 +827,7 @@ function BuyLesson() {
           ))}
         </ol>
         <p className="mt-2 text-[13px] leading-relaxed text-ink">
-          When an invoice asks for more than the order allows, ask a vetted supplier for a <b>credit memo</b>. Accept the higher amount only if the supplier refuses and you agree it is fair. A blocked invoice is not paid, so keep an eye on MSME due dates.
+          If an invoice is too high, ask the supplier for a <b>credit memo</b>. Suppliers that are not vetted will refuse, and then you have to decide whether to pay the higher amount. A blocked invoice is not paid, so check the due date if the supplier is an MSME.
         </p>
       </Section>
       <Where items={[['Materials › Stock & reorder points', 'MMBE'], ['Vendor comparison'], ['Create purchase order', 'ME21N'], ['Invoice verification', 'MIRO']]} />
@@ -837,6 +841,7 @@ function RopCalc({ cost: costOf }: { cost: (vendorId: string) => number }) {
     { label: 'Brass cores from Deccan', use: 145, lead: VENDORS.V100.leadMax, safety: 3, lot: 2000, cost: costOf('V100') },
     { label: 'Brass cores from Rotterdam', use: 145, lead: VENDORS.V200.leadMax, safety: 5, lot: 4000, cost: costOf('V200') },
   ];
+
   const [use, setUse] = useState(presets[0].use);
   const [lead, setLead] = useState(presets[0].lead);
   const [safety, setSafety] = useState(presets[0].safety);
@@ -876,19 +881,19 @@ function RopCalc({ cost: costOf }: { cost: (vendorId: string) => number }) {
         <Out label="Cash tied up on average" value={inrShort(avg * cost)} sub={`at about ${inr(cost)} a part`} />
       </div>
       <p className="mt-2 text-[12px] text-muted">
-        Reorder point = daily use × (lead time + safety days). Average stock ≈ safety stock + half a lot. Switch between the two suppliers: the import is cheaper per part but needs a far higher reorder point and ties up more cash.
+        Reorder point = daily use × (lead time + safety days). Average stock is about safety stock + half a lot. Switch between the two suppliers and compare the reorder point and the cash tied up.
       </p>
     </TryIt>
   );
 }
 
-// ── 4. sell ─────────────────────────────────────────────────
+// 4. sell
 function SellLesson() {
   return (
     <div className="space-y-5">
       <LessonHead id="sell" />
       <KeyIdea>
-        Four settings decide how much customers order and how quickly they pay: <b>price</b>, <b>payment terms</b>, <b>credit limit</b> and <b>delivery priority</b>. Each trades volume against margin, cash or risk – and none of them helps if the goods are not there on time.
+        You control the <b>price</b>, the <b>payment terms</b>, the <b>credit limit</b> and the <b>delivery priority</b>. A lower price or longer terms bring more orders, but you earn less on each one or wait longer for the money. You also need the stock to deliver them on time.
       </KeyIdea>
       <PriceWhatIf />
       <Section title="Payment terms you can offer">
@@ -955,10 +960,10 @@ function SellLesson() {
           </table>
         </TableBox>
         <p className="mt-2 text-[13px] leading-relaxed text-ink">
-          A customer’s <b>credit exposure</b> is its unpaid invoices plus its open orders. A new order that would take it above the limit is <b>blocked</b> and does not ship until the customer pays, you raise the limit or you release the order. Growth, higher prices and longer terms all raise exposure, so review the limits when you change them – but a customer who pays late is a reason to hold the limit, not raise it.
+          A customer’s <b>credit exposure</b> is its unpaid invoices plus its open orders. A new order that would take it above the limit is <b>blocked</b> and does not ship until the customer pays, you raise the limit or you release the order. More orders, higher prices and longer terms all increase the exposure, so check the limits when you change any of these. Don’t raise the limit for a customer who already pays late.
         </p>
       </Section>
-      <Watch>On time in full (OTIF) counts an order only if every unit ships by the promised date. When stock is short, the delivery-priority rule decides who waits – choose it deliberately rather than leaving it to chance.</Watch>
+      <Watch>An order counts as on time in full (OTIF) only if every unit ships by the promised date. When stock is short, the delivery priority decides which customer waits, so set it before that happens.</Watch>
       <Where items={[['Sales › Pricing & demand'], ['Payment terms & delivery rules'], ['Credit management', 'UKM_BP'], ['Open orders', 'VA05']]} />
       <QuickCheck q={quickChecks().sell} />
     </div>
@@ -999,16 +1004,17 @@ function PriceWhatIf() {
         <Out label="Contribution per day" value={inrShort(c1)} sub={`was ${inrShort(c0)} (${pct(c1 / c0 - 1, 1)})`} tone={c1 >= c0 ? 'good' : 'bad'} />
       </div>
       <p className="mt-2 text-[12px] text-muted">
-        Units change with price to the power of −elasticity. Where customers are less sensitive (low elasticity) a rise earns more; where they are sensitive it mostly loses volume – though fewer units can still help when a plant is overloaded. A rival’s price move shifts the whole curve.
+        Units ordered = normal units × (price ÷ list price) ^ −elasticity. In Germany elasticity is low, so a higher price usually earns more. In India it is high, so you lose many orders. That can still be useful when a plant has too much work. If a rival cuts its price, demand falls even if you change nothing.
       </p>
     </TryIt>
   );
 }
 
-// ── 5. cash ─────────────────────────────────────────────────
+// 5. cash
 function CashLesson() {
   const s0 = useMemo(() => createInitialState(2027, 'SIM'), []);
   const odRate = REPO_RATE + OD_SPREAD;
+
   const disc = [VENDORS.V100, VENDORS.V110].map((v) => {
     const d = v.cashDiscount ?? { pct: 0, days: 0 };
 
@@ -1019,7 +1025,7 @@ function CashLesson() {
     <div className="space-y-5">
       <LessonHead id="cash" />
       <KeyIdea>
-        Profit is not cash. You pay for parts and wages long before customers pay you. The <b>cash conversion cycle</b> measures that gap in days; the <b>bank limit</b> decides how big a gap you can survive. Companies that grow fast often run out of cash while making a profit – that is how Malabar’s last year went.
+        You pay for parts and wages weeks before the customer pays you. The <b>cash conversion cycle</b> is the length of that gap in days, and the <b>bank limit</b> is the most you can borrow to cover it. A company can make a profit and still run out of cash. Malabar came close to that last year.
       </KeyIdea>
       <Section title="One export valve, from order to cash">
         <Timeline />
@@ -1029,24 +1035,24 @@ function CashLesson() {
         <div className="grid gap-2 sm:grid-cols-3">
           <Out label="Cash credit sanctioned" value={inrShort(OD_LIMIT)} sub={`interest about ${pct(odRate, 1)} a year (repo + ${pct(OD_SPREAD, 0)})`} />
           <Out label="Usable on day 1 (drawing power)" value={inrShort(s0.market.drawingPower)} sub="75 % of paid stock + 60 % of receivables under 90 days" />
-          <Out label="Above the usable limit" value={`+${pct(OD_PENAL, 0)} penal interest`} sub="suppliers go unpaid and the board deducts heavily" tone="bad" />
+          <Out label="Above the usable limit" value={`+${pct(OD_PENAL, 0)} penal interest`} sub="suppliers are not paid and you lose 2 points a day" tone="bad" />
         </div>
         <p className="mt-2 text-[13px] leading-relaxed text-ink">
-          Going below ₹0 is allowed – that is what the cash credit is for – but every day in the overdraft costs interest and a little of the liquidity score, and every day above the usable limit costs five times as much. Drawing power is recalculated from the month-end stock statement, so old receivables and unpaid-for stock shrink it.
+          You may go below ₹0, because that is what the cash credit is for. Each day in overdraft costs interest and 0.4 liquidity points. A day above the usable limit costs 2 points. Drawing power is recalculated at the end of each month. Receivables older than 90 days and stock you have not paid for don’t count.
         </p>
       </Section>
       <Section title="Paying suppliers at the right time">
         <ul className="space-y-2">
           {disc.map(({ v, d, annual }) => (
             <li key={v.id} className="rounded-md border border-line px-3 py-2 text-[13px] leading-snug">
-              <b className="font-semibold">{v.name}</b> – {v.termsLabel}. Paying within {d.days} days instead of {v.netDays} saves {pct(d.pct, 1)} – like earning about <b>{pct(annual, 0)} a year</b> on the money, against a {pct(odRate, 1)} overdraft. Take it while you are inside the bank limit. The discount is booked below operating profit, next to interest.
+              <b className="font-semibold">{v.name}</b>: {v.termsLabel}. If you pay within {d.days} days instead of {v.netDays}, you save {pct(d.pct, 1)}. That is worth about <b>{pct(annual, 0)} a year</b>, and the overdraft costs {pct(odRate, 1)}, so take the discount when the bank limit allows it. It is booked below operating profit, next to interest.
             </li>
           ))}
           <li className="rounded-md border border-line px-3 py-2 text-[13px] leading-snug">
-            <b className="font-semibold">MSME suppliers</b> must be paid within 45 days. After that the law adds interest at {MSME_MULTIPLE} × the RBI Bank Rate ({pct(MSME_MULTIPLE * BANK_RATE, 2)}), compounded monthly; the unpaid amount is disallowed for tax, and the board deducts liquidity points.
+            <b className="font-semibold">MSME suppliers</b> must be paid within 45 days. After that the law adds interest at {MSME_MULTIPLE} × the RBI Bank Rate ({pct(MSME_MULTIPLE * BANK_RATE, 2)}), compounded monthly. You can’t deduct the unpaid amount for tax, and you lose liquidity points.
           </li>
           <li className="rounded-md border border-line px-3 py-2 text-[13px] leading-snug">
-            <b className="font-semibold">GST</b> is paid on the 20th of each month: the 18 % you charged Indian customers minus the GST on your purchases. Exports carry no GST, so credit builds up – claim it back as a refund. Keep cash for the 20th.
+            <b className="font-semibold">GST</b> is paid on the 20th of each month: the 18 % you charged Indian customers minus the GST on your purchases. Exports carry no GST, so the credit builds up and you can claim a refund. Keep enough cash for the 20th.
           </li>
         </ul>
       </Section>
@@ -1059,12 +1065,13 @@ function CashLesson() {
 function Timeline() {
   const steps: [number, string, string, 'out' | 'in' | 'none'][] = [
     [0, 'Order parts', 'Purchase order to Deccan', 'none'],
-    [6, 'Parts arrive', 'Stock up; invoice follows', 'none'],
+    [6, 'Parts arrive', 'Stock goes up, invoice follows', 'none'],
     [9, 'Valve built', 'Wages paid every day', 'out'],
     [11, 'Shipped & invoiced', 'Germany, Net 60', 'none'],
     [36, 'Supplier paid', 'Net 30 from invoice', 'out'],
     [71, 'Customer pays', '€ converted to ₹', 'in'],
   ];
+
   const max = 75;
 
   return (
@@ -1089,7 +1096,7 @@ function Timeline() {
         ))}
       </ol>
       <p className="mt-3 text-[13px] leading-relaxed text-ink">
-        The red stretch – about five weeks between paying for the parts and being paid for the valve – has to be financed from cash or the bank. Multiply it by hundreds of valves a week and you see why working capital matters.
+        The red part is the time between paying for the parts and being paid for the valve, about five weeks. You need cash or a bank loan for that time, and you sell hundreds of valves a week.
       </p>
     </div>
   );
@@ -1114,19 +1121,20 @@ function CccCalc() {
         <Out label="Working-capital points" value={`${pts} / 15`} sub="full marks at 45 days or less, none at 120" tone={pts >= 12 ? 'good' : pts <= 5 ? 'bad' : undefined} />
       </div>
       <p className="mt-2 text-[12px] text-muted">
-        Inventory days: how long stock waits before it is sold. Receivable days: how long customers take to pay. Payable days: how long you take to pay suppliers. Less stock, faster collections and using the supplier’s full credit period all shorten the cycle – paying an MSME late does not count as a good idea.
+        Inventory days: how long stock waits before it is sold. Receivable days: how long customers take to pay. Payable days: how long you take to pay suppliers. The cycle gets shorter if you hold less stock, collect faster or use the supplier’s full credit period. Never do it by paying an MSME late.
       </p>
     </TryIt>
   );
 }
 
-// ── 6. fx & books ───────────────────────────────────────────
+// 6. fx & books
 function FxLesson() {
   const eur = 60_000;
   const spot = FX_OPEN.EUR;
   const fwd = spot * (1 + (FWD_PREMIUM.EUR * 60) / 365);
+
   const entries: [string, string, string, string][] = [
-    ['Purchase order', 'ME21N', 'No entry – a promise, not yet a transaction', ''],
+    ['Purchase order', 'ME21N', 'No entry yet', ''],
     ['Goods receipt: 100 brass cores', 'MIGO', 'Raw-material stock ₹42,000', 'GR/IR clearing ₹42,000'],
     ['Supplier invoice', 'MIRO', 'GR/IR clearing ₹42,000 · GST input credit ₹7,560', 'Supplier (Deccan) ₹49,560'],
     ['Payment run', 'F110', 'Supplier (Deccan) ₹49,560', 'Bank'],
@@ -1140,18 +1148,18 @@ function FxLesson() {
     <div className="space-y-5">
       <LessonHead id="fx" />
       <KeyIdea>
-        Almost half of Malabar’s sales are invoiced in euros and dollars. The rupee value of those invoices moves every day until the customer pays. And every step of every order – buying, building, selling, paying – posts a journal entry, so the books always show what your decisions did.
+        About half of Malabar’s sales are invoiced in euros and dollars, and the rupee value of those invoices changes until the customer pays. This lesson also shows the journal entries behind an order, and the four steps that close a quarter.
       </KeyIdea>
       <Section title="Currency exposure and forward contracts">
         <div className="grid gap-2 sm:grid-cols-3">
           <Out label={`€${num(eur)} due in 60 days, at today’s rate`} value={inrShort(eur * spot)} sub={`spot ${spot.toFixed(2)}`} />
           <Out label="If the euro falls 3 % before payment" value={inrShort(eur * spot * 0.97)} sub={`${inrShort(-eur * spot * 0.03)} loss`} tone="bad" />
-          <Out label="With a 60-day forward" value={inrShort(eur * fwd)} sub={`fixed at ${fwd.toFixed(2)}, whatever happens`} tone="good" />
+          <Out label="With a 60-day forward" value={inrShort(eur * fwd)} sub={`fixed at ${fwd.toFixed(2)}, whatever the euro does`} tone="good" />
         </div>
         <ul className="mt-3 space-y-1.5 text-[13px] leading-relaxed text-ink">
           <li>• The exchange rate on the invoice date sets the rupee revenue. Any change between invoice and payment is an <b>FX gain or loss</b>, shown below operating profit.</li>
-          <li>• A <b>forward</b> fixes the rate for a future date. The rupee earns more interest than the euro, so euros sold forward fetch a little more – about {pct(FWD_PREMIUM.EUR, 0)} a year. You give up any gain if the euro rises.</li>
-          <li>• Under Indian rules (FEMA) a forward needs a real exposure behind it – an invoice or a confirmed order. An <b>EEFC account</b> lets you keep dollars or euros to pay import suppliers without converting twice.</li>
+          <li>• A <b>forward</b> fixes the rate for a future date. Interest rates are higher in rupees than in euros, so the forward rate is above today’s rate by about {pct(FWD_PREMIUM.EUR, 0)} a year. If the euro rises more than that, you don’t get the extra.</li>
+          <li>• Under Indian rules (FEMA) a forward needs a real exposure behind it, such as an invoice or a confirmed order. An <b>EEFC account</b> lets you keep dollars or euros to pay import suppliers without converting twice.</li>
         </ul>
       </Section>
       <Section title="The journal entries behind one order">
@@ -1179,9 +1187,9 @@ function FxLesson() {
             </tbody>
           </table>
         </TableBox>
-        <p className="mt-2 text-[12px] text-muted">Deccan is in Maharashtra and Kochi in Kerala, so the purchase carries 18 % IGST, which you claim back. Click any order number in the cockpit to see its full document flow and journal entries.</p>
+        <p className="mt-2 text-[12px] text-muted">Deccan is in Maharashtra and Kochi in Kerala, so the purchase carries 18 % IGST, which you claim back. Click any order number in the game to see its document flow and journal entries.</p>
       </Section>
-      <Section title="Closing the quarter – four steps you run yourself">
+      <Section title="The four closing steps">
         <ol className="grid gap-2 sm:grid-cols-2">
           {CLOSE_STEPS.map((c, i) => (
             <li key={c.id} className="flex gap-2.5 rounded-md border border-line px-3 py-2">
@@ -1196,22 +1204,22 @@ function FxLesson() {
           ))}
         </ol>
       </Section>
-      <Where items={[['Treasury & FX › FX exposure and forwards', 'FTR_CREATE'], ['Finance › Journal'], ['Closing cockpit at each quarter end']]} />
+      <Where items={[['Treasury & FX › FX exposure and forwards', 'FTR_CREATE'], ['Finance › Journal'], ['Closing cockpit, at the end of each quarter']]} />
       <QuickCheck q={quickChecks().fx} />
     </div>
   );
 }
 
-// ── 7. score ────────────────────────────────────────────────
+// 7. score
 const TRADE_OFFS: [string, string, string, string, string][] = [
   ['Hold more finished stock', '− holding cost', '+ fewer late orders', '− cash tied up', '− more inventory days'],
   ['Order parts in bigger lots', '+ fewer freight charges', '+ fewer stock-outs', '− cash tied up', '− more inventory days'],
-  ['Switch to cheaper imported parts', '+ lower landed cost', '− long, uncertain lead times', '− advances, more stock', '− more inventory days'],
+  ['Switch to cheaper imported parts', '+ lower landed cost', '− long lead times', '− advances, more stock', '− more inventory days'],
   ['Offer longer payment terms', '+ more orders', '–', '− cash arrives later', '− more receivable days'],
   ['Raise a credit limit', '+ orders not blocked', '+ fewer late orders', '− more at risk if the customer fails', '− more receivable days'],
   ['Run overtime in a peak', '− double wages', '+ orders on time', '–', '–'],
   ['Leave a plant without released work', '− idle wages', '− late orders later', '–', '–'],
-  ['Pay MSME suppliers late', '–', '–', '− interest and lost points', '± a few payable days, not worth it'],
+  ['Pay MSME suppliers late', '–', '–', '− interest, up to 4 points', '+ a few payable days'],
 ];
 
 function ScoreLesson() {
@@ -1219,7 +1227,7 @@ function ScoreLesson() {
     <div className="space-y-5">
       <LessonHead id="score" />
       <KeyIdea>
-        Every quarter the board gives a score out of 100 from four parts. Your year’s result is the average of the four quarters: <b>A</b> from 80, <b>B</b> from 65, <b>C</b> from 50, <b>D</b> from 35. A balanced quarter beats one brilliant number and three poor ones.
+        The board gives you a score out of 100 every quarter, in four parts. The year’s result is the average of the four quarters. You need 80 for an <b>A</b>, 65 for a <b>B</b>, 50 for a <b>C</b> and 35 for a <b>D</b>.
       </KeyIdea>
       <div className="grid gap-3 sm:grid-cols-2">
         {BOARD_TARGETS.map((t) => (
@@ -1233,7 +1241,7 @@ function ScoreLesson() {
         ))}
       </div>
       <ScoreCalc />
-      <Section title="Every decision moves more than one part of the score">
+      <Section title="How common decisions change the score">
         <TableBox>
           <table className={tbl}>
             <thead className="bg-subtle text-[12px] text-muted">
@@ -1260,17 +1268,17 @@ function ScoreLesson() {
           </table>
         </TableBox>
       </Section>
-      <Section title="Habits of players who earn an A">
+      <Section title="How to get a good score">
         <ol className="grid gap-2 sm:grid-cols-2">
           {[
-            'Keep both plants three to six days ahead with released production orders.',
-            'Put every part on a reorder point that covers the longest lead time plus a few days of safety.',
-            'Clear blocked invoices, pay MSMEs within 45 days, and take cash discounts while you are inside the bank limit.',
-            'Check late orders and credit blocks every few days; raise limits for customers who pay on time.',
-            'Answer every message before its deadline – the clock stops for them.',
-            'Change one setting at a time and watch it for a week. The Decision log records what you did.',
-            'Look ahead: build before known peaks and holidays, and read the managing director’s memo after each review.',
-            'Close the quarter yourself and read the debrief – it names what cost you points.',
+            'Keep three to six days of released work at both plants.',
+            'Set a reorder point for every part. Use the longest lead time plus a few days of safety.',
+            'Decide blocked invoices quickly and pay MSMEs within 45 days. Take cash discounts when the bank limit allows it.',
+            'Check late orders and credit blocks every few days. Raise the limit for customers who pay on time.',
+            'Answer every message before its deadline.',
+            'Change one setting at a time and watch it for a week, so that you know what caused the change.',
+            'Build stock before peaks and holidays. The managing director’s memo tells you what is coming next quarter.',
+            'Read the debrief after each quarter. It shows where you lost points.',
           ].map((t, i) => (
             <li key={i} className="flex gap-2.5 rounded-md border border-line px-3 py-2 text-[13px] leading-snug">
               <Icon name="check" size={16} className="mt-0.5 shrink-0 text-good" />
@@ -1279,7 +1287,7 @@ function ScoreLesson() {
           ))}
         </ol>
       </Section>
-      <p className="text-[13px] text-muted">Next comes the knowledge check. After it, the managing director’s briefing introduces the company and your team, and guided mode (if it is on) walks you through the first quarter step by step.</p>
+      <p className="text-[13px] text-muted">Next is the knowledge check. After that you read the managing director’s briefing and the year starts.</p>
       <QuickCheck q={quickChecks().score} />
     </div>
   );
@@ -1293,6 +1301,7 @@ function ScoreCalc() {
   const [msme, setMsme] = useState(false);
   const [ccc, setCcc] = useState(55);
   const s = scoreQuarter(margin, otif, od, over, msme ? 5000 : 0, ccc);
+
   const parts: [string, number, number][] = [
     ['Profit', s.parts.profit, 35],
     ['Service', s.parts.service, 30],

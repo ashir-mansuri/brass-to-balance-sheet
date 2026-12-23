@@ -1,9 +1,7 @@
-// ─────────────────────────────────────────────────────────────
 // Shared calculations: calendar, active effects, customs & landed
 // cost, demand model, forward pricing, credit limit. Used by the
 // engine AND the UI, so the estimate a student sees is what the
 // engine actually charges.
-// ─────────────────────────────────────────────────────────────
 import {
   DOM_INBOUND_FIXED,
   FWD_PREMIUM,
@@ -12,7 +10,6 @@ import {
   HUBS,
   IMPORT_FIXED,
   INSURANCE_RATE,
-  LABOUR_RATE,
   LATE_PAY_PER_REP,
   MATERIAL_IDS,
   MATERIALS,
@@ -50,7 +47,7 @@ export {
 
 export const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
-// ── Active effects ───────────────────────────────────────────
+// Active effects
 export function freightFactor(s: SimState, lane: LaneId): number {
   let f = s.market.freightIndex?.[lane] ?? 1;
 
@@ -105,32 +102,32 @@ export function demandEventFactor(s: SimState, region: RegionId, product: Produc
   return f;
 }
 
-// ── FX ───────────────────────────────────────────────────────
+// FX
 export const fxOf = (s: SimState, c: Currency) => (c === 'INR' ? 1 : s.fx[c]);
 
 export function forwardRate(s: SimState, c: FxCurrency, tenorDays: number): number {
   return Math.round(s.fx[c] * (1 + (FWD_PREMIUM[c] * tenorDays) / 365) * 10000) / 10000;
 }
 
-// ── Credit ───────────────────────────────────────────────────
+// Credit
 /** Usable cash-credit limit = lower of sanctioned limit and drawing power */
 export const creditLimit = (s: SimState) => Math.min(s.market.odLimit, s.market.drawingPower);
 export const msmeRate = (s: SimState) => 3 * s.market.bankRate;
 
-// ── Terms ────────────────────────────────────────────────────
+// Terms
 export function termOf(region: RegionId, termId: string): TermOption {
   const r = REGIONS[region];
 
   return r.terms.find((t) => t.id === termId) ?? r.terms[0];
 }
 
-// ── GST place of supply ──────────────────────────────────────
+// GST place of supply
 export const hubState = (hub: HubId) => HUBS[hub].state;
 
 /** Same state → CGST + SGST; different state → IGST */
 export const isIntraState = (from: StateCode, to: StateCode) => from === to;
 
-// ── Prices ───────────────────────────────────────────────────
+// Prices
 export function vendorPrice(s: SimState, v: Vendor, m: MaterialId): number {
   const base = v.prices[m];
 
@@ -147,7 +144,7 @@ export function agreedPriceFactor(s: SimState, vendorId: string, m: MaterialId, 
   return steps.reduce((f, x) => (x.m === m && x.from <= day ? f * (1 + x.pct) : f), 1);
 }
 
-// ── Supplier relationship ────────────────────────────────────
+// Supplier relationship
 export const vendorRel = (s: SimState, vendorId: string) => s.partners?.vendors[vendorId]?.rel ?? 70;
 export const isVendorSlow = (s: SimState, vendorId: string) => (s.partners?.vendors[vendorId]?.slowUntil ?? -1) >= s.day;
 
@@ -168,7 +165,7 @@ export function relLabel(rel: number): { label: string; tone: 'good' | 'info' | 
   return { label: 'Poor', tone: 'bad' };
 }
 
-// ── Customers' payment habits ────────────────────────────────
+// Customers' payment habits
 /** The day a customer actually pays an invoice it decided to pay on `day`: its next payment run */
 export function paymentRunDay(region: RegionId, day: number): number {
   const h = PAY_HABITS[region];
@@ -190,7 +187,7 @@ export function agreedExtraDays(s: SimState, region: RegionId): number {
   return c && c.extraUntil >= s.day ? c.extraDays : 0;
 }
 
-// ── Rivals ───────────────────────────────────────────────────
+// Rivals
 export function activeRival(s: SimState, region: RegionId, product: ProductId, day = s.day): CompetitorMove | undefined {
   return s.partners?.rivals.find((r) => r.region === region && r.product === product && r.from <= day && day <= r.until);
 }
@@ -281,7 +278,7 @@ export function landedEstimate(s: SimState, vendorId: string, m: MaterialId, qty
   };
 }
 
-// ── Demand model ─────────────────────────────────────────────
+// Demand model
 /** Expected units/day for a region & product on a given day (no noise). */
 export function expectedDemand(s: SimState, region: RegionId, product: ProductId, day = s.day): number {
   const r = REGIONS[region];
@@ -294,19 +291,6 @@ export function expectedDemand(s: SimState, region: RegionId, product: ProductId
   const ev = demandEventFactor(s, region, product, day);
 
   return base * season * priceFactor * termFactor * repFactor * ev;
-}
-
-export function netPriceINR(s: SimState, region: RegionId, product: ProductId): number {
-  const r = REGIONS[region];
-
-  return r.listPrice[product] * s.settings.price[region][product] * fxOf(s, r.currency);
-}
-
-/** Standard cost per unit at current moving-average prices. */
-export function standardCost(s: SimState, product: ProductId): number {
-  const p = PRODUCTS[product];
-
-  return p.bom.reduce((a, b) => a + b.qty * s.map[b.material], 0) + p.hours * LABOUR_RATE;
 }
 
 export function itemName(id: string): string {

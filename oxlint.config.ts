@@ -29,8 +29,8 @@ export default defineConfig({
     'anti-slop/no-runtime-typeof': 'error',
     'anti-slop/no-shape-in-symbol-names': 'error',
     'anti-slop/no-unknown-parameters': 'error',
-    'anti-slop/require-readable-spacing': 'off', // 11 (see the note below)
-    'anti-slop/require-safety-comment-for-type-assertion': 'off', // 1 (see the note below)
+    'anti-slop/require-readable-spacing': 'error',
+    'anti-slop/require-safety-comment-for-type-assertion': 'error',
 
     // Off for now: the existing code breaks these rules. The number is how
     // many places it found when the checker was added (December 2026).

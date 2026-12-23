@@ -191,7 +191,7 @@ function AppSearch({ onOpen, mobileOpen, setMobileOpen }: { onOpen: (a: AppDef) 
               {a.tcode && <span className="shrink-0 rounded-[0.25rem] px-1.5 py-px font-mono text-[12px] text-ink-2 ring-1 ring-inset ring-line-strong">{a.tcode}</span>}
             </button>
           ))}
-          <p className="border-t border-line px-4 pb-1 pt-2 text-[12px] text-muted">{APPS.length} apps · codes are the SAP transactions each screen is modelled on</p>
+          <p className="border-t border-line px-4 pb-1 pt-2 text-[12px] text-muted">{APPS.length} apps. The codes are the SAP transactions they are modelled on.</p>
         </div>
       )}
     </div>
@@ -226,7 +226,7 @@ function Bell({ onAct }: { onAct: (n: Note) => void }) {
               </button>
             )}
           </div>
-          {notes.length === 0 && <p className="px-4 pb-3 text-[14px] text-muted">Nothing new. Disruptions and situations that need a decision appear here.</p>}
+          {notes.length === 0 && <p className="px-4 pb-3 text-[14px] text-muted">Nothing new. Big events and decisions that wait for you appear here.</p>}
           <ul className="max-h-[60vh] overflow-y-auto">
             {notes.map((n) => (
               <li key={n.id} className="flex gap-2.5 border-t border-line px-4 py-3">

@@ -49,7 +49,7 @@ export function GuidePanel({ onGo }: { onGo: (m: ModuleId) => void }) {
             <div className="text-sm font-semibold">
               Step-by-step guide · {n}/{GUIDE.length} done
             </div>
-            <div className="truncate text-xs text-muted">{current ? `Chapter ${current.chapter} of ${CHAPTERS.length}: ${CHAPTERS[current.chapter - 1]} · next: ${current.title}` : 'Guide complete – you know the cockpit. Hints still appear when something needs attention.'}</div>
+            <div className="truncate text-xs text-muted">{current ? `Chapter ${current.chapter} of ${CHAPTERS.length}: ${CHAPTERS[current.chapter - 1]} · next: ${current.title}` : 'Guide complete. Hints still appear when something needs attention.'}</div>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -62,7 +62,7 @@ export function GuidePanel({ onGo }: { onGo: (m: ModuleId) => void }) {
           <button onClick={() => setCollapsed(!collapsed)} className="h-9 shrink-0 whitespace-nowrap rounded-md px-2 text-xs font-medium text-brand hover:bg-brand-soft">
             {collapsed ? 'Expand' : 'Minimise'}
           </button>
-          <button onClick={() => dispatch({ type: 'TUTORIAL', enabled: false })} className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted hover:bg-canvas" aria-label="Turn off the guide" title="Turn off the guide (switch it on again from the top bar)">
+          <button onClick={() => dispatch({ type: 'TUTORIAL', enabled: false })} className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted hover:bg-canvas" aria-label="Turn off the guide" title="Turn off the guide (you can switch it on again under Help)">
             <Icon name="x" size={16} />
           </button>
         </div>
@@ -88,13 +88,13 @@ export function GuidePanel({ onGo }: { onGo: (m: ModuleId) => void }) {
               <div className="flex items-center gap-2 font-semibold text-good">
                 <Icon name="check" /> All {GUIDE.length} steps done
               </div>
-              <p className="mt-1 text-muted">You have used every part of the cockpit. Keep an eye on the hints under Help (the ? at the top) – they appear when the situation needs you. You can switch the guide off in the same menu.</p>
+              <p className="mt-1 text-muted">You have now used all the main screens. Hints still appear here and under Help (the ? at the top) when something needs your attention. You can switch the guide off in the same menu.</p>
             </div>
           )}
           <div>
             <div className="mb-2 flex items-center justify-between">
               <span className="text-[12px] font-semibold text-muted">Your team asks</span>
-              {hints.length > 0 && <span className="text-[12px] text-muted">questions first – clues if you need them</span>}
+              {hints.length > 0 && <span className="text-[12px] text-muted">open a clue if you need one</span>}
             </div>
             {hints.length ? (
               <div className="space-y-2">
@@ -103,7 +103,7 @@ export function GuidePanel({ onGo }: { onGo: (m: ModuleId) => void }) {
                 ))}
               </div>
             ) : (
-              <p className="rounded-md border border-dashed border-line px-3 py-3 text-[13px] text-muted">Nothing urgent right now. Questions from your team will appear here when the situation needs you.</p>
+              <p className="rounded-md border border-dashed border-line px-3 py-3 text-[13px] text-muted">Nothing urgent right now. Questions from your team will appear here when something needs your attention.</p>
             )}
           </div>
         </div>
@@ -287,7 +287,7 @@ export function HintsModal({ onClose, onGo }: { onClose: () => void; onGo: (m: M
         </Button>
       }
     >
-      <p className="mb-3 text-[13px] text-muted">These questions appear when the situation needs you. Try to answer them yourself first; open a clue only if you are stuck.</p>
+      <p className="mb-3 text-[13px] text-muted">These questions appear when something needs your attention. Try to answer them yourself first, and open a clue if you are stuck.</p>
       {hints.length ? (
         <div className="space-y-2">
           {hints.map((h) => (
@@ -302,7 +302,7 @@ export function HintsModal({ onClose, onGo }: { onClose: () => void; onGo: (m: M
           ))}
         </div>
       ) : (
-        <p className="rounded-md border border-dashed border-line px-3 py-4 text-center text-[13px] text-muted">Nothing needs you right now. Keep the clock running and watch the inbox.</p>
+        <p className="rounded-md border border-dashed border-line px-3 py-4 text-center text-[13px] text-muted">Nothing needs your attention right now.</p>
       )}
     </Modal>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ADVANCE_TAX } from '../../data/calendar';
-import { BANK_RATE, DP_DEBTOR_MARGIN, DP_STOCK_MARGIN, FWD_BANK_FEE, FWD_PREMIUM, FX_MARGIN, REGISTRATIONS, SCRIP_SALE_DISCOUNT, TOTAL_DAYS } from '../../data/masterData';
+import { BANK_RATE, DP_DEBTOR_MARGIN, DP_STOCK_MARGIN, FWD_BANK_FEE, FWD_PREMIUM, FX_MARGIN, LABOUR_RATE, OT_RATE, REGISTRATIONS, SCRIP_SALE_DISCOUNT, TOTAL_DAYS } from '../../data/masterData';
 import { creditLimit, dateLabel, dayOfMonth, forwardRate, msmeRate, quarterOf } from '../../engine/calc';
 import { HEADS, REGS, settle, sumHeads } from '../../engine/gst';
 import { ACCOUNT_IDS, ACCOUNTS } from '../../engine/ledger';
@@ -60,7 +60,7 @@ export function FinanceWorkspace() {
   );
 }
 
-// ── P&L ──────────────────────────────────────────────────────
+// P&L
 function PLView() {
   const { state } = useSim();
   const q = plQTD(state);
@@ -70,7 +70,7 @@ function PLView() {
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <Card guide="fi-pl" title={<span>Statement of profit and loss <TCode>F.01</TCode></span>} subtitle="Ind AS-style layout · all amounts in ₹ · posted live from the general ledger" bodyClass="p-0">
+      <Card guide="fi-pl" title={<span>Statement of profit and loss <TCode>F.01</TCode></span>} subtitle="Ind AS-style layout · all amounts in ₹ · straight from the general ledger" bodyClass="p-0">
         <Table className="rounded-none border-0">
           <thead>
             <tr>
@@ -111,12 +111,12 @@ function PLView() {
         </div>
         <Card title="Controlling notes">
           <ul className="list-disc space-y-2 pl-4 text-[13px] text-muted">
-            <li>COGS uses moving-average cost (material + absorbed labour at ₹300/h; overtime ₹480/h).</li>
-            <li>Unused regular hours are not inventoried – they appear as <b>idle labour</b>.</li>
+            <li>COGS uses moving-average cost (material + absorbed labour at ₹{LABOUR_RATE}/h, overtime ₹{OT_RATE}/h).</li>
+            <li>Unused regular hours are booked as <b>idle labour</b> and do not go into the stock value.</li>
             <li>LD penalties are deducted from revenue at delivery (credit note).</li>
             <li>Open EUR/USD receivables & payables, EEFC balances and FX forwards are revalued at each quarter end.</li>
             <li>
-              Tax: 25.17 % provided on year-to-date profit plus MSME dues unpaid beyond the agreed date (s.43B(h): {inrShort(msmeDisallowance(state))} now). Advance tax paid so far {inrShort(state.advanceTaxPaid)}; instalments{' '}
+              Tax is 25.17 % of the profit for the year so far plus overdue MSME invoices (s.43B(h), {inrShort(msmeDisallowance(state))} now). You have paid {inrShort(state.advanceTaxPaid)} of advance tax. Instalments:{' '}
               {ADVANCE_TAX.map((a) => `${dateLabel(a.day)} ${Math.round(a.cum * 100)} %`).join(' · ')}.
             </li>
           </ul>
@@ -126,7 +126,7 @@ function PLView() {
   );
 }
 
-// ── Balance sheet ────────────────────────────────────────────
+// Balance sheet
 function BSView() {
   const { state } = useSim();
   const bs = buildBalanceSheet(state);
@@ -187,7 +187,7 @@ function BSView() {
   );
 }
 
-// ── Cash flow ────────────────────────────────────────────────
+// Cash flow
 export const CF_LABEL: Record<CashCategory, string> = {
   customers: 'Receipts from customers',
   suppliers: 'Payments to suppliers (incl. advances)',
@@ -297,7 +297,7 @@ function PaymentRunCard() {
           {(
             [
               ['DUE', 'Pay on the net due date', 'Keeps cash in the bank longest (higher DPO). Cash discounts are lost.'],
-              ['DISCOUNT', 'Take cash discounts', 'Pays Deccan (1.5 %/10 days) and Kovai (2 %/10 days) on the last discount day – about a 28–37 % annual return, if the cash credit has headroom.'],
+              ['DISCOUNT', 'Take cash discounts', 'Pays Deccan (1.5 %/10 days) and Kovai (2 %/10 days) on the last discount day, if there is room in the bank limit. That is worth about 28–37 % a year.'],
             ] as const
           ).map(([id, label, note]) => (
             <label key={id} className={cx('flex cursor-pointer gap-3 rounded-md border px-3 py-2.5', state.settings.paymentStrategy === id ? 'border-brand bg-brand-soft/60' : 'border-line hover:border-brand/40')}>
@@ -320,7 +320,7 @@ function PaymentRunCard() {
   );
 }
 
-// ── Aging ────────────────────────────────────────────────────
+// Aging
 function AgingTable({ items, kind }: { items: OpenItem[]; kind: 'AR' | 'AP' }) {
   const { state } = useSim();
   const a = aging(state, items);
@@ -360,7 +360,7 @@ function AgingTable({ items, kind }: { items: OpenItem[]; kind: 'AR' | 'AP' }) {
                   <div className="flex flex-wrap gap-1">
                     {r.msme && <Badge tone="info">MSME</Badge>}
                     {r.blocked && <Badge tone="bad">{r.disputed ? 'Disputed' : 'Payment block'}</Badge>}
-                    {kind === 'AR' && r.disputed && <Badge tone="warn">Deduction – see Messages</Badge>}
+                    {kind === 'AR' && r.disputed && <Badge tone="warn">Deduction, see Messages</Badge>}
                     {r.discountPct && (r.discountUntil ?? -1) >= state.day ? <Badge tone="good">{(r.discountPct * 100).toFixed(1)} % until {dateLabel(r.discountUntil!)}</Badge> : null}
                   </div>
                 </td>
@@ -386,13 +386,13 @@ function AgingView() {
       <AgingTable items={state.arItems} kind="AR" />
       <AgingTable items={state.apItems} kind="AP" />
       <p className="text-xs text-muted xl:col-span-2">
-        Customers often pay after the due date, and only in their own payment runs: Bharat on the 10th and 25th of the month, Südwerk on Fridays, Al Noor whenever its cash allows. After late deliveries they pay later still. LC and advance terms pay exactly on time and cannot be short-paid. Banks are closed on Sundays, 2nd/4th Saturdays and national holidays – payments move to the next bank day. MSME suppliers must be paid by the agreed date (max 45 days): after that the MSMED Act charges compound interest at 3× the RBI Bank Rate – now {(msmeRate(state) * 100).toFixed(2)} % (Bank Rate {(state.market.bankRate * 100).toFixed(2)} %) – and s.43B(h) disallows the expense for tax until paid.
+        Customers often pay late, and only on their own payment days. Bharat pays on the 10th and 25th of the month, Südwerk on Fridays and Al Noor when it has the cash. If you deliver late, they pay even later. With an LC or advance payment you get the full amount on time. Banks are closed on Sundays, 2nd/4th Saturdays and national holidays, so payments move to the next bank day. MSME suppliers must be paid by the agreed date, within 45 days at most. After that you owe compound interest at 3× the RBI Bank Rate (MSMED Act). That is {(msmeRate(state) * 100).toFixed(2)} % now, with a Bank Rate of {(state.market.bankRate * 100).toFixed(2)} %. You also can’t deduct the amount for tax until you pay it (s.43B(h)).
       </p>
     </div>
   );
 }
 
-// ── FX desk ──────────────────────────────────────────────────
+// FX desk
 export function FxView() {
   const { state, dispatch } = useSim();
   const [cur, setCur] = useState<FxCurrency>('EUR');
@@ -482,8 +482,8 @@ export function FxView() {
             </Field>
             <Field label="Direction">
               <Select value={dir} onChange={(e) => { setDir(oneOf(['sell', 'buy'], e.target.value, dir)); setAmount(''); }}>
-                <option value="sell">Sell FC forward – hedge receivables</option>
-                <option value="buy">Buy FC forward – hedge payables</option>
+                <option value="sell">Sell FC forward (hedge receivables)</option>
+                <option value="buy">Buy FC forward (hedge payables)</option>
               </Select>
             </Field>
             <Field label={`Amount (${cur})`} hint={`Suggestion: 60 % of open ${dir === 'sell' ? 'receivables + backlog' : 'payables + POs'} = ${num(suggested)}`}>
@@ -550,7 +550,7 @@ export function FxView() {
   );
 }
 
-// ── GST & export incentives ──────────────────────────────────
+// GST & export incentives
 function GstView() {
   const { state, dispatch } = useSim();
   const st = state.stats;
@@ -608,9 +608,9 @@ function GstView() {
               <p className="px-4 py-2 text-xs text-muted">
                 Credit left after set-off: {inr(sumHeads(sim.creditLeft))}.{' '}
                 {sumHeads(sim.cash) > 0
-                  ? 'This GSTIN pays GST in cash – surplus credit sitting in the other state cannot help.'
+                  ? 'This GSTIN pays GST in cash. Credit in the other state can’t be used here.'
                   : sumHeads(sim.creditLeft) > 0
-                    ? 'Surplus credit is stuck here: it cannot pay tax owed by the other state. Export turnover from this GSTIN makes it refundable.'
+                    ? 'There is more credit than tax here. It can’t pay tax in the other state, but you can claim a refund if this GSTIN has exports.'
                     : 'Liability and credit are balanced.'}
               </p>
             </Card>
@@ -635,8 +635,8 @@ function GstView() {
             <p className="text-[13px] text-muted">This month's return is prepared on the last day of the month.</p>
           )}
           <ul className="mt-3 list-disc space-y-1 pl-4 text-xs text-muted">
-            <li>Set-off order: IGST credit first (IGST → CGST → SGST); CGST credit never pays SGST and vice versa.</li>
-            <li>Credit cannot move between states – Kerala's surplus cannot pay Maharashtra's tax.</li>
+            <li>IGST credit is used first (IGST → CGST → SGST). CGST credit can’t pay SGST, and SGST credit can’t pay CGST.</li>
+            <li>Credit can’t be moved between states. Credit in Kerala can’t pay tax in Maharashtra.</li>
             <li>Kochi ⇄ Pune stock transfers are taxable supplies with IGST (credit in the receiving state).</li>
           </ul>
           <p className="mt-2 text-xs text-muted">GST paid in cash this quarter: {inr(st.gstPaid)} · ITC lost to a suspended supplier GSTIN: {inr(st.itcBlocked)}</p>
@@ -666,14 +666,14 @@ function GstView() {
           <Button className="mt-3 w-full" disabled={inc.scrips < 1_000} onClick={() => dispatch({ type: 'SELL_SCRIPS' })}>
             Sell e-scrips for {inrShort(inc.scrips * (1 - SCRIP_SALE_DISCOUNT))}
           </Button>
-          <p className="mt-2 text-[12px] text-muted">Rates used: Apex Valve RoDTEP 0.9 % + drawback 1.2 %; Grid Controller 0.7 % + 1.0 % (illustrative – real rates are notified by DGFT and CBIC).</p>
+          <p className="mt-2 text-[12px] text-muted">Rates used: Apex Valve RoDTEP 0.9 % + drawback 1.2 %, Grid Controller 0.7 % + 1.0 % (made up for the game, the real rates are set by DGFT and CBIC).</p>
         </Card>
       </div>
     </div>
   );
 }
 
-// ── Credit line (cash credit with drawing power) ─────────────
+// Credit line (cash credit with drawing power)
 function CreditLineCard() {
   const { state } = useSim();
   const b = state.balances;
@@ -692,13 +692,13 @@ function CreditLineCard() {
         <Stat label="Drawn today" value={inrShort(used)} tone={used > limit ? 'bad' : used > 0.7 * limit ? 'warn' : undefined} sub={`headroom ${inrShort(Math.max(0, limit - used))}`} />
       </div>
       <p className="mt-3 text-xs text-muted">
-        Drawing power is reset at each month end from the stock & book-debt statement: {Math.round((1 - DP_STOCK_MARGIN) * 100)} % of paid stock (inventory {inrShort(inv)} − trade creditors {inrShort(-b.AP)} − goods received not yet invoiced {inrShort(Math.max(0, -b.GRIR))} = {inrShort(paid)}) + {Math.round((1 - DP_DEBTOR_MARGIN) * 100)} % of receivables up to 90 days old ({inrShort(debtors)}). Buying stock on credit or letting receivables age does not raise your borrowing power. Positive balances earn 3.5 % in a sweep FD. Bank Rate at start {(BANK_RATE * 100).toFixed(2)} %.
+        The bank works out the drawing power again at each month end from your stock and receivables: {Math.round((1 - DP_STOCK_MARGIN) * 100)} % of paid stock (inventory {inrShort(inv)} − trade creditors {inrShort(-b.AP)} − goods received not yet invoiced {inrShort(Math.max(0, -b.GRIR))} = {inrShort(paid)}) + {Math.round((1 - DP_DEBTOR_MARGIN) * 100)} % of receivables up to 90 days old ({inrShort(debtors)}). Stock bought on credit and old receivables don’t count. A positive balance earns 3.5 % in a sweep FD. The Bank Rate at the start was {(BANK_RATE * 100).toFixed(2)} %.
       </p>
     </Card>
   );
 }
 
-// ── EEFC accounts ────────────────────────────────────────────
+// EEFC accounts
 function EefcCard() {
   const { state, dispatch } = useSim();
 
@@ -733,13 +733,13 @@ function EefcCard() {
         })}
       </div>
       <p className="mt-2 text-xs text-muted">
-        Trade-off: EEFC money is a natural hedge for {state.eefc.USD.fc > 0 || state.eefc.EUR.fc > 0 ? 'your' : 'future'} Shenzhen/Ningbo (USD) and Rotterdam (EUR) bills and saves the margin, but it stays exposed to the exchange rate and does not reduce your rupee overdraft. Conversion margin paid this quarter: {inr(state.stats.fxMargin)}.
+        You can pay Shenzhen and Ningbo (USD) or Rotterdam (EUR) from an EEFC account and save the bank’s margin. The money there still goes up and down with the exchange rate, and it does not reduce your rupee overdraft. You paid {inr(state.stats.fxMargin)} of conversion margin this quarter.
       </p>
     </Card>
   );
 }
 
-// ── Journal & TB ─────────────────────────────────────────────
+// Journal & TB
 function GlView() {
   const { state } = useSim();
   const [open, setOpen] = useState<number | null>(null);

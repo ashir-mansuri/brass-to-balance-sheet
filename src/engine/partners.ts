@@ -1,4 +1,3 @@
-// ─────────────────────────────────────────────────────────────
 // Customers, suppliers and rivals behave like real business partners.
 //  · Messages: price rises, competitor offers, payment requests,
 //    deductions, delay warnings and order changes arrive in the
@@ -13,7 +12,6 @@
 //    deliveries, deductions and requests for more time.
 // Outcomes use the game's seeded random generator; the odds are never
 // shown – only the direction of the trade-off.
-// ─────────────────────────────────────────────────────────────
 import {
   CLAIM_COOLDOWN,
   CLAIM_RATE,
@@ -62,7 +60,7 @@ import type {
 } from './types';
 import { recordOf } from '../lib/ids';
 
-// ── Set-up ───────────────────────────────────────────────────
+// Set-up
 export function initialPartners(): SimState['partners'] {
   return {
     vendors: Object.fromEntries(VENDOR_IDS.map((id) => [id, { rel: VENDOR_REL_OPEN[id] ?? 60, priceSteps: [], slowUntil: -1, graceUntil: -1 }])),
@@ -71,7 +69,7 @@ export function initialPartners(): SimState['partners'] {
   };
 }
 
-// ── Small helpers ────────────────────────────────────────────
+// Small helpers
 const INBOX_CAP = 150;
 
 /** "6 %", "3.75 %" */
@@ -98,10 +96,6 @@ const fromVendor = (vendorId: string) => ({ person: CONTACTS[vendorId].person, o
 
 type NewMessage = Omit<InboxMessage, 'id' | 'day' | 'status'>;
 
-export function openMessages(s: SimState): InboxMessage[] {
-  return (s.inbox ?? []).filter((m) => m.status === 'open');
-}
-
 function addMessage(s: SimState, m: NewMessage, news: { category: NewsCategory; severity: Severity } | null): InboxMessage {
   const msg: InboxMessage = { ...m, id: `MSG-${String(++s.counters.msg).padStart(3, '0')}`, day: s.day, status: m.choices.length ? 'open' : 'info' };
   s.inbox.push(msg);
@@ -120,7 +114,7 @@ function addMessage(s: SimState, m: NewMessage, news: { category: NewsCategory; 
   return msg;
 }
 
-// ── AR helpers: receipts in part or in full, credit notes ────
+// AR helpers: receipts in part or in full, credit notes
 /** Post a customer receipt of `fc` (invoice currency) against an open receivable. */
 export function receiveAR(s: SimState, it: OpenItem, fc: number) {
   const part = Math.min(fc, it.fcOpen);
@@ -183,7 +177,7 @@ export function creditNoteAR(s: SimState, it: OpenItem, fc: number, memo: string
   return booked;
 }
 
-// ── AP: one vendor payment (F110 run or "pay now") ──────────
+// AP: one vendor payment (F110 run or "pay now")
 /**
  * Pay one open vendor item. Early payments take the cash discount but only if they leave
  * 15 % of the usable limit free; due payments need room in the usable limit.
@@ -254,7 +248,7 @@ export function payVendorItem(s: SimState, it: OpenItem, limit: number): 'paid' 
   return 'paid';
 }
 
-// ── Scripted messages (fired from scenario events) ───────────
+// Scripted messages (fired from scenario events)
 export function scriptedMessage(s: SimState, ev: ScenarioEvent, op: EventOp) {
   switch (op.op) {
     case 'vendorPrice':
@@ -283,18 +277,18 @@ function supplierPriceMessage(s: SimState, op: Extract<EventOp, { op: 'vendorPri
       subject: `Price revision: +${fp(op.pct)} on ${matText} from ${dateLabel(from)}`,
       body: [
         'Dear Malabar team,',
-        `${op.reason} From ${longDate(from)} our prices for ${matText} will rise by ${fp(op.pct)}. Deliveries from that date will be invoiced at the new price.`,
-        'We value our partnership and hope for your understanding.',
+        `${op.reason} From ${longDate(from)} our prices for ${matText} will go up by ${fp(op.pct)}. ${v.type === 'domestic' ? 'Everything we deliver from that date will be invoiced at the new price.' : 'The new price applies to all orders you place from that date.'}`,
+        'Please let us know if this is a problem for you.',
         sign(v.id),
       ],
       note: {
         who: 'mm',
-        text: `If we bought all our ${matText} from ${shortName(v.name)}, this would cost about ${inrShort(monthly)} more a month. Our relationship with them is ${relLabel(rel).label.toLowerCase()} (${Math.round(rel)}/100) – that matters if we push back. Purchase orders placed before the date keep the old price, but anything delivered after it will be billed at the new one.`,
+        text: `If we bought all our ${matText} from ${shortName(v.name)}, this would cost us about ${inrShort(monthly)} more a month. Our relationship with them is ${relLabel(rel).label.toLowerCase()} (${Math.round(rel)}/100), and the better it is, the more likely they are to come down. ${v.type === 'domestic' ? 'If we order now but the parts arrive after that date, they will still bill the new price.' : 'Orders we place before that date keep the old price.'}`,
       },
       choices: [
-        { id: 'accept', label: `Accept the new price (+${fp(op.pct)})`, note: 'Keeps the relationship warm. We pay the full increase.' },
-        { id: 'negotiate', label: `Negotiate: offer to accept +${fp(op.pct / 2)}`, note: 'Can work if they value us. If it fails, the full rise applies and they will be less patient with us.' },
-        { id: 'refuse', label: 'Refuse and say we will look at other suppliers', note: 'Price stays – but a supplier who feels squeezed tends to serve other customers first for a while.' },
+        { id: 'accept', label: `Accept the new price (+${fp(op.pct)})`, note: 'They will be pleased. We pay the full increase.' },
+        { id: 'negotiate', label: `Negotiate: offer to accept +${fp(op.pct / 2)}`, note: 'This works more often if the relationship is good. If they say no, we pay the full increase and they like us a little less.' },
+        { id: 'refuse', label: 'Refuse and say we will look at other suppliers', note: 'The price stays the same, but they will serve other customers first for about two months.' },
       ],
       defaultChoice: 'accept',
       deadline: Math.max(s.day + 2, Math.min(from - 1, s.day + 6)),
@@ -318,7 +312,7 @@ function startRival(s: SimState, ev: ScenarioEvent, op: Extract<EventOp, { op: '
   const gap = Math.max(0, cur - priceIdx);
   const matchCost = units * r.listPrice[op.product] * gap * fxOf(s, r.currency);
   const weeks = Math.round(op.duration / 7);
-  const repText = rep >= 85 ? 'your deliveries have been very reliable' : rep >= 70 ? 'you have mostly delivered on time' : 'even though some of your recent deliveries were late';
+  const repText = rep >= 85 ? 'Your deliveries have been very reliable.' : rep >= 70 ? 'You have mostly delivered on time.' : 'But some of your recent deliveries were late.';
   const half = cur > priceIdx ? (cur + priceIdx) / 2 : cur;
   addMessage(
     s,
@@ -328,18 +322,18 @@ function startRival(s: SimState, ev: ScenarioEvent, op: Extract<EventOp, { op: '
       subject: `${op.rival} is offering ${p.short}s ${fp(op.pct)} below your price`,
       body: [
         'Hello,',
-        `${op.rival} has offered us ${p.name}s at about ${fp(op.pct)} below your list price, as an introductory offer for the next ${weeks} weeks.`,
-        `We would prefer to stay with you – ${repText}. Can you match their price for this period?`,
+        `${op.rival} has offered us ${p.name}s at about ${fp(op.pct)} below your list price. It is an introductory offer for the next ${weeks} weeks.`,
+        `We would prefer to stay with you. ${repText} Can you match their price for these weeks?`,
         sign(op.region),
       ],
       note: {
         who: 'sd',
-        text: `We sell them about ${num(units)} ${p.short}s a month at roughly ${inr(margin)} margin each. Matching would cost about ${inrShort(matchCost)} a month in price. If we hold our price, some orders will go to ${op.rival} while the offer lasts – fewer if they trust our delivery. Whatever we decide, our price only changes back when we change it in Sales › Pricing.`,
+        text: `We sell them about ${num(units)} ${p.short}s a month and make roughly ${inr(margin)} on each. Matching the price would cost us about ${inrShort(matchCost)} a month. If we keep our price, some orders will go to ${op.rival} while the offer lasts. If we lower it, it stays low until you change it back in Sales › Pricing.`,
       },
       choices: [
-        { id: 'match', label: `Match their price (${money(r.listPrice[op.product] * Math.min(cur, priceIdx), r.currency)})`, note: 'Keeps the volume. Every unit earns less until we raise the price again.' },
-        { id: 'half', label: `Meet them halfway (${money(r.listPrice[op.product] * half, r.currency)})`, note: 'A smaller margin cut; we keep most of the orders.' },
-        { id: 'hold', label: 'Hold our price and compete on reliability', note: 'Full margin per unit, but expect fewer orders while the offer lasts – fewer lost if our reputation is high.' },
+        { id: 'match', label: `Match their price (${money(r.listPrice[op.product] * Math.min(cur, priceIdx), r.currency)})`, note: 'We keep the orders but earn less on every unit until we raise the price again.' },
+        { id: 'half', label: `Meet them halfway (${money(r.listPrice[op.product] * half, r.currency)})`, note: 'We give up less margin and keep most of the orders.' },
+        { id: 'hold', label: 'Keep our price', note: 'We earn the full margin but get fewer orders while the offer lasts. We lose fewer if our reputation is good.' },
       ],
       defaultChoice: 'hold',
       deadline: s.day + 4,
@@ -365,17 +359,17 @@ function termsRequestMessage(s: SimState, op: Extract<EventOp, { op: 'termsReque
       subject: `Request: ${term.days + op.extraDays} days to pay for the next ${weeks} weeks`,
       body: [
         'Hello,',
-        `${op.reason} Could you give us ${term.days + op.extraDays} days instead of ${term.days} on your invoices for the next ${weeks} weeks? We would keep our orders steady – and probably increase them.`,
+        `${op.reason} Could you give us ${term.days + op.extraDays} days instead of ${term.days} on your invoices for the next ${weeks} weeks? We would keep ordering as usual, probably a little more.`,
         sign(op.region),
       ],
       note: {
         who: 'fico',
-        text: `They owe us ${inrShort(openAR)} today. Longer terms bring every invoice's cash in about ${op.extraDays} days later – and receivables older than 90 days stop counting for the bank's drawing power.`,
+        text: `They owe us ${inrShort(openAR)} today. With longer terms, the cash from every invoice arrives about ${op.extraDays} days later. Receivables older than 90 days also stop counting for the bank's drawing power.`,
       },
       choices: [
-        { id: 'agree', label: `Agree to ${term.days + op.extraDays} days for ${weeks} weeks`, note: 'Goodwill and a little more business; cash arrives later and DSO rises.' },
-        ...(hasLC ? [{ id: 'lc', label: 'Offer a letter of credit with 1 % off instead', note: 'Cash in about 10 days and no credit risk. The 1 % discount and the LC bank charges are the price.' }] : []),
-        { id: 'decline', label: 'Decline politely and keep our terms', note: 'Cash stays on schedule; they may order a little less for a few weeks.' },
+        { id: 'agree', label: `Agree to ${term.days + op.extraDays} days for ${weeks} weeks`, note: 'They will be pleased and order a little more. We get the cash later and DSO goes up.' },
+        ...(hasLC ? [{ id: 'lc', label: 'Offer a letter of credit with 1 % off instead', note: 'The cash arrives in about 10 days and there is no credit risk. It costs us the 1 % and the bank charges for the LC.' }] : []),
+        { id: 'decline', label: 'Decline and keep our terms', note: 'The cash arrives as planned. They may order a little less for a few weeks.' },
       ],
       defaultChoice: 'decline',
       deadline: s.day + 5,
@@ -397,19 +391,19 @@ function earlyPayMessage(s: SimState, op: Extract<EventOp, { op: 'earlyPayOffer'
     {
       kind: 'earlyPay',
       from: fromCustomer(op.region),
-      subject: `Offer: we clear all open invoices this week for ${fp(op.pct)} off`,
+      subject: `We can pay all open invoices this week for ${fp(op.pct)} off`,
       body: [
         'Hello,',
-        `We have funds available before our year-end. We can pay all ${items.length} open invoices (${inrShort(total)}) this week if you allow a ${fp(op.pct)} discount.`,
+        `We have some cash available before our year-end. We can pay all ${items.length} open invoices (${inrShort(total)}) this week if you give us a ${fp(op.pct)} discount.`,
         sign(op.region),
       ],
       note: {
         who: 'fico',
-        text: `Without the offer these invoices would reach us in about ${Math.round(days)} days on average. Giving ${fp(op.pct)} for that is like paying about ${Math.round(annual * 100)} % a year for the money. Our cash credit costs ${(s.market.odRate * 100).toFixed(2)} % a year.`,
+        text: `Without the offer we would get this money in about ${Math.round(days)} days on average. Giving ${fp(op.pct)} to have it now is like borrowing at about ${Math.round(annual * 100)} % a year. Our cash credit costs ${(s.market.odRate * 100).toFixed(2)} % a year.`,
       },
       choices: [
-        { id: 'accept', label: `Accept: collect about ${inrShort(total * (1 - op.pct))} now`, note: 'Cash now and lower receivables at year-end; the discount is a real cost.' },
-        { id: 'decline', label: 'Decline: wait for the normal due dates', note: 'We keep the full amount; cash arrives as scheduled.' },
+        { id: 'accept', label: `Accept and collect about ${inrShort(total * (1 - op.pct))} now`, note: 'We get the cash now and have lower receivables at year-end. We lose the discount.' },
+        { id: 'decline', label: 'Decline and wait for the due dates', note: 'We get the full amount, but later.' },
       ],
       defaultChoice: 'decline',
       deadline: s.day + 4,
@@ -419,7 +413,7 @@ function earlyPayMessage(s: SimState, op: Extract<EventOp, { op: 'earlyPayOffer'
   );
 }
 
-// ── Reactive messages ────────────────────────────────────────
+// Reactive messages
 const CLAIM_REASONS: Record<RegionId, string[]> = {
   IN: [
     'Our Chennai branch found damaged threads on part of the consignment',
@@ -444,8 +438,8 @@ const CUT_REASONS: Record<RegionId, string[]> = {
 };
 
 const DELAY_REASONS = {
-  domestic: ['A furnace breakdown at our foundry', 'An unplanned repair on our CNC line', 'A power cut at our plant this week'],
-  import: ['The vessel has been rolled to a later sailing', 'Our forwarder lost the container booking at the origin port'],
+  domestic: ['One of our machines broke down.', 'We had to stop one of our lines for a repair.', 'We had a power cut at our plant this week.'],
+  import: ['The shipping line has moved our container to a later vessel.', 'Our forwarder lost the container booking at the port of origin.'],
 };
 
 /** Called when a customer pays: sometimes they deduct part of an open-account invoice. Returns true if they did. */
@@ -485,12 +479,12 @@ export function maybeDeduction(s: SimState, rng: Rng, it: OpenItem): boolean {
       ],
       note: {
         who: 'fico',
-        text: `The ${money(claimFC, it.currency)} stays open in receivables until we decide. ${it.late ? 'This was one of our late deliveries, so our position is weaker.' : 'Our dispatch documents show the goods left on time and complete.'} Deductions like this are common – how we handle them shapes the relationship.`,
+        text: `The ${money(claimFC, it.currency)} stays open in receivables until we decide. ${it.late ? 'We delivered this one late, so it will be harder to get the money back.' : 'Our dispatch papers show that the goods left complete and on time.'}`,
       },
       choices: [
-        { id: 'accept', label: 'Accept and issue a credit note', note: 'Closes the matter and keeps goodwill; the amount is lost.' },
-        { id: 'insist', label: 'Send proof of delivery and ask for full payment', note: 'Often works when our paperwork is clean. If they refuse, we lose the amount and some goodwill.' },
-        { id: 'split', label: 'Offer to split the difference', note: 'Half as a credit note now; they usually pay the other half within two weeks.' },
+        { id: 'accept', label: 'Accept and issue a credit note', note: 'They will be pleased, but we lose the amount.' },
+        { id: 'insist', label: 'Send proof of delivery and ask for full payment', note: 'This often works if we delivered on time. If they still refuse, we lose the amount and some goodwill.' },
+        { id: 'split', label: 'Offer to split the difference', note: 'We give a credit note for half. They pay the other half within about two weeks.' },
       ],
       defaultChoice: 'accept',
       deadline: s.day + 7,
@@ -506,10 +500,10 @@ export function maybeDeduction(s: SimState, rng: Rng, it: OpenItem): boolean {
 
 /** Daily: deadlines, rivals ending, delay warnings, payment-extension requests, order cuts. */
 export function partnersDaily(s: SimState, rng: Rng) {
-  // 1 ─ deadlines passed: the default outcome applies
+  // 1. deadlines passed: the default outcome applies
   for (const m of s.inbox) if (m.status === 'open' && m.deadline !== undefined && m.deadline < s.day) resolve(s, rng, m, m.defaultChoice ?? 'none', true);
 
-  // 2 ─ rivals' offers ending
+  // 2. rivals' offers ending
   for (const r of s.partners.rivals) {
     if (r.ended || s.day <= r.until) continue;
     r.ended = true;
@@ -522,10 +516,10 @@ export function partnersDaily(s: SimState, rng: Rng) {
         from: { person: 'Rahul Mehta', org: 'Sales & Exports (internal)', party: 'internal' },
         subject: `${r.rival}'s introductory offer has ended`,
         body: [
-          `${r.rival} is back at its normal prices in the ${reg.short} market for ${PRODUCTS[r.product].short}s.`,
+          `${r.rival} has gone back to its normal price for ${PRODUCTS[r.product].short}s in the ${reg.short} market.`,
           idx < 0.999
-            ? `Our price there is still ${fp(idx - 1)} below list (${money(reg.listPrice[r.product] * idx, reg.currency)}). Prices only change when we change them – see Sales › Pricing.`
-            : `Our price there is ${money(reg.listPrice[r.product] * idx, reg.currency)}. Customers who moved away will drift back as long as we deliver on time.`,
+            ? `Our own price there is still ${fp(idx - 1)} below list (${money(reg.listPrice[r.product] * idx, reg.currency)}). It stays there until you change it in Sales › Pricing.`
+            : `Our price there is ${money(reg.listPrice[r.product] * idx, reg.currency)}. The orders we lost should come back.`,
         ],
         choices: [],
         data: { region: r.region, product: r.product },
@@ -534,7 +528,7 @@ export function partnersDaily(s: SimState, rng: Rng) {
     );
   }
 
-  // 3 ─ vetted suppliers warn ahead of a late delivery
+  // 3. vetted suppliers warn ahead of a late delivery
   for (const po of s.pos) {
     if (po.status !== 'open' || po.warnDay === undefined || po.warned || po.warnDay > s.day) continue;
     po.warned = true;
@@ -557,19 +551,19 @@ export function partnersDaily(s: SimState, rng: Rng) {
         subject: `PO ${po.id} will arrive ${late} day${late > 1 ? 's' : ''} late`,
         body: [
           'Dear Malabar team,',
-          `${pick(rng, imp ? DELAY_REASONS.import : DELAY_REASONS.domestic)}: your PO ${po.id} (${num(po.qty)} ${mat.name}) will now reach ${HUBS[po.hub].name} on ${longDate(po.eta)}, ${late} day${late > 1 ? 's' : ''} after the date we promised (${dateLabel(po.promisedEta)}).`,
+          `${pick(rng, imp ? DELAY_REASONS.import : DELAY_REASONS.domestic)} Your PO ${po.id} (${num(po.qty)} ${MAT_PLURAL[po.materialId]}) will now reach ${HUBS[po.hub].name} on ${longDate(po.eta)}, ${late} day${late > 1 ? 's' : ''} after the date we promised (${dateLabel(po.promisedEta)}).`,
           imp
-            ? `If the date is critical we can move the shipment to air freight: it would arrive on ${dateLabel(target)} for about ${inrShort(cost)} extra, payable by you.`
-            : `If the date is critical we can run an extra shift and send it by express truck to arrive on ${dateLabel(target)}, for ${inrShort(cost)} extra.`,
+            ? `If you need it sooner, we can send it by air. It would arrive on ${dateLabel(target)} and cost you about ${inrShort(cost)} extra.`
+            : `If you need it sooner, we can work an extra shift and send it by express truck. It would arrive on ${dateLabel(target)} and cost you ${inrShort(cost)} extra.`,
           sign(v.id),
         ],
         note: {
           who: 'mm',
-          text: `${hubCity} has about ${cover >= 99 ? 'plenty of' : `${Math.max(0, Math.floor(cover))} days of`} ${MAT_PLURAL[po.materialId]} in stock at today’s usage. A late delivery only hurts if production would stop before it arrives.`,
+          text: `${hubCity} has ${cover >= 99 ? 'plenty of' : `about ${Math.max(0, Math.floor(cover))} days of`} ${MAT_PLURAL[po.materialId]} in stock at today’s usage. The delay is a problem only if they run out before the new ones arrive.`,
         },
         choices: [
-          { id: 'expedite', label: `${imp ? 'Air-freight it' : 'Pay for express delivery'} (${inrShort(cost)})`, note: 'Keeps production safe; the cost goes straight to expediting expense.' },
-          { id: 'wait', label: 'Accept the new date', note: 'No extra cost; plan around the later arrival.' },
+          { id: 'expedite', label: `${imp ? 'Air-freight it' : 'Pay for express delivery'} (${inrShort(cost)})`, note: 'Production can go on as planned. The cost is booked as expediting.' },
+          { id: 'wait', label: 'Accept the new date', note: 'Nothing extra to pay. Plan production for the later date.' },
         ],
         defaultChoice: 'wait',
         deadline: Math.max(s.day + 1, Math.min(s.day + 3, po.promisedEta - 1)),
@@ -579,7 +573,7 @@ export function partnersDaily(s: SimState, rng: Rng) {
     );
   }
 
-  // 4 ─ customers ask for more time two days before an invoice falls due
+  // 4. customers ask for more time two days before an invoice falls due
   for (const it of s.arItems) {
     if (it.status !== 'open' || it.handled || it.claimMsg || it.day <= 0 || it.dueDay - 2 !== s.day) continue;
     const region = customerOf(it);
@@ -604,17 +598,17 @@ export function partnersDaily(s: SimState, rng: Rng) {
         subject: `Request: 20 more days to pay invoice ${it.ref}`,
         body: [
           'Hello,',
-          `Invoice ${it.ref} for ${money(it.fcOpen, it.currency)} falls due on ${dateLabel(it.dueDay)}. ${pick(rng, EXTENSION_REASONS[region])} Could we pay it 20 days later, around ${dateLabel(it.dueDay + 20)}?`,
+          `Invoice ${it.ref} for ${money(it.fcOpen, it.currency)} is due on ${dateLabel(it.dueDay)}. ${pick(rng, EXTENSION_REASONS[region])} Could we pay it 20 days later, around ${dateLabel(it.dueDay + 20)}?`,
           sign(region),
         ],
         note: {
           who: 'fico',
-          text: `They owe us ${inrShort(owed)} in total. Our usable cash credit today is ${inrShort(creditLimit(s))} and we are using ${inrShort(Math.max(0, -s.balances.CASH))} of it.`,
+          text: `They owe us ${inrShort(owed)} in total. The bank will lend us ${inrShort(creditLimit(s))} today and we are using ${inrShort(Math.max(0, -s.balances.CASH))} of it.`,
         },
         choices: [
-          { id: 'agree', label: 'Agree to 20 more days', note: 'Goodwill; the cash arrives about three weeks later.' },
-          { id: 'ten', label: 'Offer 10 days instead', note: 'A middle way – they may accept, or take the 20 days anyway.' },
-          { id: 'decline', label: 'Insist on the due date', note: 'Sometimes they find the money; sometimes they pay late anyway and remember it.' },
+          { id: 'agree', label: 'Agree to 20 more days', note: 'They will be pleased. The cash arrives about three weeks later.' },
+          { id: 'ten', label: 'Offer 10 days instead', note: 'They may accept, or take the 20 days anyway.' },
+          { id: 'decline', label: 'Insist on the due date', note: 'They may find the money. If not, they pay late anyway and we lose some goodwill.' },
         ],
         defaultChoice: 'agree',
         deadline: it.dueDay,
@@ -624,7 +618,7 @@ export function partnersDaily(s: SimState, rng: Rng) {
     );
   }
 
-  // 5 ─ customers cut orders a few days after placing them
+  // 5. customers cut orders a few days after placing them
   for (const o of s.salesOrders) {
     if (o.cutDay !== s.day) continue;
     o.cutDay = undefined;
@@ -649,11 +643,11 @@ export function partnersDaily(s: SimState, rng: Rng) {
         ],
         note: {
           who: 'sd',
-          text: `We have ${num(bookQty(s, o.productId))} ${p.short}s in stock. Our contract lets us hold them to the order – but customers remember how we treat them when their own plans change.`,
+          text: `We have ${num(bookQty(s, o.productId))} ${p.short}s in stock. The contract lets us insist on the full order, but they won’t like it.`,
         },
         choices: [
-          { id: 'accept', label: 'Agree to the reduction', note: 'Goodwill. The units planned for them stay in our stock for other orders.' },
-          { id: 'hold', label: 'Hold them to the original order', note: 'We keep the sale – but expect slower payment and some ill will.' },
+          { id: 'accept', label: 'Agree to the reduction', note: 'They will be pleased. The units stay in our stock for other orders.' },
+          { id: 'hold', label: 'Insist on the original order', note: 'We keep the full sale, but they will pay later and we lose some goodwill.' },
         ],
         defaultChoice: 'accept',
         deadline: Math.max(s.day + 1, Math.min(s.day + 3, o.dueDay - 1)),
@@ -686,20 +680,20 @@ export function msmeReminders(s: SimState) {
       {
         kind: 'msmeReminder',
         from: fromVendor(vid),
-        subject: `Overdue payment of ${inrShort(amount)} – please release`,
+        subject: `Reminder: payment of ${inrShort(amount)} is overdue`,
         body: [
           'Dear Malabar team,',
           `Our invoices for ${inr(amount)} were due on ${dateLabel(due)} and are still unpaid. As a registered MSME we are entitled to interest at three times the RBI Bank Rate (about ${(msmeRate(s) * 100).toFixed(1)} % a year, compounded monthly) on late payments.`,
-          `Please release the payment by ${dateLabel(s.day + 2)}, otherwise we will have to hold further dispatches to you.`,
+          `Please pay by ${dateLabel(s.day + 2)}. Otherwise we will have to stop accepting new orders from you.`,
           sign(vid),
         ],
         note: {
           who: 'fico',
-          text: `Usable cash credit today: ${inrShort(creditLimit(s))}, of which we are using ${inrShort(Math.max(0, -s.balances.CASH))}. Interest on MSME dues is also not tax-deductible until we pay (s.43B(h)).`,
+          text: `The bank will lend us ${inrShort(creditLimit(s))} today and we are using ${inrShort(Math.max(0, -s.balances.CASH))} of it. We also can’t deduct this amount for tax until we pay it (s.43B(h)).`,
         },
         choices: [
-          { id: 'pay', label: `Pay the overdue ${inrShort(amount)} now`, note: 'Stops the interest clock and the threat of a hold – if the bank limit allows.' },
-          { id: 'time', label: 'Ask for one more week', note: 'They may agree if we have been a good customer. Interest keeps running.' },
+          { id: 'pay', label: `Pay the overdue ${inrShort(amount)} now`, note: 'The interest stops and they keep taking our orders. We need enough room in the bank limit.' },
+          { id: 'time', label: 'Ask for one more week', note: 'They may agree if we have been a good customer. The interest keeps running.' },
         ],
         defaultChoice: 'none',
         deadline: s.day + 2,
@@ -710,7 +704,7 @@ export function msmeReminders(s: SimState) {
   }
 }
 
-// ── Replies ──────────────────────────────────────────────────
+// Replies
 const MODULE_OF: Record<MessageKind, ModuleId> = {
   supplierPrice: 'mm', supplierDelay: 'mm', msmeReminder: 'fico', competitor: 'sd', customerTerms: 'sd', earlyPay: 'fico',
   deduction: 'fico', payExtension: 'fico', orderCut: 'sd', info: 'overview',
@@ -725,12 +719,6 @@ export function replyMessage(s: SimState, rng: Rng, id: string, choice: string):
   if (!msg.choices.some((c) => c.id === choice)) return 'Unknown reply';
 
   return resolve(s, rng, msg, choice, false);
-}
-
-export function markRead(s: SimState, id: string) {
-  const m = s.inbox.find((x) => x.id === id);
-
-  if (m) m.read = true;
 }
 
 type Outcome = { text: string; tone: 'positive' | 'negative' | 'neutral' } | { error: string };
@@ -756,7 +744,7 @@ function resolve(s: SimState, rng: Rng, msg: InboxMessage, choice: string, misse
     if (msg.from.party === 'supplier') relAdd(s, msg.from.partnerId!, -2);
   } else s.stats.msgAnswered++;
   const label = msg.choices.find((c) => c.id === choice)?.label ?? 'no reply';
-  logDecision(s, MODULE_OF[msg.kind], missed ? 'Message not answered (default applied)' : 'Reply to message', `${msg.id} from ${msg.from.org} – “${msg.subject}”: ${label}. ${res.text}`);
+  logDecision(s, MODULE_OF[msg.kind], missed ? 'Message not answered (default applied)' : 'Reply to message', `${msg.id} from ${msg.from.org}, “${msg.subject}”: ${label}. ${res.text}`);
 
   return null;
 }
@@ -771,7 +759,7 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
   const d = msg.data;
 
   switch (msg.kind) {
-    // ── Supplier price rise ──
+    // Supplier price rise
     case 'supplierPrice': {
       const vid = String(d.vendorId);
       const v = VENDORS[vid];
@@ -793,7 +781,7 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
         if (!missed) relAdd(s, vid, 4);
         s.stats.priceRises.accepted++;
 
-        return { text: `${shortName(v.name)} will charge +${fp(p)} from ${dateLabel(from)}.${missed ? '' : ` ${who} thanked us for the quick answer.`}`, tone: 'neutral' };
+        return { text: `${shortName(v.name)} will charge +${fp(p)} from ${dateLabel(from)}.${missed ? '' : ` ${who} thanked us for the answer.`}`, tone: 'neutral' };
       }
 
       if (choice === 'negotiate') {
@@ -809,17 +797,17 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
         relAdd(s, vid, -4);
         s.stats.priceRises.failed++;
 
-        return { text: `${who} would not move: +${fp(p)} applies from ${dateLabel(from)}, and they were not pleased that we haggled.`, tone: 'negative' };
+        return { text: `${who} said no. We pay +${fp(p)} from ${dateLabel(from)}, and the relationship is a little worse.`, tone: 'negative' };
       }
 
       relAdd(s, vid, -12);
       vr.slowUntil = s.day + 60;
       s.stats.priceRises.refused++;
 
-      return { text: `${shortName(v.name)} keeps the old price for now – but expect their dispatches to slip more often until about ${dateLabel(vr.slowUntil)} while they serve other customers first.`, tone: 'negative' };
+      return { text: `${shortName(v.name)} keeps the old price. Until about ${dateLabel(vr.slowUntil)} they will serve other customers first, so expect more late deliveries.`, tone: 'negative' };
     }
 
-    // ── Rival's price cut ──
+    // Rival's price cut
     case 'competitor': {
       const region = regionIn(d);
       // SAFETY: competitor messages store the ProductId of the event that raised them.
@@ -843,12 +831,12 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
       const until = dateLabel(Number(d.until));
 
       if (choice === 'hold')
-        return { text: `We kept our price at ${money(r.listPrice[product] * cur, r.currency)}. ${CONTACTS[region].person} was disappointed; expect fewer orders until ${d.rival}'s offer ends around ${until}.`, tone: 'neutral' };
+        return { text: `We kept our price at ${money(r.listPrice[product] * cur, r.currency)}. ${CONTACTS[region].person} was disappointed. Expect fewer orders until ${d.rival}'s offer ends around ${until}.`, tone: 'neutral' };
 
-      return { text: `Our ${PRODUCTS[product].short} price for ${r.customer} is now ${money(r.listPrice[product] * target, r.currency)}. Review it when ${d.rival}'s offer ends around ${until} – it will not change back by itself.`, tone: 'neutral' };
+      return { text: `Our ${PRODUCTS[product].short} price for ${r.customer} is now ${money(r.listPrice[product] * target, r.currency)}. ${d.rival}'s offer ends around ${until}. Check the price then, because it does not go back by itself.`, tone: 'neutral' };
     }
 
-    // ── Customer asks for longer terms ──
+    // Customer asks for longer terms
     case 'customerTerms': {
       const region = regionIn(d);
       const r = REGIONS[region];
@@ -871,16 +859,16 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
         for (const p of PRODUCT_IDS) s.settings.price[region][p] = Math.round(s.settings.price[region][p] * 0.99 * 1000) / 1000;
         logDecision(s, 'sd', 'Change credit terms', `${r.short}: Letter of Credit at sight, prices −1 % (reply to ${r.customer})`, `terms-${region}`);
 
-        return { text: `${r.customer} agreed: new orders are on a letter of credit at sight with prices 1 % lower. Cash arrives about 10 days after shipment.`, tone: 'positive' };
+        return { text: `${r.customer} agreed. New orders are paid by letter of credit at sight, and our prices are 1 % lower. The cash arrives about 10 days after shipment.`, tone: 'positive' };
       }
 
       repAdd(s, region, -2);
       s.effects.push({ id: `${msg.id}-terms`, eventId: msg.id, label: `${r.customer}: orders −5 % (terms request declined)`, start: s.day, end: s.day + 29, effect: { kind: 'demand', region, product: 'ALL', factor: 0.95 } });
 
-      return { text: `${r.customer} accepted our answer, but will spread some orders to other suppliers for a few weeks.`, tone: 'neutral' };
+      return { text: `${r.customer} accepted our answer, but will give some orders to other suppliers for a few weeks.`, tone: 'neutral' };
     }
 
-    // ── Customer offers early payment against a discount ──
+    // Customer offers early payment against a discount
     case 'earlyPay': {
       const region = regionIn(d);
       const r = REGIONS[region];
@@ -904,7 +892,7 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
       return { text: `${r.customer} will pay ${inrShort(net)} on the next bank day. The ${fp(p)} discount (${inrShort(disc)}) is booked as a credit note.`, tone: 'neutral' };
     }
 
-    // ── Customer short-paid an invoice ──
+    // Customer short-paid an invoice
     case 'deduction': {
       const region = regionIn(d);
       const it = s.arItems.find((i) => i.id === d.arId);
@@ -918,7 +906,7 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
 
         if (!missed) repAdd(s, region, 0.5);
 
-        return { text: `Credit note issued for the deduction. ${missed ? 'Accounts booked it as a customer claim.' : `${who} appreciated the quick settlement.`}`, tone: 'neutral' };
+        return { text: `Credit note issued for the deduction. ${missed ? 'Accounts booked it as a customer claim.' : `${who} was happy with that.`}`, tone: 'neutral' };
       }
 
       if (choice === 'insist') {
@@ -935,7 +923,7 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
         s.stats.claimsINR += creditNoteAR(s, it, it.fcOpen, memo('claim upheld by customer'));
         repAdd(s, region, -2);
 
-        return { text: `${who} refused to pay the deduction. We had to issue the credit note anyway – and the argument cost some goodwill.`, tone: 'negative' };
+        return { text: `${who} refused to pay the rest. We had to give the credit note anyway and lost some goodwill.`, tone: 'negative' };
       }
 
       const half = r2(it.fcOpen / 2);
@@ -944,10 +932,10 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
       it.payDay = nextBankDay(s.day + rng.int(7, 12));
       s.stats.claimsRecoveredINR += it.bookedINR;
 
-      return { text: `${who} accepted the split: credit note for half, the other ${money(it.fcOpen, it.currency)} by about ${dateLabel(it.payDay)}.`, tone: 'positive' };
+      return { text: `${who} agreed. We gave a credit note for half, and they will pay the other ${money(it.fcOpen, it.currency)} by about ${dateLabel(it.payDay)}.`, tone: 'positive' };
     }
 
-    // ── Customer asks for more time on an invoice ──
+    // Customer asks for more time on an invoice
     case 'payExtension': {
       const region = regionIn(d);
       const it = s.arItems.find((i) => i.id === d.arId);
@@ -961,34 +949,34 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
 
         if (!missed) repAdd(s, region, 1);
 
-        return { text: `${missed ? `${who} took our silence as a yes: ` : ''}invoice ${it.ref} will be paid around ${dateLabel(it.payDay)}.`, tone: 'neutral' };
+        return { text: `${missed ? `${who} took that as a yes. ` : ''}Invoice ${it.ref} will be paid around ${dateLabel(it.payDay)}.`, tone: 'neutral' };
       }
 
       if (choice === 'ten') {
         if (rng.chance(0.65)) {
           it.payDay = later(10);
 
-          return { text: `${who} accepted 10 days: payment expected around ${dateLabel(it.payDay)}.`, tone: 'positive' };
+          return { text: `${who} accepted 10 days. Expect the payment around ${dateLabel(it.payDay)}.`, tone: 'positive' };
         }
 
         it.payDay = later(20);
 
-        return { text: `${who} said they cannot manage before ${dateLabel(it.payDay)} after all.`, tone: 'negative' };
+        return { text: `${who} said they can’t pay before ${dateLabel(it.payDay)}.`, tone: 'negative' };
       }
 
       if (rng.chance(clamp(0.45 + (s.reputation[region] - 80) * 0.01, 0.2, 0.7))) {
         it.payDay = Math.min(it.payDay, paymentRunDay(region, it.dueDay));
 
-        return { text: `${who} found the money: payment expected around ${dateLabel(it.payDay)}.`, tone: 'positive' };
+        return { text: `${who} found the money. Expect the payment around ${dateLabel(it.payDay)}.`, tone: 'positive' };
       }
 
       it.payDay = later(15);
       repAdd(s, region, -2);
 
-      return { text: `${who} could not pay on time anyway – expect it around ${dateLabel(it.payDay)} – and was unhappy with our tone.`, tone: 'negative' };
+      return { text: `${who} could not pay on time. Expect the payment around ${dateLabel(it.payDay)}. We also lost some goodwill.`, tone: 'negative' };
     }
 
-    // ── Vetted supplier warns of a delay ──
+    // Vetted supplier warns of a delay
     case 'supplierDelay': {
       const po = s.pos.find((p) => p.id === d.poId);
 
@@ -1006,7 +994,7 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
         s.stats.expediteCost += cost;
         s.stats.expeditedPOs++;
 
-        return { text: `PO ${po.id} will arrive on ${dateLabel(po.eta)}; ${inrShort(cost)} booked to expediting.`, tone: 'neutral' };
+        return { text: `PO ${po.id} will arrive on ${dateLabel(po.eta)}. ${inrShort(cost)} was booked as expediting.`, tone: 'neutral' };
       }
 
       po.promisedEta = po.eta;
@@ -1015,7 +1003,7 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
       return { text: `PO ${po.id} will arrive on ${dateLabel(po.eta)}.`, tone: 'neutral' };
     }
 
-    // ── MSME supplier chases an overdue invoice ──
+    // MSME supplier chases an overdue invoice
     case 'msmeReminder': {
       const vid = String(d.vendorId);
       const v = VENDORS[vid];
@@ -1034,10 +1022,10 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
           paid += amt;
         }
 
-        if (!paid) return { error: 'Not enough room in the cash-credit limit to pay them now – bring cash in first, or ask them for more time.' };
+        if (!paid) return { error: 'There is not enough room in the cash-credit limit to pay them now. Get some cash in first, or ask them for more time.' };
         relAdd(s, vid, 2);
 
-        return { text: `Paid ${inrShort(paid)} to ${shortName(v.name)}${paid < items.reduce((a, i) => a + i.fcOpen, paid) ? ' – the bank limit did not stretch to everything' : ''}.`, tone: 'positive' };
+        return { text: `Paid ${inrShort(paid)} to ${shortName(v.name)}${paid < items.reduce((a, i) => a + i.fcOpen, paid) ? '. The bank limit was not enough for the rest' : ''}.`, tone: 'positive' };
       }
 
       if (choice === 'time') {
@@ -1045,12 +1033,12 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
           vr.graceUntil = s.day + 7;
           relAdd(s, vid, -3);
 
-          return { text: `${CONTACTS[vid].person} will wait until ${dateLabel(vr.graceUntil)} – interest keeps running.`, tone: 'positive' };
+          return { text: `${CONTACTS[vid].person} will wait until ${dateLabel(vr.graceUntil)}. The interest keeps running.`, tone: 'positive' };
         }
 
         relAdd(s, vid, -2);
 
-        return { text: `${CONTACTS[vid].person} refused: pay soon or they will stop dispatches.`, tone: 'negative' };
+        return { text: `${CONTACTS[vid].person} said no. If we don’t pay soon, they will stop taking our orders.`, tone: 'negative' };
       }
 
       relAdd(s, vid, -1);
@@ -1058,7 +1046,7 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
       return { text: `${shortName(v.name)} will put us on credit hold if the invoices stay unpaid.`, tone: 'negative' };
     }
 
-    // ── Customer cuts an order ──
+    // Customer cuts an order
     case 'orderCut': {
       const region = regionIn(d);
       const o = s.salesOrders.find((x) => x.id === d.soId);
@@ -1070,7 +1058,7 @@ function handle(s: SimState, rng: Rng, msg: InboxMessage, choice: string, missed
         o.slowPay = 15;
         repAdd(s, region, -3);
 
-        return { text: `${REGIONS[region].customer} will take the full ${num(o.qty)} – but will pay about two weeks later and was not happy.`, tone: 'neutral' };
+        return { text: `${REGIONS[region].customer} will take the full ${num(o.qty)}, but will pay about two weeks later. We also lost some goodwill.`, tone: 'neutral' };
       }
 
       const before = o.qty;

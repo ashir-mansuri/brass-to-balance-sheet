@@ -1,4 +1,3 @@
-// ─────────────────────────────────────────────────────────────
 // Daily simulation engine. advance() clones the state and runs each
 // calendar day in a fixed order so results are deterministic:
 //  FX (trading days) → events → goods receipts (plant days) → transfers
@@ -6,7 +5,6 @@
 //  → deliveries → cancellations → collections & payments (bank days)
 //  → incentives → forwards → GST (GSTR-3B on the 20th) → advance tax
 //  → drawing power (month end) → period costs → history → quarter close
-// ─────────────────────────────────────────────────────────────
 import { ADVANCE_TAX, dayOfMonth, isMonthEnd, monthName, weekday } from '../data/calendar';
 import {
   DEPRECIATION_PER_DAY,
@@ -127,8 +125,8 @@ export function stepDay(s: SimState) {
   if (isQuarterEnd(d)) startClosing(s);
 }
 
-// ── FX random walk (trading days) with gentle mean reversion ─
-// ── Scenario events & effects ────────────────────────────────
+// FX random walk (trading days) with gentle mean reversion
+// Scenario events & effects
 function expireEffects(s: SimState) {
   const ended = s.effects.filter((e) => e.end < s.day);
 
@@ -261,12 +259,12 @@ function expireOffers(s: SimState) {
       o.status = 'expired';
       s.reputation[o.region] = Math.max(20, s.reputation[o.region] - 2);
       s.stats.offersDeclined++;
-      addNews(s, `${REGIONS[o.region].customer} request ${o.id} expired without a reply – reputation −2`, 'demand', 'warning');
+      addNews(s, `${REGIONS[o.region].customer} request ${o.id} expired without a reply (reputation −2)`, 'demand', 'warning');
     }
   }
 }
 
-// ── Inbound: MIGO goods receipt, then MIRO invoice verification ─
+// Inbound: MIGO goods receipt, then MIRO invoice verification
 function receivePurchaseOrders(s: SimState, rng: Rng) {
   for (const po of s.pos) {
     if (po.status !== 'open' || po.eta > s.day || !isPlantDay(s.day, po.hub)) continue;
@@ -292,7 +290,7 @@ function notifyPoDelays(s: SimState) {
   for (const po of s.pos) {
     if (po.status === 'open' && !po.delayNotified && s.day >= po.promisedEta && po.eta > po.promisedEta) {
       const v = VENDORS[po.vendorId];
-      addNews(s, `${v.name} missed the promised date on PO ${po.id} – revised arrival in ${po.eta - s.day} days`, 'logistics', 'warning', `Vendor on-time reliability is ${Math.round(v.reliability * 100)} %.`);
+      addNews(s, `${v.name} missed the promised date on PO ${po.id}, which now arrives in ${po.eta - s.day} days`, 'logistics', 'warning', `Vendor on-time reliability is ${Math.round(v.reliability * 100)} %.`);
       po.delayNotified = true;
       po.promisedEta = po.eta;
     }
@@ -326,7 +324,7 @@ function runAutoReorder(s: SimState, rng: Rng) {
   }
 }
 
-// ── Production & labour absorption ───────────────────────────
+// Production & labour absorption
 export const otCapQuarter = (hub: HubId) => HUBS[hub].workers * OT_CAP_PER_WORKER_QUARTER;
 
 function runProduction(s: SimState) {
@@ -404,7 +402,7 @@ function runProduction(s: SimState) {
 
     if (s.settings.overtime[hub] && otRoom > 0 && otCapQuarter(hub) - s.otUsedQ[hub] <= 0.01 && !s.stats.otCapHit.includes(hub)) {
       s.stats.otCapHit.push(hub);
-      addNews(s, `${HUBS[hub].name}: quarterly overtime cap reached (144 h per worker) – no more overtime until next quarter`, 'ops', 'warning', 'OSH Code limit. Plan regular capacity, shift work to the other plant, or build stock earlier.');
+      addNews(s, `${HUBS[hub].name}: no more overtime until next quarter (limit of 144 h per worker reached)`, 'ops', 'warning', 'This is the legal limit (OSH Code). You can move work to the other plant or build stock earlier next time.');
     }
 
     s.stats.idleCost += idleCost;
@@ -418,7 +416,7 @@ function runProduction(s: SimState) {
   }
 }
 
-// ── Demand & sales orders ────────────────────────────────────
+// Demand & sales orders
 function pickDestination(rng: Rng) {
   const x = rng.next();
   let acc = 0;
@@ -520,7 +518,7 @@ function creditRecheck(s: SimState) {
 
   for (const rid of keysOf(released)) {
     const n = released[rid] ?? 0;
-    addNews(s, `Credit check: ${n} blocked order${n > 1 ? 's' : ''} for ${REGIONS[rid].customer} released automatically – exposure back within the limit`, 'credit', 'positive');
+    addNews(s, `Credit check: ${n} blocked order${n > 1 ? 's' : ''} for ${REGIONS[rid].customer} released automatically because the customer is back within the limit`, 'credit', 'positive');
   }
 
   const newly = s.salesOrders.filter((o) => o.status === 'open' && o.creditBlock && o.day === s.day);
@@ -551,7 +549,7 @@ function cancelLateOrders(s: SimState) {
   for (const rid of keysOf(agg)) {
     const a = agg[rid] ?? { n: 0, units: 0 };
     const r = REGIONS[rid];
-    addNews(s, `${r.customer} cancelled ${a.n} overdue order${a.n > 1 ? 's' : ''} (${num(a.units)} units lost) – reputation down`, 'demand', 'critical');
+    addNews(s, `${r.customer} cancelled ${a.n} overdue order${a.n > 1 ? 's' : ''} (${num(a.units)} units lost), and your reputation went down`, 'demand', 'critical');
   }
 }
 
@@ -563,7 +561,7 @@ function trackStockouts(s: SimState) {
   }
 }
 
-// ── Cash: collections, payments, incentives, forwards ────────
+// Cash: collections, payments, incentives, forwards
 function collectReceivables(s: SimState, rng: Rng) {
   for (const it of s.arItems) {
     if (it.status !== 'open' || it.payDay > s.day) continue;
@@ -598,14 +596,14 @@ function payPayables(s: SimState) {
       const vr = s.partners.vendors[vid];
 
       if (vr) vr.rel = Math.max(5, vr.rel - 6);
-      addNews(s, `${VENDORS[vid].name} puts Malabar on CREDIT HOLD – overdue invoices unpaid`, 'credit', 'critical', 'New POs to this vendor are blocked until the overdue amount is cleared.');
+      addNews(s, `${VENDORS[vid].name} put you on credit hold because invoices are overdue`, 'credit', 'critical', 'You can’t place new orders with them until you have paid the overdue amount.');
     } else if (!overdue && s.vendorHold[vid] && !s.apItems.some((i) => i.status === 'open' && !i.disputed && i.partnerId === vid && i.dueDay < s.day - 2)) {
       delete s.vendorHold[vid];
       addNews(s, `${VENDORS[vid].name} lifts the credit hold`, 'credit', 'positive');
     }
   }
 
-  if (deferred.size && s.day % 3 === 0) addNews(s, `Liquidity crunch: ${deferred.size} vendor payment${deferred.size > 1 ? 's' : ''} deferred – cash-credit limit (drawing power) reached`, 'credit', 'critical');
+  if (deferred.size && s.day % 3 === 0) addNews(s, `${deferred.size} supplier payment${deferred.size > 1 ? 's' : ''} postponed because the bank limit (drawing power) is reached`, 'credit', 'critical');
 }
 
 function creditIncentives(s: SimState) {
@@ -636,7 +634,7 @@ function settleForwards(s: SimState) {
   }
 }
 
-// ── GST: GSTR-3B per registration on the 20th, refunds ───────
+// GST: GSTR-3B per registration on the 20th, refunds
 function gstCycle(s: SimState) {
   if (isMonthEnd(s.day)) {
     s.gst.pending = { label: `${monthName(s.day)} ${s.day <= 275 ? 2027 : 2028}`, reg: { KL: cloneLedger(s.gst.reg.KL), MH: cloneLedger(s.gst.reg.MH) } };
@@ -667,7 +665,7 @@ function gstCycle(s: SimState) {
       parts.push(`${reg === 'KL' ? 'Kerala' : 'Maharashtra'}: paid ${inrShort(cashT)}, credit left ${inrShort(sumHeads(cur.itc))}`);
     }
 
-    addNews(s, `GSTR-3B (${p.label}) filed – ${parts.join(' · ')}`, 'policy', 'info', 'IGST credit is used first; CGST credit cannot pay SGST (or vice versa), and credit in one state cannot pay tax in another.');
+    addNews(s, `GSTR-3B (${p.label}) filed: ${parts.join(' · ')}`, 'policy', 'info', 'IGST credit is used first. CGST credit can’t pay SGST or the other way round, and credit in one state can’t pay tax in another.');
     s.gst.pending = null;
   }
 
@@ -683,7 +681,7 @@ function gstCycle(s: SimState) {
   }
 }
 
-// ── Advance tax (Sec 211 instalments) ────────────────────────
+// Advance tax (Sec 211 instalments)
 function taxableYTD(s: SimState) {
   return plYTD(s).pbt + msmeDisallowance(s);
 }
@@ -701,7 +699,7 @@ function advanceTax(s: SimState) {
   addNews(s, `Advance tax of ${inrShort(due)} paid (cumulative ${Math.round(inst.cum * 100)} % of estimated FY tax)`, 'policy', 'info');
 }
 
-// ── Drawing power from the month-end stock statement ─────────
+// Drawing power from the month-end stock statement
 function updateDrawingPower(s: SimState) {
   const before = creditLimit(s);
   s.market.drawingPower = computeDrawingPower(s);
@@ -711,7 +709,7 @@ function updateDrawingPower(s: SimState) {
     addNews(s, `Bank updates drawing power from the ${monthName(s.day)} stock statement: usable cash credit ${inrShort(after)} (sanctioned ${inrShort(s.market.odLimit)})`, 'credit', after < before ? 'warning' : 'info', '75 % of paid stock (inventory − trade creditors − goods received not yet invoiced) + 60 % of receivables up to 90 days old.');
 }
 
-// ── Period costs: overheads, depreciation, holding, interest ─
+// Period costs: overheads, depreciation, holding, interest
 function dailyCosts(s: SimState) {
   const inv = inventoryValue(s);
   const holding = r2((inv * HOLDING_RATE) / 365);

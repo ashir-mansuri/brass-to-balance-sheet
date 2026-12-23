@@ -223,7 +223,7 @@ function Shell() {
           {module === 'fx' && <TreasuryWorkspace />}
           {module === 'log' && <DecisionLog onOpenDebrief={setViewDebrief} />}
           <footer className="pb-2 pt-6 text-[12px] text-muted">
-            Educational simulation with fictional companies and data. ERP processes modelled on SAP-style transactions; not affiliated with or endorsed by SAP SE. Created by Ashir Mansuri.
+            Educational simulation with fictional companies and data. The processes are modelled on SAP-style transactions. The game is not affiliated with or endorsed by SAP SE. Created by Ashir Mansuri.
           </footer>
         </main>
       </div>

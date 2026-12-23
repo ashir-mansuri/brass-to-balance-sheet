@@ -1,8 +1,6 @@
-// ─────────────────────────────────────────────────────────────
 // Core domain types for the Brass to Balance Sheet simulation engine (company: Malabar Precision & Exports).
 // Everything in /engine is pure TypeScript (no React) so it can be
 // unit-tested or reused (e.g. a CLI replay for faculty).
-// ─────────────────────────────────────────────────────────────
 
 export type Currency = 'INR' | 'USD' | 'EUR';
 
@@ -51,7 +49,7 @@ export interface JournalLine { acc: AccountId; amt: number; cat?: CashCategory }
 
 export interface JournalEntry { id: number; day: number; memo: string; ref?: string; lines: JournalLine[] }
 
-// ── Master data ──────────────────────────────────────────────
+// Master data
 export interface Material {
   id: MaterialId;
   name: string;
@@ -184,7 +182,7 @@ export interface Hub {
   storageUnits: number;
 }
 
-// ── Transactions ─────────────────────────────────────────────
+// Transactions
 export interface PurchaseOrder {
   id: string;
   day: number;
@@ -357,7 +355,7 @@ export interface NewsItem {
   notify?: boolean;
 }
 
-// ── Effects & scenario ───────────────────────────────────────
+// Effects & scenario
 export type Effect =
   | { kind: 'transitDelay'; lanes: LaneId[]; days: number; hub?: HubId }
   | { kind: 'freight'; lanes: LaneId[]; factor: number }
@@ -409,7 +407,7 @@ export interface ScenarioEvent {
   pause?: boolean;
 }
 
-// ── Messages from customers & suppliers (inbox) ──────────────
+// Messages from customers & suppliers (inbox)
 export type MessageKind =
   | 'supplierPrice'
   | 'competitor'
@@ -484,7 +482,7 @@ export interface CustomerRelation {
   lastExtension: number;
 }
 
-// ── Stats & summaries ────────────────────────────────────────
+// Stats & summaries
 export interface QuarterStats {
   ordersClosed: number;
   ordersOTIF: number;

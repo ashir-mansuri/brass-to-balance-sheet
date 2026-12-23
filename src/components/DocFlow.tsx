@@ -110,7 +110,7 @@ function poNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
   if (p.grDoc)
     nodes.push({
       tcode: 'MR11', title: 'GR/IR clearing account', status: Math.abs(p.grir) < 0.01 ? { tone: 'good', text: 'Balanced' } : { tone: 'warn', text: `${p.grir > 0 ? 'Credit' : 'Debit'} ${inr(Math.abs(p.grir))}` },
-      lines: [p.grir > 0.01 ? 'Goods received, not yet invoiced – an accrued liability' : p.grir < -0.01 ? 'Invoiced quantity above goods received' : p.grirCleared ? `Residue of ${inr(Math.abs(p.grirCleared))} written off at period end` : 'GR value = invoice value at PO price'],
+      lines: [p.grir > 0.01 ? 'Goods received, not yet invoiced (accrued liability)' : p.grir < -0.01 ? 'Invoiced quantity above goods received' : p.grirCleared ? `Residue of ${inr(Math.abs(p.grirCleared))} written off at period end` : 'GR value = invoice value at PO price'],
     });
 
   return { head: `Purchase order ${p.id} · ${v.name} · ${m.name}`, nodes };
@@ -145,7 +145,7 @@ function soNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
       );
   }
 
-  if (!o.flow.length && o.status === 'open') nodes.push({ tcode: 'VL01N', title: 'Outbound delivery', pending: true, lines: [o.creditBlock ? 'Blocked – no delivery until credit release' : 'Waiting for stock / ship window'] });
+  if (!o.flow.length && o.status === 'open') nodes.push({ tcode: 'VL01N', title: 'Outbound delivery', pending: true, lines: [o.creditBlock ? 'Blocked, no delivery until credit release' : 'Waiting for stock / ship window'] });
 
   return { head: `Sales order ${o.id} · ${r.customer} · ${p.short}`, nodes };
 }
@@ -180,7 +180,7 @@ function DocFlowModal({ target, onClose }: { target: NonNullable<Target>; onClos
   return (
     <Sheet wide title="Document flow" subtitle={data ? data.head : undefined} icon="book" onClose={onClose}>
       {!data ? (
-        <p className="text-sm text-muted">This document has been archived (only recent documents are kept in the cockpit).</p>
+        <p className="text-sm text-muted">This document is no longer available. The game keeps only recent documents.</p>
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center justify-end gap-2">

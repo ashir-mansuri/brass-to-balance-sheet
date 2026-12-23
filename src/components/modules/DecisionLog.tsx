@@ -49,10 +49,10 @@ export function ReportButtons() {
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={async () => flash((await downloadText(`${base}.csv`, reportToCSV(state), 'text/csv;charset=utf-8')) ? 'CSV saved' : 'Download not completed – try again or use Copy JSON')}>
+        <Button variant="primary" onClick={async () => flash((await downloadText(`${base}.csv`, reportToCSV(state), 'text/csv;charset=utf-8')) ? 'CSV saved' : 'Download not completed. Try again or use Copy JSON.')}>
           <Icon name="download" size={16} /> Download CSV
         </Button>
-        <Button onClick={async () => flash((await downloadText(`${base}.json`, JSON.stringify(buildReport(state), null, 2), 'application/json')) ? 'JSON saved' : 'Download not completed – try again or use Copy JSON')}>
+        <Button onClick={async () => flash((await downloadText(`${base}.json`, JSON.stringify(buildReport(state), null, 2), 'application/json')) ? 'JSON saved' : 'Download not completed. Try again or use Copy JSON.')}>
           <Icon name="download" size={16} /> Download JSON
         </Button>
         <Button variant="ghost" onClick={async () => flash((await copyText(JSON.stringify(buildReport(state), null, 2))) ? 'Report JSON copied to clipboard' : 'Clipboard not available')}>
@@ -74,7 +74,7 @@ export function DecisionLog({ onOpenDebrief }: { onOpenDebrief: (q: number) => v
     <div className="space-y-4">
       <ModuleHint module="log" />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Card guide="log-student" title="Student details" subtitle="Printed on the report so faculty can identify the submission">
+        <Card guide="log-student" title="Student details" subtitle="Printed on your report, so your lecturer knows it is yours">
           <StudentForm />
         </Card>
         <Card guide="log-report" title="Session report" subtitle={`Seed ${state.seed} · day ${state.day}/${TOTAL_DAYS} · fingerprint ${fingerprint(state)}`}>
@@ -83,7 +83,7 @@ export function DecisionLog({ onOpenDebrief }: { onOpenDebrief: (q: number) => v
             <span className="text-sm text-muted">{score === null ? 'Overall score appears after Q1' : `overall score · grade ${gradeOf(score)} · average of ${state.quarters.length} quarter${state.quarters.length > 1 ? 's' : ''}`}</span>
           </div>
           <ReportButtons />
-          <p className="mt-2 text-[12px] text-muted">CSV opens in Excel / Google Sheets: quarter results, P&L, balance sheet, every decision and the debrief notes. JSON is the same data, machine-readable.</p>
+          <p className="mt-2 text-[12px] text-muted">The CSV file opens in Excel or Google Sheets. It has your quarter results, P&L, balance sheet, all decisions and the debrief notes. The JSON file has the same data for other programs.</p>
         </Card>
       </div>
       {state.quarters.length > 0 && (
@@ -128,7 +128,7 @@ export function DecisionLog({ onOpenDebrief }: { onOpenDebrief: (q: number) => v
       )}
       <Card
         title="Decision log"
-        subtitle={`${state.decisions.length} decisions · repeated nudges on the same day are merged`}
+        subtitle={`${state.decisions.length} decisions. Repeated changes to one setting on the same day count once.`}
         actions={
           <Select className="h-9" value={mod} onChange={(e) => setMod(oneOf(['ALL', ...MODS], e.target.value, 'ALL'))}>
             <option value="ALL">All modules</option>

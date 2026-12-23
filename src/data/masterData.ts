@@ -1,8 +1,6 @@
-// ─────────────────────────────────────────────────────────────
 // Master data for "Malabar Precision & Exports Ltd." (fictional).
 // Change numbers here to re-balance the game — the engine reads
 // everything from this file and scenario.ts.
-// ─────────────────────────────────────────────────────────────
 import type { Hub, HubId, Material, MaterialId, Product, ProductId, Region, RegionId, StateCode, Vendor } from '../engine/types';
 
 export type { StateCode } from '../engine/types';
@@ -16,10 +14,10 @@ export const COMPANY = {
   cin: 'U29199KL2009PLC0XXXXX (fictional)',
 };
 
-// ── Calendar (real dates – see calendar.ts) ─────────────────
+// Calendar (real dates – see calendar.ts)
 export { MONTHS, QUARTERS, TOTAL_DAYS } from './calendar';
 
-// ── Rates checked Nov 2026 (verify before each new batch) ───
+// Rates checked Nov 2026 (verify before each new batch)
 export const GST_RATE = 0.18; // GST standard rate: CGST 9 % + SGST 9 % within a state, IGST 18 % across states / on imports
 export const SWS_RATE = 0.1; // Social Welfare Surcharge, levied on (BCD + AIDC)
 export const INSURANCE_RATE = 0.01125; // deemed insurance in customs value when actual is not declared
@@ -29,14 +27,13 @@ export const BANK_RATE = 0.0575; // RBI Bank Rate (repo + 25 bps) – drives MSM
 export const MSME_MULTIPLE = 3; // MSMED Act s.16: compound interest, monthly rests, at 3× the Bank Rate
 export const OD_SPREAD = 0.05; // cash-credit rate = repo + spread (repo-linked EBLR loan)
 
-// ── Labour (OSH Code / Code on Wages, in force from 21 Nov 2025) ─
-export const SHIFT_HOURS = 8;
+// Labour (OSH Code / Code on Wages, in force from 21 Nov 2025)
 export const LABOUR_RATE = 300; // ₹ per regular labour hour (fixed payroll)
 export const OT_RATE = 600; // overtime at twice the ordinary rate
 export const OT_HOURS_PER_WORKER_DAY = 2; // practical daily overtime per worker
 export const OT_CAP_PER_WORKER_QUARTER = 144; // legal cap: 144 h per worker per quarter
 
-// ── Costs & finance ──────────────────────────────────────────
+// Costs & finance
 export const OVERHEAD_PER_DAY = 90_000; // admin salaries, rent, utilities, marketing (every calendar day)
 export const FIXED_ASSETS_OPENING = 4_20_00_000;
 export const DEPRECIATION_PER_DAY = Math.round((FIXED_ASSETS_OPENING * 0.08) / 366);
@@ -90,7 +87,7 @@ export const CREDIT_LIMITS = { IN: 1_10_00_000, EU: 1_40_00_000, GCC: 90_00_000 
 export const RODTEP_DAYS = 30; // shipping bill → e-scrip credited in the ledger
 export const DRAWBACK_DAYS = 7; // All-Industry-Rate drawback credited to bank
 
-// ── GST registrations (one per state – each plant is a "distinct person") ─
+// GST registrations (one per state – each plant is a "distinct person")
 export const STATE_NAME: Record<StateCode, string> = { KL: 'Kerala', MH: 'Maharashtra', TN: 'Tamil Nadu', GJ: 'Gujarat', DL: 'Delhi' };
 
 export const REGISTRATIONS: Record<'KL' | 'MH', { gstin: string; hub: HubId; name: string }> = {
@@ -98,7 +95,7 @@ export const REGISTRATIONS: Record<'KL' | 'MH', { gstin: string; hub: HubId; nam
   MH: { gstin: '27AAJCM4721K1Z4', hub: 'PUNE', name: 'Maharashtra (Pune plant)' },
 };
 
-// ── Plants / warehouses ──────────────────────────────────────
+// Plants / warehouses
 export const HUBS: Record<HubId, Hub> = {
   KOCHI: {
     id: 'KOCHI',
@@ -124,7 +121,7 @@ export const HUBS: Record<HubId, Hub> = {
 
 export const HUB_IDS: HubId[] = ['KOCHI', 'PUNE'];
 
-// ── Materials & products ─────────────────────────────────────
+// Materials & products
 // Customs rates are indicative (ICEGATE calculators, Nov 2026). AIDC is a % of BCD.
 export const MATERIALS: Record<MaterialId, Material> = {
   BRASS: { id: 'BRASS', name: 'CNC Brass Core', unit: 'pcs', hsn: '8481 90 90', usedIn: 'VALVE', bcd: 0.075, aidc: 0.075, seaFreight: 20, airFreight: 70 },
@@ -166,7 +163,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
 
 export const PRODUCT_IDS: ProductId[] = ['VALVE', 'SGC'];
 
-// ── Vendors ──────────────────────────────────────────────────
+// Vendors
 export const VENDORS: Record<string, Vendor> = {
   V100: {
     id: 'V100',
@@ -320,7 +317,7 @@ export const VENDORS: Record<string, Vendor> = {
     msme: false,
     gstin: '— (foreign trader, unvetted)',
     gstValid: true,
-    gstNote: 'IGST claimable; no supplier audit on file',
+    gstNote: 'IGST claimable. No supplier audit on file',
     advancePct: 1,
     netDays: 0,
     moq: 1000,
@@ -336,7 +333,7 @@ export const VENDOR_IDS = Object.keys(VENDORS);
 /** Domestic benchmark vendor per material – used to measure import savings. */
 export const BENCHMARK_VENDOR: Record<MaterialId, string> = { BRASS: 'V100', SEAL: 'V100', MCU: 'V110', ENCL: 'V110' };
 
-// ── Sales regions & customers ────────────────────────────────
+// Sales regions & customers
 export const REGIONS: Record<RegionId, Region> = {
   IN: {
     id: 'IN',
@@ -441,7 +438,7 @@ export const IN_DESTINATIONS: { state: StateCode; city: string; share: number; h
   { state: 'DL', city: 'Delhi NCR', share: 0.25, hub: 'PUNE' },
 ];
 
-// ── Partner behaviour: customers, suppliers and rivals ───────
+// Partner behaviour: customers, suppliers and rivals
 // Assumptions for teaching (see docs/calibration.md). Frequencies are per invoice / per order.
 /** How each customer actually pays: Bharat in payment runs on the 10th and 25th, Südwerk in its Friday run, Al Noor whenever its cash allows */
 export const PAY_HABITS: Record<RegionId, { runDays?: number[]; runWeekday?: number }> = { IN: { runDays: [10, 25] }, EU: { runWeekday: 5 }, GCC: {} };
@@ -465,10 +462,7 @@ export const ORDER_CUT_RATE: Record<RegionId, number> = { IN: 0.002, EU: 0.015, 
 /** Opening relationship with each supplier (0–100) */
 export const VENDOR_REL_OPEN: Record<string, number> = { V100: 76, V110: 72, V120: 58, V200: 70, V210: 66, V220: 50 };
 
-/** Default reply window for a message, in days */
-export const MSG_DAYS = 5;
-
-// ── Opening position (Day 0) ─────────────────────────────────
+// Opening position (Day 0)
 export const OPENING = {
   cash: 1_40_00_000,
   shareCapital: 5_00_00_000,

@@ -1,8 +1,6 @@
-// ─────────────────────────────────────────────────────────────
 // Player actions (the reducer). Every decision is validated, posted
 // to the ledger where it has an accounting effect, and written to
 // the decision log that students submit to faculty.
-// ─────────────────────────────────────────────────────────────
 import {
   EXPEDITE_DOM_FIXED,
   EXPEDITE_DOM_PER_UNIT,
@@ -10,6 +8,8 @@ import {
   FWD_BANK_FEE,
   HUBS,
   MATERIALS,
+  OT_HOURS_PER_WORKER_DAY,
+  OT_RATE,
   PRODUCTS,
   REGIONS,
   STO_DAYS,
@@ -170,9 +170,9 @@ const CLOSING_OK = new Set<Action['type']>([
 ]);
 
 function apply(s: SimState, rng: Rng, a: Action) {
-  if (s.finished && !['SET_STUDENT'].includes(a.type)) return fail(s, 'The fiscal year is closed – reset to play again.');
+  if (s.finished && !['SET_STUDENT'].includes(a.type)) return fail(s, 'The fiscal year is closed. Reset the game to play again.');
 
-  if (s.closing && !CLOSING_OK.has(a.type)) return fail(s, 'The period-end close is in progress – finish the closing cockpit first (books are frozen)');
+  if (s.closing && !CLOSING_OK.has(a.type)) return fail(s, 'The period-end close is open. Finish the closing steps first.');
 
   switch (a.type) {
     case 'REPLY_MESSAGE': {
@@ -197,8 +197,8 @@ function apply(s: SimState, rng: Rng, a: Action) {
 
       if (inv.creditRejected) return fail(s, `${VENDORS[po.vendorId].name} has already refused a credit memo`);
       requestCreditMemo(s, rng, po);
-      logDecision(s, 'mm', 'Request vendor credit memo', `Invoice ${inv.doc} (${VENDORS[po.vendorId].name}, PO ${po.id}): ${inv.reason}. Expected by ${inv.creditDue! - s.day} days`);
-      toast(s, 'info', `Credit memo requested from ${VENDORS[po.vendorId].name} – invoice stays blocked until it arrives`);
+      logDecision(s, 'mm', 'Request vendor credit memo', `Invoice ${inv.doc} (${VENDORS[po.vendorId].name}, PO ${po.id}): ${inv.reason}. Expected in ${inv.creditDue! - s.day} days`);
+      toast(s, 'info', `Credit memo requested from ${VENDORS[po.vendorId].name}. The invoice stays blocked until it arrives.`);
 
       return;
     }
@@ -248,7 +248,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
       o.creditReleased = true;
       s.stats.creditReleasesManual++;
       logDecision(s, 'sd', 'Release credit-blocked order (UKM_CASE)', `SO ${o.id} for ${REGIONS[o.region].customer}: ${inrShort(orderValueINR(s, o))}, ${over > 0 ? `${inrShort(over)} above the limit` : 'within the limit'}`);
-      toast(s, 'success', `SO ${o.id} released – it will be delivered as stock allows`);
+      toast(s, 'success', `SO ${o.id} released. It ships when there is stock.`);
 
       return;
     }
@@ -287,7 +287,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
       if (!res.ok) return fail(s, res.error);
       const v = VENDORS[a.vendorId];
       logDecision(s, 'mm', 'Create purchase order', `${res.po.id}: ${num(res.po.qty)} ${MATERIALS[a.materialId].name} from ${v.name} @ ${money(res.po.unitPrice, v.currency)} → ${HUBS[a.hub].name}; promised day ${res.po.promisedEta}${res.po.advanceINR ? `; advance ${inrShort(res.po.advanceINR)}` : ''}`);
-      toast(s, 'success', `PO ${res.po.id} placed with ${v.name} – arrives ~day ${res.po.promisedEta}`);
+      toast(s, 'success', `PO ${res.po.id} placed with ${v.name}. It should arrive around day ${res.po.promisedEta}.`);
 
       return;
     }
@@ -304,7 +304,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
       let newEta: number;
 
       if (v.type === 'import') {
-        if (remaining <= 4) return fail(s, 'Arrives within 4 days anyway – air freight would not help');
+        if (remaining <= 4) return fail(s, 'It arrives within 4 days anyway, so air freight would not help');
         cost = po.qty * MATERIALS[po.materialId].airFreight + EXPEDITE_IMPORT_FIXED;
         newEta = s.day + 4;
       } else {
@@ -321,7 +321,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
       s.stats.expediteCost += cost;
       s.stats.expeditedPOs++;
       logDecision(s, 'mm', 'Expedite purchase order', `${po.id} → arrives day ${newEta}, cost ${inrShort(cost)}`);
-      toast(s, 'success', `PO ${po.id} expedited – now arriving day ${newEta}`);
+      toast(s, 'success', `PO ${po.id} expedited. It now arrives on day ${newEta}.`);
 
       return;
     }
@@ -342,7 +342,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
       s.stats.prodOrders++;
       const released = tryRelease(s, o);
       const p = PRODUCTS[a.productId];
-      logDecision(s, 'pp', 'Create production order', `${o.id}: ${num(qty)} × ${p.short} at ${HUBS[a.hub].name} (${num(qty * p.hours)} labour h)${released ? ' – released' : ' – waiting for components'}`);
+      logDecision(s, 'pp', 'Create production order', `${o.id}: ${num(qty)} × ${p.short} at ${HUBS[a.hub].name} (${num(qty * p.hours)} labour h)${released ? ', released' : ', waiting for components'}`);
 
       if (released) toast(s, 'success', `Production order ${o.id} released at ${HUBS[a.hub].name}`);
       else {
@@ -370,7 +370,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
 
     case 'SET_OVERTIME': {
       s.settings.overtime[a.hub] = a.on;
-      logDecision(s, 'pp', a.on ? 'Overtime ON' : 'Overtime OFF', `${HUBS[a.hub].name}: ${a.on ? '+40 % capacity at ₹480/h' : 'regular shifts only'}`, `ot-${a.hub}`);
+      logDecision(s, 'pp', a.on ? 'Overtime ON' : 'Overtime OFF', `${HUBS[a.hub].name}: ${a.on ? `up to ${OT_HOURS_PER_WORKER_DAY} h per worker a day at ₹${OT_RATE}/h` : 'regular shifts only'}`, `ot-${a.hub}`);
       toast(s, 'info', `Overtime ${a.on ? 'enabled' : 'disabled'} at ${HUBS[a.hub].name}`);
 
       return;
@@ -385,7 +385,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
 
       if (s.inventory[a.from][a.itemId] < qty) return fail(s, `Only ${num(s.inventory[a.from][a.itemId])} available at ${HUBS[a.from].name}`);
 
-      if (!isWorkingDay(s.day)) return fail(s, 'Trucks are not dispatched on Sundays / holidays – try the next working day');
+      if (!isWorkingDay(s.day)) return fail(s, 'Trucks don’t leave on Sundays and holidays. Try again on the next working day.');
       s.inventory[a.from][a.itemId] -= qty;
       const eta = s.day + STO_DAYS + stoDelay(s);
       const id = `47${String(++s.counters.sto).padStart(8, '0')}`;
@@ -406,7 +406,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
       );
       s.stats.stoCost += cost;
       logDecision(s, 'pp', 'Stock transfer order', `${id}: ${num(qty)} ${a.itemId} ${a.from} → ${a.to}, arrives day ${eta}, freight ${inrShort(cost)}, IGST ${inrShort(igst)} (credit in receiving state)`);
-      toast(s, 'success', `Transfer ${id} dispatched – arrives day ${eta}`);
+      toast(s, 'success', `Transfer ${id} is on its way and arrives on day ${eta}.`);
 
       return;
     }
@@ -444,7 +444,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
 
       if (!o || o.status !== 'open') return fail(s, 'Order not open');
 
-      if (o.creditBlock) return fail(s, `SO ${o.id} is credit-blocked – release it first (UKM_CASE)`);
+      if (o.creditBlock) return fail(s, `SO ${o.id} is on credit block. Release it first (UKM_CASE).`);
 
       if (!isWorkingDay(s.day)) return fail(s, 'No dispatches on Sundays / national holidays');
       const alloc = allocate(s, o, true);
@@ -467,7 +467,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
       s.stats.lostRevenue += remaining * o.priceFC * (o.currency === 'INR' ? 1 : s.fx[o.currency]);
       closeOrder(s, o, true);
       logDecision(s, 'sd', 'Reject / cancel sales order', `SO ${o.id}: ${num(remaining)} × ${PRODUCTS[o.productId].short} for ${REGIONS[o.region].customer}`);
-      toast(s, 'info', `SO ${o.id} cancelled – customer reputation reduced`);
+      toast(s, 'info', `SO ${o.id} cancelled. Your reputation with the customer went down.`);
 
       return;
     }
@@ -494,13 +494,13 @@ function apply(s: SimState, rng: Rng, a: Action) {
         s.reputation[of.region] = Math.min(100, s.reputation[of.region] + 1);
         logDecision(s, 'sd', 'Accept urgent customer request', `${of.id}: ${num(of.qty)} × ${PRODUCTS[of.productId].short} for ${r.customer} @ ${money(of.priceFC, r.currency)}, due day ${so.dueDay} (SO ${so.id})`);
 
-        if (!so.creditBlock) toast(s, 'success', `Accepted – SO ${so.id} due day ${so.dueDay}. Plan production for it.`);
+        if (!so.creditBlock) toast(s, 'success', `Accepted. SO ${so.id} is due on day ${so.dueDay}. Plan production for it.`);
       } else {
         of.status = 'declined';
         s.stats.offersDeclined++;
         s.reputation[of.region] = Math.max(20, s.reputation[of.region] - 1);
         logDecision(s, 'sd', 'Decline urgent customer request', `${of.id}: ${num(of.qty)} × ${PRODUCTS[of.productId].short} for ${r.customer}`);
-        toast(s, 'info', 'Request declined politely – small reputation cost');
+        toast(s, 'info', 'Request declined. Your reputation with the customer went down a little.');
       }
 
       return;
@@ -516,7 +516,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
       const underlying = a.direction === 'sell' ? ex.ar + ex.backlog - ex.sold : ex.ap + ex.po - ex.bought;
 
       if (amt > underlying + 1)
-        return fail(s, `FEMA rules: a forward must be backed by an underlying exposure – only ${a.currency} ${num(Math.max(0, underlying))} of ${a.direction === 'sell' ? 'receivables + order backlog' : 'payables + open import POs'} is unhedged`);
+        return fail(s, `FEMA rules: a forward must be backed by real business. Only ${a.currency} ${num(Math.max(0, underlying))} of ${a.direction === 'sell' ? 'receivables + order backlog' : 'payables + open import POs'} is unhedged`);
       const maturity = Math.min(TOTAL_DAYS, s.day + a.tenor);
 
       if (maturity <= s.day) return fail(s, 'Too late in the year to book a forward');
@@ -559,8 +559,8 @@ function apply(s: SimState, rng: Rng, a: Action) {
       if (total <= 0) return fail(s, 'No registration has refundable ITC (needs export turnover this quarter and at least ₹10,000)');
       s.gst.refundClaimedQuarter = q;
       s.stats.gstRefundClaimed += total;
-      logDecision(s, 'fico', 'File GST export refund', `RFD-01: ${parts.join('; ')} – credit expected day ${s.day + 45}`);
-      toast(s, 'success', `Refund claims filed for ${inrShort(total)} – expected in ~45 days`);
+      logDecision(s, 'fico', 'File GST export refund', `RFD-01: ${parts.join('; ')}, refund expected on day ${s.day + 45}`);
+      toast(s, 'success', `Refund claims filed for ${inrShort(total)}. The money should arrive in about 45 days.`);
 
       return;
     }

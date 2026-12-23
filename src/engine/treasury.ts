@@ -1,7 +1,5 @@
-// ─────────────────────────────────────────────────────────────
 // Treasury helpers: foreign-currency receipts & payments (bank card
 // rate margin vs EEFC account), and the bank's drawing power.
-// ─────────────────────────────────────────────────────────────
 import { DP_DEBTOR_MARGIN, DP_DEBTOR_MAX_AGE, DP_STOCK_MARGIN, FX_MARGIN } from '../data/masterData';
 import { JE, r2 } from './ledger';
 import type { CashCategory, FxCurrency, SimState } from './types';
