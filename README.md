@@ -22,8 +22,8 @@ Built with React + TypeScript + Tailwind CSS. No server and no database: it runs
 
 **Player guides (PDF).** Two guides can be downloaded inside the game, from the start screen and from **Help (?)**:
 
-* [Player's quick-start guide](public/Brass-to-Balance-Sheet-Quick-Start.pdf) – the goal and scoring, the first session, the daily routine, five common mistakes and a glossary (6 pages).
-* [Standard Operating Procedures](public/Brass-to-Balance-Sheet-SOPs.pdf) – 11 step-by-step procedures for the whole year, a glossary, a checklist and the list of transaction codes (21 pages).
+* [Player's quick-start guide](public/Brass-to-Balance-Sheet-Quick-Start.pdf) – the goal and scoring, the first session, the daily routine, five ways to lose points and a short glossary (3 pages).
+* [Standard Operating Procedures](public/Brass-to-Balance-Sheet-SOPs.pdf) – 11 step-by-step procedures for the whole year, a glossary, a checklist and the list of transaction codes (14 pages).
 
 **End of the year.** On 31 March the last close opens the final results: the **year score and grade** (the average of the four quarters) lead, with revenue, operating profit, profit after tax and cash from start to end, then Q4 in detail and a full-year table with a total row. Afterwards every page shows a *year closed* banner with buttons for the final results and the report, and the dashboard cards that would restart at zero (board score, on-time delivery, operating margin, cash change) show the whole year instead.
 
@@ -34,7 +34,7 @@ Built with React + TypeScript + Tailwind CSS. No server and no database: it runs
 
 | Screen | What students see |
 |---|---|
-| **My Home** | A launchpad in four sections. **To-Dos**: one card per situation that needs attention, with where to act. **Insights**: cash balance (with a chart from day 0 showing ₹0, the cash-credit band and the dotted bank limit, hover for any day), board score with a bar per part (profit · on time · cash), factory load, working capital, inventory, on-time delivery, net GST, operating margin, open orders, parts running low, EUR/INR and demand vs shipments. **Apps**: launch tiles for the screens used most (all 22 on request), with live numbers such as orders running late. **News and market**: disruptions, market prices and news. **Tap any insight card** and a panel slides in from the right with the full breakdown (drawing-power calculation, cash-flow lines, GST per state registration, P&L, stock by plant, exposure table) and a button to the right screen |
+| **My Home** | A launchpad in four sections. **To-Dos**: one card per situation that needs attention, with where to act. **Insights**: cash balance (with a chart from day 0 showing ₹0, the cash-credit band and the dotted bank limit, hover for any day), board score with a bar per part (profit · on time · cash), factory load, working capital, inventory, on-time delivery, net GST, operating margin, open orders, parts running low, EUR/INR and demand vs shipments. **Apps**: launch tiles for the screens used most (all 23 on request), with live numbers such as orders running late. **News and market**: disruptions, market prices and news. **Tap any insight card** and a panel slides in from the right with the full breakdown (drawing-power calculation, cash-flow lines, GST per state registration, P&L, stock by plant, exposure table) and a button to the right screen |
 
 Every workspace opens with four **headline cards** – one number each, tap to jump to the tab that explains it – followed by its tabs:
 
@@ -78,7 +78,7 @@ Controls sit in a floating footer toolbar at the bottom of the screen: the quart
 | Process | Steps and postings |
 |---|---|
 | Procure-to-pay | **ME21N** purchase order (down payment **F-48** for advance vendors) → **MIGO** goods receipt: Dr stock / Cr **GR/IR clearing** at PO price → **MIRO** vendor invoice: Dr GR/IR + GST credit / Cr vendor. Domestic invoices arrive 0–8 days after the goods; vendors bill their *current* list price and sometimes bill rejected parts or short-bill. Price more than ±1 % off the PO, or quantity above the goods receipt → **payment block**. Students request a credit memo (vetted vendors issue one in 3–7 days) or accept and release (**MRBR**). **F110** pays unblocked invoices on bank days – on the due date, or on the last discount day (Deccan 1.5 %/10 days, Kovai 2 %/10 days). |
-| Order-to-cash | **VA01** sales order with an automatic **credit check** (open receivables + open orders vs the customer's limit: India ₹1.1 Cr, EU ₹1.4 Cr, Gulf ₹90 L) → blocked orders are not delivered until the customer pays, the student releases them (**VKM3**) or raises the limit (**FD32**) → **VL01N** delivery → **VL02N** goods issue (Dr COGS / Cr finished goods) → **VF01** billing (Dr receivable / Cr revenue + GST) → **F-28** customer payment. |
+| Order-to-cash | **VA01** sales order with an automatic **credit check** (open receivables + open orders vs the customer's limit: India ₹1.1 Cr, EU ₹1.4 Cr, Gulf ₹90 L) → blocked orders are not delivered until the customer pays, the student releases them (**UKM_CASE**) or raises the limit (**UKM_BP**) → **VL01N** delivery → **VL02N** goods issue (Dr COGS / Cr finished goods) → **VF01** billing (Dr receivable / Cr revenue + GST) → **F-28** customer payment. |
 | Quarter close | **MR11** writes off GR/IR residues on purchase orders with a final invoice; **F.19** shows the rest as an accrued liability (goods received, not invoiced) or an asset (invoiced, not received) on the balance sheet. Then **FAGL_FCV** revaluation, tax provision and **OB52** period close. |
 
 **Customers, suppliers and rivals behave like real partners** (`src/engine/partners.ts`)

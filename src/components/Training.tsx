@@ -959,7 +959,7 @@ function SellLesson() {
         </p>
       </Section>
       <Watch>On time in full (OTIF) counts an order only if every unit ships by the promised date. When stock is short, the delivery-priority rule decides who waits – choose it deliberately rather than leaving it to chance.</Watch>
-      <Where items={[['Sales › Pricing & demand'], ['Payment terms & delivery rules'], ['Credit management', 'FD32'], ['Open orders', 'VA05']]} />
+      <Where items={[['Sales › Pricing & demand'], ['Payment terms & delivery rules'], ['Credit management', 'UKM_BP'], ['Open orders', 'VA05']]} />
       <QuickCheck q={quickChecks().sell} />
     </div>
   );

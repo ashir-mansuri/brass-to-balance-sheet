@@ -234,7 +234,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
         }
 
         s.stats.creditReleasesManual += list.length;
-        logDecision(s, 'sd', 'Mass release of credit-blocked orders (VKM3)', `${list.length} orders for ${REGIONS[a.region].customer}, ${inrShort(value)}; exposure now ${inrShort(creditExposure(s, a.region))} vs limit ${inrShort(s.settings.creditLimit[a.region])}`);
+        logDecision(s, 'sd', 'Mass release of credit-blocked orders (UKM_CASE)', `${list.length} orders for ${REGIONS[a.region].customer}, ${inrShort(value)}; exposure now ${inrShort(creditExposure(s, a.region))} vs limit ${inrShort(s.settings.creditLimit[a.region])}`);
         toast(s, 'success', `${list.length} order${list.length > 1 ? 's' : ''} released for ${REGIONS[a.region].customer}`);
 
         return;
@@ -247,7 +247,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
       o.creditBlock = false;
       o.creditReleased = true;
       s.stats.creditReleasesManual++;
-      logDecision(s, 'sd', 'Release credit-blocked order (VKM3)', `SO ${o.id} for ${REGIONS[o.region].customer}: ${inrShort(orderValueINR(s, o))}, ${over > 0 ? `${inrShort(over)} above the limit` : 'within the limit'}`);
+      logDecision(s, 'sd', 'Release credit-blocked order (UKM_CASE)', `SO ${o.id} for ${REGIONS[o.region].customer}: ${inrShort(orderValueINR(s, o))}, ${over > 0 ? `${inrShort(over)} above the limit` : 'within the limit'}`);
       toast(s, 'success', `SO ${o.id} released – it will be delivered as stock allows`);
 
       return;
@@ -259,7 +259,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
       if (!Number.isFinite(limit) || limit < 10_00_000 || limit > 5_00_00_000) return fail(s, 'Credit limit must be between ₹10 L and ₹5 Cr');
       const old = s.settings.creditLimit[a.region];
       s.settings.creditLimit[a.region] = limit;
-      logDecision(s, 'sd', 'Change customer credit limit (FD32)', `${REGIONS[a.region].customer}: ${inrShort(old)} → ${inrShort(limit)}`, `fd32-${a.region}`);
+      logDecision(s, 'sd', 'Change customer credit limit (UKM_BP)', `${REGIONS[a.region].customer}: ${inrShort(old)} → ${inrShort(limit)}`, `fd32-${a.region}`);
       toast(s, 'success', `Credit limit for ${REGIONS[a.region].customer} set to ${inrShort(limit)}`);
 
       return;
@@ -444,7 +444,7 @@ function apply(s: SimState, rng: Rng, a: Action) {
 
       if (!o || o.status !== 'open') return fail(s, 'Order not open');
 
-      if (o.creditBlock) return fail(s, `SO ${o.id} is credit-blocked – release it first (VKM3)`);
+      if (o.creditBlock) return fail(s, `SO ${o.id} is credit-blocked – release it first (UKM_CASE)`);
 
       if (!isWorkingDay(s.day)) return fail(s, 'No dispatches on Sundays / national holidays');
       const alloc = allocate(s, o, true);

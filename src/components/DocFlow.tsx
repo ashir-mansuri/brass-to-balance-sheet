@@ -127,7 +127,7 @@ function soNodes(s: SimState, id: string): { head: string; nodes: Node[] } | nul
     {
       tcode: 'VA01', title: 'Sales order', doc: o.id, day: o.day,
       status: o.creditBlock ? { tone: 'bad', text: 'Credit block' } : o.status === 'cancelled' ? { tone: 'bad', text: 'Cancelled' } : o.status === 'closed' ? { tone: 'good', text: 'Completed' } : { tone: 'info', text: 'Open' },
-      lines: [`${num(o.qty)} × ${p.short} @ ${money(o.priceFC, o.currency)} for ${r.customer}${o.shipTo ? ` (ship-to ${o.shipTo})` : ''}`, `Requested delivery ${dateLabel(o.dueDay)} · payment term ${o.termId}`, ...(o.creditReleased ? ['Released from credit block manually (VKM3)'] : [])],
+      lines: [`${num(o.qty)} × ${p.short} @ ${money(o.priceFC, o.currency)} for ${r.customer}${o.shipTo ? ` (ship-to ${o.shipTo})` : ''}`, `Requested delivery ${dateLabel(o.dueDay)} · payment term ${o.termId}`, ...(o.creditReleased ? ['Released from credit block manually (UKM_CASE)'] : [])],
     },
   ];
 

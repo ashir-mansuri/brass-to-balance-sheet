@@ -85,7 +85,7 @@ export const SCRIP_SALE_DISCOUNT = 0.02;
 export const PRICE_TOLERANCE = 0.01; // MIRO tolerance: invoice price within ±1 % of PO price posts without a block
 export const CREDIT_MEMO_DAYS: [number, number] = [3, 7];
 
-/** FD32 credit limits per customer (₹) */
+/** UKM_BP credit limits per customer (₹) */
 export const CREDIT_LIMITS = { IN: 1_10_00_000, EU: 1_40_00_000, GCC: 90_00_000 }; // RoDTEP e-scrips sell at ~98 % of face value
 export const RODTEP_DAYS = 30; // shipping bill → e-scrip credited in the ledger
 export const DRAWBACK_DAYS = 7; // All-Industry-Rate drawback credited to bank

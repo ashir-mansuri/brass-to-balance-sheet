@@ -430,7 +430,7 @@ export function alerts(s: SimState): Alert[] {
   return out.sort((a, b) => order[a.severity] - order[b.severity]);
 }
 
-/** FD32 / credit management view per customer */
+/** UKM_BP / credit management view per customer */
 export function creditView(s: SimState) {
   return REGION_IDS.map((region) => {
     const ar = s.arItems.filter((i) => i.status === 'open' && i.partnerId === region).reduce((a, i) => a + i.bookedINR, 0);

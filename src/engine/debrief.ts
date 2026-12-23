@@ -225,7 +225,7 @@ export function buildQuarterSummary(s: SimState, q: number): QuarterSummary {
     insights.push({
       tone: 'neutral',
       title: `Credit management blocked ${st.creditBlocks} sales order${st.creditBlocks > 1 ? 's' : ''}`,
-      text: `Orders that push a customer's exposure (open receivables + open orders) above the FD32 limit are blocked and not delivered.${st.creditReleasesManual ? ` You released ${st.creditReleasesManual} manually (VKM3), taking on extra credit risk.` : ''} Late releases cost on-time delivery; a higher limit raises exposure to a slow payer or a default.`,
+      text: `Orders that push a customer's exposure (open receivables + open orders) above the UKM_BP limit are blocked and not delivered.${st.creditReleasesManual ? ` You released ${st.creditReleasesManual} manually (UKM_CASE), taking on extra credit risk.` : ''} Late releases cost on-time delivery; a higher limit raises exposure to a slow payer or a default.`,
     });
   }
 

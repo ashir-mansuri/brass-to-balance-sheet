@@ -24,7 +24,7 @@ export const MODULE_HINTS: Record<ModuleId, string[]> = {
   sd: [
     'Price elasticity: India 1.8, Gulf 1.4, EU 1.1. A 5 % price rise in India cuts volume ~9 %; in the EU only ~5 %.',
     'Orders ship automatically when stock is available (priority rule decides who gets scarce stock). Customer requests from events need a reply within 3 days.',
-    'Each customer has a credit limit. An order that would push open receivables + open orders above it is credit-blocked and not delivered until the customer pays, you release it (VKM3) or you raise the limit (FD32).',
+    'Each customer has a credit limit. An order that would push open receivables + open orders above it is credit-blocked and not delivered until the customer pays, you release it (UKM_CASE) or you raise the limit (UKM_BP).',
   ],
   fx: [
     'Exposure = what you will receive in EUR or USD (receivables, open export orders, EEFC balance) minus what you will pay (import invoices, open purchase orders) minus forwards already booked. Its rupee value changes every trading day.',

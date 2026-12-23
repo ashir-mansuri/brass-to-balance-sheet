@@ -367,7 +367,7 @@ export function isItemProduct(id: ItemId) {
   return isProduct(id);
 }
 
-// ── Credit management (FD32 limit, automatic credit check) ───
+// ── Credit management (UKM_BP limit, automatic credit check) ───
 /** Value of the open part of an order in ₹ (incl. GST for domestic orders) */
 export function orderValueINR(s: SimState, o: SalesOrder): number {
   const v = (o.qty - o.shipped) * o.priceFC * fxOf(s, o.currency);

@@ -269,7 +269,7 @@ export interface SalesOrder {
   lastShipDay?: number;
   revenueINR: number;
   ldINR: number;
-  /** blocked by the automatic credit check (FD32 limit exceeded) */
+  /** blocked by the automatic credit check (UKM_BP limit exceeded) */
   creditBlock?: boolean;
   creditReleased?: boolean;
   /** day on which the customer asks to cut this order (behaviour model) */
@@ -635,7 +635,7 @@ export interface Settings {
   eefcRetention: Record<FxCurrency, number>;
   /** F110 payment run: pay on net due date, or early when a cash discount is available */
   paymentStrategy: 'DUE' | 'DISCOUNT';
-  /** FD32 customer credit limits (₹) */
+  /** UKM_BP customer credit limits (₹) */
   creditLimit: Record<RegionId, number>;
 }
 

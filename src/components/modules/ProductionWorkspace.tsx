@@ -476,7 +476,7 @@ function WarehouseView() {
           </div>
         </div>
       </Card>
-      <Card title="Transfers" bodyClass="p-0">
+      <Card title={<span>Transfers <TCode>MB5T</TCode></span>} bodyClass="p-0">
         {transfers.length === 0 ? (
           <div className="p-4">
             <Empty>No stock transfers yet.</Empty>

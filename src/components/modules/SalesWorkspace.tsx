@@ -358,7 +358,7 @@ function OrdersView() {
                       {o.status === 'open' && (
                         <div className="flex justify-end gap-1">
                           {o.creditBlock ? (
-                            <Button size="sm" variant="primary" onClick={() => dispatch({ type: 'RELEASE_CREDIT', soId: o.id })} title="Release the credit block (VKM3) and accept the extra credit risk">
+                            <Button size="sm" variant="primary" onClick={() => dispatch({ type: 'RELEASE_CREDIT', soId: o.id })} title="Release the credit block (UKM_CASE) and accept the extra credit risk">
                               Release
                             </Button>
                           ) : (
@@ -440,7 +440,7 @@ function RequestsView() {
   );
 }
 
-// ── Credit management (FD32 / VKM3) ─────────────────────────
+// ── Credit management (UKM_BP / UKM_CASE) ─────────────────────────
 function CreditView() {
   const { state, dispatch } = useSim();
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -450,7 +450,7 @@ function CreditView() {
     <div className="space-y-4">
       <div className="rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-muted">
         Every new sales order runs an <b className="text-ink">automatic credit check</b>: credit exposure = open receivables + open, unblocked orders (domestic incl. 18 % GST). If the order would push the customer above its limit, it is <b className="text-ink">blocked</b> and will not be delivered.
-        Blocks lift automatically when the customer pays, or you can release an order yourself (VKM3) or change the limit (FD32). A higher limit wins sales but raises the loss if the customer pays late or defaults.
+        Blocks lift automatically when the customer pays, or you can release an order yourself (UKM_CASE) or change the limit (UKM_BP). A higher limit wins sales but raises the loss if the customer pays late or defaults.
       </div>
       <div className="grid gap-4 xl:grid-cols-3">
         {rows.map((c) => {
@@ -460,7 +460,7 @@ function CreditView() {
           const lakh = parseFloat(v);
 
           return (
-            <Card guide="sd-credit" key={c.region} title={<span>{r.customer} <TCode>FD32</TCode></span>} subtitle={`${r.name} · ${r.currency} · terms ${state.settings.terms[c.region]}`}>
+            <Card guide="sd-credit" key={c.region} title={<span>{r.customer} <TCode>UKM_BP</TCode></span>} subtitle={`${r.name} · ${r.currency} · terms ${state.settings.terms[c.region]}`}>
               <div className="mb-1 flex items-baseline justify-between text-[13px]">
                 <span className="text-muted">Exposure vs limit</span>
                 <span className={cx('tabular font-semibold', util > 1 ? 'text-bad' : util > 0.85 ? 'text-warn' : 'text-ink')}>
@@ -500,7 +500,7 @@ function CreditView() {
               <div className="mt-4">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-[12px] font-semibold text-muted">
-                    Blocked orders <TCode>VKM3</TCode>
+                    Blocked orders <TCode>UKM_CASE</TCode>
                   </span>
                   {c.blockedCount > 1 && (
                     <Button size="sm" variant="secondary" onClick={() => dispatch({ type: 'RELEASE_CREDIT', region: c.region })}>

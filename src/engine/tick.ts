@@ -505,7 +505,7 @@ function fulfilOrders(s: SimState, rng: Rng) {
   }
 }
 
-/** Automatic credit re-check (as after a customer payment): release blocked orders that now fit the FD32 limit */
+/** Automatic credit re-check (as after a customer payment): release blocked orders that now fit the UKM_BP limit */
 function creditRecheck(s: SimState) {
   const released: Partial<Record<RegionId, number>> = {};
 
@@ -527,7 +527,7 @@ function creditRecheck(s: SimState) {
 
   if (newly.length) {
     const rid = newly[0].region;
-    addNews(s, `Credit block: ${newly.length} new order${newly.length > 1 ? 's' : ''} from ${REGIONS[rid].customer} exceed${newly.length > 1 ? '' : 's'} the credit limit (${inrShort(s.settings.creditLimit[rid])})`, 'credit', 'warning', 'Blocked orders are not delivered. Release them in Sales › Credit management (VKM3) or change the limit (FD32).');
+    addNews(s, `Credit block: ${newly.length} new order${newly.length > 1 ? 's' : ''} from ${REGIONS[rid].customer} exceed${newly.length > 1 ? '' : 's'} the credit limit (${inrShort(s.settings.creditLimit[rid])})`, 'credit', 'warning', 'Blocked orders are not delivered. Release them in Sales › Credit management (UKM_CASE) or change the limit (UKM_BP).');
   }
 }
 
