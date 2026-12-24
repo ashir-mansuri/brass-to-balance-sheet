@@ -1,17 +1,74 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Brass to Balance Sheet – An ERP simulation</title>
-    <meta name="description" content="An ERP simulation game: run procurement, production, sales and finance for an Indian precision-engineering exporter." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>Brass to Balance Sheet: an ERP simulation for business students</title>
+<meta name="description" content="Run an Indian exporter for one financial year. Buy parts, plan production, set prices and look after the cash in a free ERP simulation. No account needed.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Class links such as ?seed=4501 were shared for this address, so they go straight to the game. -->
+<script>if (location.search) location.replace('play.html' + location.search);</script>
+<link rel="canonical" href="https://ashir-mansuri.github.io/brass-to-balance-sheet/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Brass to Balance Sheet">
+<meta property="og:description" content="Run an Indian exporter for one financial year. Buy parts, plan production, set prices and look after the cash in a free ERP simulation. No account needed.">
+<meta property="og:url" content="https://ashir-mansuri.github.io/brass-to-balance-sheet/">
+<meta property="og:image" content="https://ashir-mansuri.github.io/brass-to-balance-sheet/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/src/front/site.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="nav"><a class="home" href="#content">Brass to Balance Sheet</a>
+<nav id="menu" aria-label="Page"><a href="#how" style="--n:1">How it works</a><a href="#scores" style="--n:2">Scoring</a><a href="#lecturers" style="--n:3">For lecturers</a><a href="#questions" style="--n:4">Questions</a></nav>
+<a class="button go" href="play.html" data-save="malabar-erp-sim-v1" data-continue="Continue your year">Start your year</a>
+<button type="button" aria-controls="menu" aria-expanded="false" aria-label="Menu"><i></i><i></i></button></header>
+<main id="content">
+<section class="hero"><div class="wrap">
+<h1>Run an exporter <br>for one full year</h1>
+<p class="lead">A free ERP simulation for business and supply chain students. Buy parts, plan production, set prices and look after the cash, then see what every decision did to the accounts.</p>
+<a class="button go" href="play.html" data-save="malabar-erp-sim-v1" data-continue="Continue your year">Start your year</a>
+<p class="proof">366 days, two plants, no account</p>
+<figure class="shot"><picture><source media="(max-width:600px) and (prefers-color-scheme:dark)" srcset="/img/phone-dark.webp" width="780" height="1360"><source media="(max-width:600px)" srcset="/img/phone-light.webp" width="780" height="1360"><source media="(prefers-color-scheme:dark)" srcset="/img/desk-dark.webp" width="2160" height="1320">
+<img src="/img/desk-light.webp" width="2160" height="1320" alt="The game’s home screen on day nine: five things to do, the cash balance over time and a board score of 55 out of 100."></picture></figure>
+</div></section>
+<section><div class="wrap">
+<h2>Each subject has its own textbook. A company has them all at once</h2>
+<p class="lead">Pay a supplier late and the next delivery slips. Give a customer 90 days and your own cash runs short. At Malabar Precision &amp; Exports, with plants in Kochi and Pune, you make those calls yourself and live with them for a year.</p>
+</div></section>
+<section><div class="wrap">
+<h2>What you get out of it</h2>
+<div class="pair why"><div><svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M239.43,133l-32-80h0a8,8,0,0,0-9.16-4.84L136,62V40a8,8,0,0,0-16,0V65.58L54.26,80.19A8,8,0,0,0,48.57,85h0v.06L16.57,165a7.92,7.92,0,0,0-.57,3c0,23.31,24.54,32,40,32s40-8.69,40-32a7.92,7.92,0,0,0-.57-3L66.92,93.77,120,82V208H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16H136V78.42L187,67.1,160.57,133a7.92,7.92,0,0,0-.57,3c0,23.31,24.54,32,40,32s40-8.69,40-32A7.92,7.92,0,0,0,239.43,133ZM56,184c-7.53,0-22.76-3.61-23.93-14.64L56,109.54l23.93,59.82C78.76,180.39,63.53,184,56,184Zm144-32c-7.53,0-22.76-3.61-23.93-14.64L200,77.54l23.93,59.82C222.76,148.39,207.53,152,200,152Z"/></svg><h3>See every decision in the books</h3><p>Each transaction is a balanced journal entry. Click an order number to follow its documents and the posting behind each step.</p></div><div><svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M24,104H48v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16H208V104h24a8,8,0,0,0,4.19-14.81l-104-64a8,8,0,0,0-8.38,0l-104,64A8,8,0,0,0,24,104Zm40,0H96v64H64Zm80,0v64H112V104Zm48,64H160V104h32ZM128,41.39,203.74,88H52.26ZM248,208a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H240A8,8,0,0,1,248,208Z"/></svg><h3>Work with real Indian rules</h3><p>GST by state, customs duty, export incentives, payment deadlines for small suppliers and a bank limit that moves with your stock.</p></div><div><svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,80H184V48a16,16,0,0,0-16-16H40A16,16,0,0,0,24,48V176a8,8,0,0,0,13,6.22L72,154V184a16,16,0,0,0,16,16h93.59L219,230.22a8,8,0,0,0,5,1.78,8,8,0,0,0,8-8V96A16,16,0,0,0,216,80ZM66.55,137.78,40,159.25V48H168v88H71.58A8,8,0,0,0,66.55,137.78ZM216,207.25l-26.55-21.47a8,8,0,0,0-5-1.78H88V152h80a16,16,0,0,0,16-16V96h32Z"/></svg><h3>Deal with people who answer back</h3><p>Suppliers announce price rises, customers ask for more time and competitors undercut you. You choose the reply.</p></div><div><svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM172.42,72.84l-64,32a8.05,8.05,0,0,0-3.58,3.58l-32,64A8,8,0,0,0,80,184a8.1,8.1,0,0,0,3.58-.84l64-32a8.05,8.05,0,0,0,3.58-3.58l32-64a8,8,0,0,0-10.74-10.74ZM138,138,97.89,158.11,118,118l40.15-20.07Z"/></svg><h3>Get help without getting the answer</h3><p>A guide covers the first quarter step by step. After that, hints tell you where to look and leave the decision to you.</p></div></div>
+</div></section>
+<section class="say"><div class="wrap"><p>A sale isn’t finished when the valves leave Kochi. It’s finished when the euros arrive, and the rate has moved while you waited.</p></div></section>
+<section id="how"><div class="wrap">
+<h2>How it works</h2>
+<ol class="steps"><li><b>1</b><h3>Learn the company</h3><p>Seven short lessons and a knowledge check take about 27 minutes. Then the managing director briefs you.</p></li><li><b>2</b><h3>Run the days</h3><p>Let the clock play or move one day at a time. It stops for big events and for messages that need a reply.</p></li><li><b>3</b><h3>Face the board</h3><p>You close the books every quarter. The board scores you out of 100 and tells you why.</p></li></ol>
+</div></section>
+<section><div class="wrap">
+<h2>Two chains run through every day</h2>
+<p class="lead">You post each step yourself, with the transaction codes used in SAP.</p>
+<h3>Buying</h3>
+<ol class="chain brass"><li><code>ME21N</code><b>Purchase order</b><span>With an advance, if the supplier asks for one</span></li><li><code>MIGO</code><b>Goods receipt</b><span>Stock goes up at the order price</span></li><li><code>MIRO</code><b>Supplier invoice</b><span>Blocked if the price is more than 1% off</span></li><li><code>F110</code><b>Payment run</b><span>Pays on bank days only</span></li></ol>
+<h3>Selling</h3>
+<ol class="chain steel"><li><code>VA01</code><b>Sales order</b><span>Checked against the customer’s credit limit</span></li><li><code>VL02N</code><b>Goods issue</b><span>The valves leave the plant</span></li><li><code>VF01</code><b>Billing</b><span>The customer owes you from here</span></li><li><code>F-28</code><b>Money in</b><span>In rupees, euros or dollars</span></li></ol>
+</div></section>
+<section id="scores"><div class="wrap">
+<h2>Four board reviews, 100 points each</h2>
+<dl class="score"><div><dt>Profitability<span>Full marks at an operating margin of 18%</span></dt><dd><i style="width:100%"></i><b>35</b></dd></div><div><dt>Service<span>Full marks when 98% of orders arrive complete and on time</span></dt><dd><i style="width:86%"></i><b>30</b></dd></div><div><dt>Liquidity<span>You lose points for days in overdraft or above the bank limit</span></dt><dd><i style="width:57%"></i><b>20</b></dd></div><div><dt>Working capital<span>Full marks when cash comes back within 45 days</span></dt><dd><i style="width:43%"></i><b>15</b></dd></div></dl>
+</div></section>
+<section id="lecturers"><div class="wrap">
+<h2>Made for a class</h2>
+<div class="pair why three"><div><svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M244.8,150.4a8,8,0,0,1-11.2-1.6A51.6,51.6,0,0,0,192,128a8,8,0,0,1-7.37-4.89,8,8,0,0,1,0-6.22A8,8,0,0,1,192,112a24,24,0,1,0-23.24-30,8,8,0,1,1-15.5-4A40,40,0,1,1,219,117.51a67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,244.8,150.4ZM190.92,212a8,8,0,1,1-13.84,8,57,57,0,0,0-98.16,0,8,8,0,1,1-13.84-8,72.06,72.06,0,0,1,33.74-29.92,48,48,0,1,1,58.36,0A72.06,72.06,0,0,1,190.92,212ZM128,176a32,32,0,1,0-32-32A32,32,0,0,0,128,176ZM72,120a8,8,0,0,0-8-8A24,24,0,1,1,87.24,82a8,8,0,1,0,15.5-4A40,40,0,1,0,37,117.51,67.94,67.94,0,0,0,9.6,139.19a8,8,0,1,0,12.8,9.61A51.6,51.6,0,0,1,64,128,8,8,0,0,0,72,120Z"/></svg><h3>Everyone gets the same year</h3><p>Share a link with a scenario number and the whole class faces the same market.</p></div><div><svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/></svg><h3>Reports you can mark</h3><p>Students download a report with every decision, the accounts and the board’s comments.</p></div><div><svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M226.53,56.41l-96-32a8,8,0,0,0-5.06,0l-96,32A8,8,0,0,0,24,64v80a8,8,0,0,0,16,0V75.1L73.59,86.29a64,64,0,0,0,20.65,88.05c-18,7.06-33.56,19.83-44.94,37.29a8,8,0,1,0,13.4,8.74C77.77,197.25,101.57,184,128,184s50.23,13.25,65.3,36.37a8,8,0,0,0,13.4-8.74c-11.38-17.46-27-30.23-44.94-37.29a64,64,0,0,0,20.65-88l44.12-14.7a8,8,0,0,0,0-15.18ZM176,120A48,48,0,1,1,89.35,91.55l36.12,12a8,8,0,0,0,5.06,0l36.12-12A47.89,47.89,0,0,1,176,120ZM128,87.57,57.3,64,128,40.43,198.7,64Z"/></svg><h3>Real or simulated market</h3><p>Play random rates, or the rupee, freight and metal prices as they moved in 2025 and 2026.</p></div></div>
+</div></section>
+<section id="questions"><div class="wrap">
+<h2>Questions people ask</h2>
+<div class="ask"><details><summary>Is it free?</summary><p>Yes. There is nothing to buy and no account. The source code is open under the MIT license.</p></details><details><summary>How long does a year take?</summary><p>That depends on how much you look into. You can play at up to eight times speed, move a day at a time or skip a week, and stop whenever you like. The game saves by itself.</p></details><details><summary>Do I need to know SAP or accounting?</summary><p>No. The training explains what you need, and the guide walks you through the first quarter.</p></details><details><summary>Is this real SAP software?</summary><p>No. The processes and transaction codes are modelled on SAP systems. The game is an independent project and is not connected to SAP.</p></details><details><summary>How does a whole class play the same year?</summary><p>Add a scenario number to the link, for example play.html?seed=4501. Everyone who opens that link gets the same market and events. Links you have already shared keep working.</p></details><details><summary>How do students hand in their work?</summary><p>They open the Decision Log and download a report as CSV or JSON. It carries a fingerprint that helps you see if the file was edited.</p></details><details><summary>Where is my game saved?</summary><p>In the browser you use, on your own device. Use the same browser to continue.</p></details><details><summary>Does it work on a phone?</summary><p>Yes, but it is easier on a laptop because the screens hold a lot of figures.</p></details><details><summary>Can I use the tax and duty rates elsewhere?</summary><p>Please don’t. They were checked in November 2026, and some export incentive rates are made up for the game. Look up the current notifications.</p></details></div>
+</div></section>
+<section class="end"><div class="wrap"><h2>Your first day is 1 April</h2><p>Free, with nothing to install. If the year goes badly, start another one.</p><a class="button" href="play.html" data-save="malabar-erp-sim-v1" data-continue="Continue your year">Start your year</a></div></section>
+</main>
+<footer><div class="wrap"><nav aria-label="Footer"><a href="play.html">Open the game</a><a href="Brass-to-Balance-Sheet-Quick-Start.pdf">Quick start guide (PDF)</a><a href="https://github.com/ashir-mansuri/brass-to-balance-sheet">Source on GitHub</a><a href="legal.html#privacy">Privacy</a><a href="legal.html#terms">Terms</a></nav>
+<p>Created by Ashir Mansuri. An educational simulation with fictional companies and people. The processes are modelled on SAP systems. The game is not made by, connected to or endorsed by SAP. SAP is a trademark of SAP SE.</p></div></footer>
+<script type="module" src="/src/front/site.ts"></script>
+</body>
 </html>

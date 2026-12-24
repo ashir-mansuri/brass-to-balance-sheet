@@ -2,7 +2,7 @@
 
 A browser game for business and supply chain students. You run Malabar Precision & Exports, a fictional company with plants in Kochi and Pune, for one financial year (1 April 2027 to 31 March 2028). You buy parts, plan production, set prices and look after the cash. The screens look like SAP Fiori, and the processes follow SAP.
 
-**Play it:** https://ashir-mansuri.github.io/brass-to-balance-sheet/
+**Play it:** https://ashir-mansuri.github.io/brass-to-balance-sheet/ (the front page; the game itself is `play.html`)
 
 ![My Home during the first quarter](docs/cockpit.png)
 
@@ -119,7 +119,7 @@ The big events are in `src/data/scenario.ts`. They come on fixed dates, so every
 
 ## 3. For lecturers
 
-* **Same year for the whole class.** The scenario number decides the random part of the market. Share a link such as `…/brass-to-balance-sheet/?seed=4501`, and everyone gets the same year. Add `&market=real` for the real market of FY 2025-26. The scripted currency and freight events are switched off there.
+* **Same year for the whole class.** The scenario number decides the random part of the market. Share a link such as `…/brass-to-balance-sheet/?seed=4501`, and everyone gets the same year. The front page passes such a link straight on to the game. Add `&market=real` for the real market of FY 2025-26. The scripted currency and freight events are switched off there.
 * **Scoring.** Each quarter is scored out of 100: profitability 35 (full marks at an operating margin of 18 %), service 30 (full marks at 98 % OTIF), liquidity 20 and working capital 15. Grades are A from 80, B from 65, C from 50 and D from 35. The result for the year is the average of the four quarters.
 * **Submission.** Students download a CSV or JSON report from the **Decision Log**. It has the results of each quarter, the P&L, the balance sheet, every decision, the training result and the debrief notes. The fingerprint on it helps you see if a file was edited.
 * **Saving.** The game is saved in the student's own browser. **Start a new game** in the user menu replaces it.
@@ -139,11 +139,14 @@ A push to `main` builds the game and publishes it to GitHub Pages (`.github/work
 
 | Folder or file | What is in it |
 |---|---|
+| `index.html`, `src/front/` | The front page: text, styles and script |
+| `play.html` | The page that loads the game |
+| `legal.html`, `404.html` | Privacy and terms, and the page for wrong addresses |
 | `src/data/` | Figures and texts: company data and rates, calendar, events, guide, story, training |
 | `src/engine/` | The simulation, without any React code. `tick.ts` runs one day. |
 | `src/components/` | The screens |
 | `src/hooks/useSimulation.tsx` | The clock and saving |
-| `public/` | The two PDF guides and the icon |
+| `public/` | The two PDF guides, the icon and the pictures on the front page |
 | `tools/oxlint/anti-slop/` | Extra lint rules, with their source in `UPSTREAM.md` |
 
 ---
